@@ -1,0 +1,182 @@
+-- Arcavita: saving to and loading from the memory card.
+-- Three slots of SAVE_SLOT_WORDS words each, after a small card header.
+-- Slot: SAVE_HDR header words, then one word per tile:
+--   type | level << 5 | damage << 7 | floor variant << 11
+
+slot_ok = {}
+slot_biome = {}
+slot_month = {}
+slot_pop = {}
+
+function slot_base(s)
+    return 32 + s * SAVE_SLOT_WORDS
+end
+
+function slots_scan()
+    for k = 1, SAVE_SLOTS do
+        slot_ok[k] = false
+        slot_biome[k] = 0
+        slot_month[k] = 0
+        slot_pop[k] = 0
+        if ioports.mem.connected then
+            local b = slot_base(k - 1)
+            if memcard[b] == SAVE_MAGIC then
+                slot_ok[k] = true
+                slot_biome[k] = clamp(memcard[b + 1], 1, 3)
+                slot_month[k] = memcard[b + 2]
+                slot_pop[k] = memcard[b + 4]
+            end
+        end
+    end
+end
+
+function slot_label(k)
+    if not slot_ok[k] then return "SLOT " .. k .. "   - empty -" end
+    local m = slot_month[k]
+    return "SLOT " .. k .. "   " .. BIOME_SHORT[slot_biome[k]] .. "  Y" .. (m // 12 + 1) ..
+           " M" .. (m % 12 + 1) .. "  pop " .. fmt_num(slot_pop[k])
+end
+
+function any_save()
+    slots_scan()
+    for k = 1, SAVE_SLOTS do
+        if slot_ok[k] then return true end
+    end
+    return false
+end
+
+-- Header fields, in order (index 0 is the magic word)
+function save_game(s)
+    if not ioports.mem.connected then
+        say("No memory card: insert one to save.", 3)
+        snd(snd_error)
+        return
+    end
+    local b = slot_base(s)
+    memcard.title("ARCAVITA COLONIES")
+    -- invalidate first, so an interrupted save is never taken for a good one
+    memcard[b] = 0
+    memcard[b + 1] = biome
+    memcard[b + 2] = month_total
+    memcard[b + 3] = credits
+    memcard[b + 4] = pop
+    memcard[b + 5] = dome_r
+    memcard[b + 6] = tax
+    memcard[b + 7] = shield
+    memcard[b + 8] = approval
+    memcard[b + 9] = cur_x
+    memcard[b + 10] = cur_y
+    memcard[b + 11] = speed
+    memcard[b + 12] = bankrupt_months
+    memcard[b + 14] = ev_cooldown
+    memcard[b + 15] = milestones
+    memcard[b + 16] = flare_months
+    memcard[b + 17] = workers
+    memcard[b + 18] = jobs_work
+    memcard[b + 19] = jobs_mkt
+    memcard[b + 20] = power_sup
+    memcard[b + 21] = power_dem
+    memcard[b + 22] = air_sup
+    memcard[b + 23] = air_dem
+    memcard[b + 24] = dem_hab
+    memcard[b + 25] = dem_work
+    memcard[b + 26] = dem_mkt
+    memcard[b + 27] = income_last
+    memcard[b + 28] = upkeep_last
+    memcard[b + 29] = shield_max
+    memcard[b + 30] = n_pylon
+    memcard[b + 31] = disaster_penalty
+    memcard[b + 32] = pop_peak
+    local sum = 0
+    local p = b + SAVE_HDR
+    for i = 1, MAP_N do
+        local w = m_type[i] | (m_lvl[i] << 5) | (m_dmg[i] << 7) | (m_var[i] << 11)
+        memcard[p] = w
+        sum = (sum * 31 + w) & 0xFFFFFF
+        p = p + 1
+    end
+    memcard[b + 13] = sum
+    memcard[b] = SAVE_MAGIC
+    say("Colony saved to slot " .. (s + 1) .. ".", 4)
+    snd(snd_select)
+end
+
+function load_game(s)
+    if not ioports.mem.connected then
+        snd(snd_error)
+        return false
+    end
+    local b = slot_base(s)
+    if memcard[b] ~= SAVE_MAGIC then
+        snd(snd_error)
+        return false
+    end
+    -- check the tiles before touching the running game
+    local sum = 0
+    local p = b + SAVE_HDR
+    for i = 1, MAP_N do
+        sum = (sum * 31 + memcard[p]) & 0xFFFFFF
+        p = p + 1
+    end
+    if sum ~= memcard[b + 13] then
+        say("That save is damaged and cannot be loaded.", 3)
+        snd(snd_error)
+        return false
+    end
+    sim_new(clamp(memcard[b + 1], 1, 3))
+    map_clear()
+    dome_set(clamp(memcard[b + 5], DOME_START, DOME_MAX))
+    p = b + SAVE_HDR
+    for y = 0, MAP_H - 1 do
+        for x = 0, MAP_W - 1 do
+            local w = memcard[p]
+            local i = y * MAP_W + x + 1
+            local t = w & 31
+            if t >= T_COUNT then t = T_EMPTY end
+            m_var[i] = (w >> 11) & 1
+            if t ~= T_EMPTY then
+                tile_set(x, y, t, (w >> 5) & 3)
+                m_dmg[i] = (w >> 7) & 15
+            end
+            p = p + 1
+        end
+    end
+    month_total = memcard[b + 2]
+    credits = memcard[b + 3]
+    pop = memcard[b + 4]
+    tax = clamp(memcard[b + 6], 0, 20)
+    shield = memcard[b + 7]
+    approval = clamp(memcard[b + 8], 0, 100)
+    cur_x = clamp(memcard[b + 9], 0, MAP_W - 1)
+    cur_y = clamp(memcard[b + 10], 0, MAP_H - 1)
+    speed = clamp(memcard[b + 11], 0, 3)
+    bankrupt_months = memcard[b + 12]
+    ev_cooldown = memcard[b + 14]
+    milestones = memcard[b + 15]
+    flare_months = memcard[b + 16]
+    workers = memcard[b + 17]
+    jobs_work = memcard[b + 18]
+    jobs_mkt = memcard[b + 19]
+    power_sup = memcard[b + 20]
+    power_dem = memcard[b + 21]
+    air_sup = memcard[b + 22]
+    air_dem = memcard[b + 23]
+    dem_hab = memcard[b + 24]
+    dem_work = memcard[b + 25]
+    dem_mkt = memcard[b + 26]
+    income_last = memcard[b + 27]
+    upkeep_last = memcard[b + 28]
+    shield_max = memcard[b + 29]
+    n_pylon = memcard[b + 30]
+    disaster_penalty = memcard[b + 31]
+    pop_peak = memcard[b + 32]
+    power_ratio = ratio(power_sup, power_dem)
+    air_ratio = ratio(air_sup, air_dem)
+    events_reset()
+    net_update()
+    turrets_rebuild()
+    say("Colony loaded from slot " .. (s + 1) .. ".", 4)
+    snd(snd_select)
+    start_play(false)
+    return true
+end

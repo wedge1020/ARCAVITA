@@ -1,0 +1,696 @@
+-- Arcavita: drawing the world (background, dome, tiles, units, effects).
+
+cam_x = 0
+cam_y = 0
+cur_x = CENTER_X
+cur_y = CENTER_Y + 2
+overlay = OV_NONE
+anim = 0          -- frame counter for animations
+
+-- Ambient particles (screen space): bubbles, stars, embers
+AMB_N = 24
+amb_x = {}
+amb_y = {}
+amb_v = {}
+function amb_init()
+    for k = 1, AMB_N do
+        amb_x[k] = math.random(0, 639) * 16
+        amb_y[k] = math.random(0, 359) * 16
+        amb_v[k] = math.random(6, 20)
+    end
+end
+
+function camera_update(snap)
+    local tx = cur_x * TILE + 10 - SCREEN_W // 2
+    local ty = cur_y * TILE + 10 - VIEW_H // 2
+    -- keep the cursor inside a margin instead of always centring it
+    local sx = cur_x * TILE - cam_x
+    local sy = cur_y * TILE - cam_y
+    local nx = cam_x
+    local ny = cam_y
+    if sx < 120 then nx = cur_x * TILE - 120 end
+    if sx > SCREEN_W - 140 then nx = cur_x * TILE - (SCREEN_W - 140) end
+    if sy < 60 then ny = cur_y * TILE - 60 end
+    if sy > VIEW_H - 80 then ny = cur_y * TILE - (VIEW_H - 80) end
+    if snap then
+        nx = tx
+        ny = ty
+    end
+    nx = clamp(nx, -60, WORLD_W - SCREEN_W + 60)
+    ny = clamp(ny, -40, WORLD_H - VIEW_H + 40)
+    if snap then
+        cam_x = nx
+        cam_y = ny
+    else
+        cam_x = cam_x + (nx - cam_x) // 3
+        cam_y = cam_y + (ny - cam_y) // 3
+        if iabs(nx - cam_x) < 3 then cam_x = nx end
+        if iabs(ny - cam_y) < 3 then cam_y = ny end
+    end
+end
+
+-- Screen offset of world point: sx = wx - view_x, sy = wy - view_y
+view_x = 0
+view_y = 0
+
+function draw_background(b, ox, oy)
+    ioports.gpu.region = BG_REGION[b]
+    ioports.gpu.x = -24 - ox // 8
+    ioports.gpu.y = -20 - oy // 8
+    ioports.gpu.scaleX = 2.0
+    ioports.gpu.scaleY = 2.0
+    ioports.gpu.draw("zoom")
+end
+
+function draw_ambient(b)
+    if b == B_ABYSS then col(200, 245, 255, 150)
+    elseif b == B_ORBIT then col(255, 255, 255, 200)
+    else col(255, 170, 90, 200) end
+    for k = 1, AMB_N do
+        local y = amb_y[k]
+        if b == B_ORBIT then
+            -- stars drift slowly sideways
+            amb_x[k] = amb_x[k] - amb_v[k] // 4
+            if amb_x[k] < 0 then amb_x[k] = amb_x[k] + 640 * 16 end
+        else
+            y = y - amb_v[k]
+            if y < 0 then
+                y = y + 380 * 16
+                amb_x[k] = math.random(0, 639) * 16
+            end
+            amb_y[k] = y
+        end
+        if b == B_ABYSS then
+            draw(R_BUBBLE, amb_x[k] // 16 + cosb(anim + k * 20) * 3 // 1024, y // 16)
+        else
+            draw(R_SPARK, amb_x[k] // 16, y // 16)
+        end
+    end
+    col_white()
+end
+
+function draw_dome_ring()
+    local r = dome_px()
+    ioports.gpu.blending("add")
+    local a = 50 + shield * 110 // max_i(1, shield_max)
+    if biome == B_EMBER then a = a * 2 // 3 end
+    if shield <= 0 then a = 25 + (anim % 20) * 3 end
+    col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], a)
+    ioports.gpu.region = R_RING
+    ioports.gpu.x = DOME_CX - view_x
+    ioports.gpu.y = DOME_CY - view_y
+    local s = float(r) * 2.0 / (float(RING_SIZE) * 0.95)
+    ioports.gpu.scaleX = s
+    ioports.gpu.scaleY = s
+    ioports.gpu.draw("zoom")
+    ioports.gpu.blending("alpha")
+    col_white()
+end
+
+-- Visible tile window
+vt_x0 = 0
+vt_x1 = 0
+vt_y0 = 0
+vt_y1 = 0
+
+FBLK_REGION = { R_FBLK_ABYSS_0, R_FBLK_ORBIT_0, R_FBLK_EMBER_0 }
+
+-- ------------------------------------------------------------ fast tile drawing
+-- In integer mode the map arrays hold plain integers, so the two tile passes
+-- (the floor and the buildings) run as inline assembly straight over the
+-- arrays' data. tiles_fast_init() checks once that every array keeps all its
+-- tiles in its array part (as the compiler's own inline t[i] code reads it)
+-- and caches the data addresses; the tables never grow afterwards, and the
+-- collector never moves anything. If the check fails, draw_tiles_lua() is used.
+fast_ok = 0
+p_reg = 0
+p_dmg = 0
+p_conn = 0
+p_type = 0
+p_d2 = 0
+p_var = 0
+p_bfull = 0
+p_bvar = 0
+asm_tab = 0      -- scratch for tables_data()
+asm_ptr = 0
+asm_cap = 0
+-- per-frame inputs of the passes
+fp_dmg_reg = 0
+fp_blink = 0
+fp_fl = 0
+fp_fb = 0
+fp_r2 = 0
+fp_bx0 = 0
+fp_bx1 = 0
+fp_by0 = 0
+fp_by1 = 0
+
+-- data address of a table's array part, and its capacity (asm_ptr, asm_cap)
+function table_data(t)
+    asm_tab = t
+    __asm__("MOV R0, {asm_tab}\nAND R0, BOXED_PAYLOAD\nMOV R1, [R0]\nAND R1, TABLE_ARRAYSIZE\nMOV {asm_cap}, R1\nMOV R1, [R0+2]\nMOV {asm_ptr}, R1")
+    asm_tab = 0
+end
+
+function fast_take(t, need)
+    table_data(t)
+    if asm_cap < need then fast_ok = 0 end
+    return asm_ptr
+end
+
+function tiles_fast_init()
+    fast_ok = 1
+    p_reg = fast_take(m_reg, MAP_N)
+    p_dmg = fast_take(m_dmg, MAP_N)
+    p_conn = fast_take(m_conn, MAP_N)
+    p_type = fast_take(m_type, MAP_N)
+    p_d2 = fast_take(m_d2, MAP_N)
+    p_var = fast_take(m_var, MAP_N)
+    p_bfull = fast_take(blk_full, BLK_W * BLK_H)
+    p_bvar = fast_take(blk_var, BLK_W * BLK_H)
+end
+
+function draw_tiles()
+    if fast_ok == 0 then
+        draw_tiles_lua()
+        return
+    end
+    vt_x0 = clamp(view_x // TILE, 0, MAP_W - 1)
+    vt_x1 = clamp((view_x + SCREEN_W - 1) // TILE, 0, MAP_W - 1)
+    vt_y0 = clamp((view_y + VIEW_Y0) // TILE, 0, MAP_H - 1)
+    vt_y1 = clamp((view_y + PANEL_Y - 1) // TILE, 0, MAP_H - 1)
+    fp_fl = FLOOR_REGION[biome]
+    fp_fb = FBLK_REGION[biome]
+    fp_r2 = dome_r2
+    fp_bx0 = vt_x0 // 4
+    fp_bx1 = vt_x1 // 4
+    fp_by0 = vt_y0 // 4
+    fp_by1 = vt_y1 // 4
+    fp_dmg_reg = biome_damage_region(biome) + (anim // 6) % 4
+    if (anim // 20) % 2 == 0 then fp_blink = 1 else fp_blink = 0 end
+    -- pass 1: floor blocks (80x80) and the floor tiles of partial blocks
+    __asm__([[
+MOV R10, {fp_by0}
+__aw_fl_brow:
+MOV R0, R10
+MOV R1, {fp_by1}
+IGT R0, R1
+JT R0, __aw_fl_done
+MOV R11, {fp_bx0}
+__aw_fl_bcol:
+MOV R0, R11
+MOV R1, {fp_bx1}
+IGT R0, R1
+JT R0, __aw_fl_bnext
+MOV R2, R10
+IMUL R2, 12
+IADD R2, R11
+MOV R3, {p_bfull}
+IADD R3, R2
+MOV R3, [R3]
+JF R3, __aw_fl_part
+MOV R3, {p_bvar}
+IADD R3, R2
+MOV R3, [R3]
+MOV R0, {fp_fb}
+IADD R3, R0
+OUT GPU_SelectedRegion, R3
+MOV R3, R11
+IMUL R3, 80
+MOV R0, {view_x}
+ISUB R3, R0
+OUT GPU_DrawingPointX, R3
+MOV R3, R10
+IMUL R3, 80
+MOV R0, {view_y}
+ISUB R3, R0
+OUT GPU_DrawingPointY, R3
+OUT GPU_Command, GPUCommand_DrawRegion
+JMP __aw_fl_bstep
+__aw_fl_part:
+MOV R12, 0
+__aw_fl_ty:
+MOV R4, R10
+IMUL R4, 4
+IADD R4, R12
+MOV R5, R4
+IMUL R5, 20
+MOV R0, {view_y}
+ISUB R5, R0
+OUT GPU_DrawingPointY, R5
+IMUL R4, 48
+MOV R6, R11
+IMUL R6, 4
+IADD R4, R6
+IMUL R6, 20
+MOV R0, {view_x}
+ISUB R6, R0
+MOV R13, 4
+MOV R7, {p_d2}
+IADD R7, R4
+MOV R8, {p_var}
+IADD R8, R4
+MOV R9, {fp_r2}
+__aw_fl_tx:
+MOV R0, [R7]
+IGT R0, R9
+JT R0, __aw_fl_txn
+MOV R0, [R8]
+MOV R1, {fp_fl}
+IADD R0, R1
+OUT GPU_SelectedRegion, R0
+OUT GPU_DrawingPointX, R6
+OUT GPU_Command, GPUCommand_DrawRegion
+__aw_fl_txn:
+IADD R7, 1
+IADD R8, 1
+IADD R6, 20
+ISUB R13, 1
+JT R13, __aw_fl_tx
+IADD R12, 1
+MOV R0, R12
+ILT R0, 4
+JT R0, __aw_fl_ty
+__aw_fl_bstep:
+IADD R11, 1
+JMP __aw_fl_bcol
+__aw_fl_bnext:
+IADD R10, 1
+JMP __aw_fl_brow
+__aw_fl_done:
+]])
+    -- pass 2: buildings, damage overlays and "not connected" markers
+    __asm__([[
+MOV R10, {vt_y0}
+__aw_p2_row:
+MOV R0, R10
+MOV R1, {vt_y1}
+IGT R0, R1
+JT R0, __aw_p2_done
+MOV R7, R10
+IMUL R7, 48
+MOV R0, {vt_x0}
+IADD R7, R0
+MOV R8, R10
+IMUL R8, 20
+MOV R0, {view_y}
+ISUB R8, R0
+OUT GPU_DrawingPointY, R8
+MOV R3, {vt_x0}
+IMUL R3, 20
+MOV R0, {view_x}
+ISUB R3, R0
+MOV R4, {vt_x1}
+MOV R0, {vt_x0}
+ISUB R4, R0
+IADD R4, 1
+MOV R2, {p_reg}
+IADD R2, R7
+MOV R9, {fp_blink}
+MOV R11, {net_gen}
+__aw_p2_col:
+MOV R1, [R2]
+MOV R0, R1
+ILT R0, 0
+JT R0, __aw_p2_next
+OUT GPU_SelectedRegion, R1
+OUT GPU_DrawingPointX, R3
+OUT GPU_Command, GPUCommand_DrawRegion
+MOV R5, {p_dmg}
+IADD R5, R7
+MOV R5, [R5]
+IGT R5, 0
+JF R5, __aw_p2_nodmg
+MOV R5, {fp_dmg_reg}
+OUT GPU_SelectedRegion, R5
+OUT GPU_Command, GPUCommand_DrawRegion
+__aw_p2_nodmg:
+JF R9, __aw_p2_next
+MOV R5, {p_conn}
+IADD R5, R7
+MOV R5, [R5]
+IEQ R5, R11
+JT R5, __aw_p2_next
+MOV R5, {p_type}
+IADD R5, R7
+MOV R5, [R5]
+MOV R6, R5
+IGT R6, 1
+JF R6, __aw_p2_next
+MOV R6, R5
+IEQ R6, 13
+JT R6, __aw_p2_next
+IEQ R5, 14
+JT R5, __aw_p2_next
+MOV R5, {R_NOCONN}
+OUT GPU_SelectedRegion, R5
+MOV R5, R3
+IADD R5, 13
+OUT GPU_DrawingPointX, R5
+MOV R5, R8
+IADD R5, 1
+OUT GPU_DrawingPointY, R5
+OUT GPU_Command, GPUCommand_DrawRegion
+OUT GPU_DrawingPointY, R8
+__aw_p2_next:
+IADD R2, 1
+IADD R7, 1
+IADD R3, 20
+ISUB R4, 1
+JT R4, __aw_p2_col
+IADD R10, 1
+JMP __aw_p2_row
+__aw_p2_done:
+]])
+end
+
+FBLK_REGION = { R_FBLK_ABYSS_0, R_FBLK_ORBIT_0, R_FBLK_EMBER_0 }
+
+function draw_tiles_lua()
+    vt_x0 = clamp(view_x // TILE, 0, MAP_W - 1)
+    vt_x1 = clamp((view_x + SCREEN_W - 1) // TILE, 0, MAP_W - 1)
+    vt_y0 = clamp((view_y + VIEW_Y0) // TILE, 0, MAP_H - 1)
+    vt_y1 = clamp((view_y + PANEL_Y - 1) // TILE, 0, MAP_H - 1)
+    local fl = FLOOR_REGION[biome]
+    local fb = FBLK_REGION[biome]
+    local r2 = dome_r2
+    -- pass 1: the floor, one sprite per 4x4 block wholly inside the dome
+    for by = vt_y0 // 4, vt_y1 // 4 do
+        for bx = vt_x0 // 4, vt_x1 // 4 do
+            local b = by * BLK_W + bx + 1
+            if blk_full[b] == 1 then
+                ioports.gpu.region = fb + blk_var[b]
+                ioports.gpu.x = bx * 80 - view_x
+                ioports.gpu.y = by * 80 - view_y
+                ioports.gpu.draw()
+            else
+                for y = by * 4, by * 4 + 3 do
+                    local i = y * MAP_W + bx * 4 + 1
+                    ioports.gpu.y = y * TILE - view_y
+                    for x = bx * 4, bx * 4 + 3 do
+                        if m_d2[i] <= r2 then
+                            ioports.gpu.region = fl + m_var[i]
+                            ioports.gpu.x = x * TILE - view_x
+                            ioports.gpu.draw()
+                        end
+                        i = i + 1
+                    end
+                end
+            end
+        end
+    end
+    -- pass 2: buildings, damage and "not connected" markers
+    local dmg_reg = biome_damage_region(biome) + (anim // 6) % 4
+    local blink = (anim // 20) % 2 == 0
+    local g = net_gen
+    for y = vt_y0, vt_y1 do
+        local i = y * MAP_W + vt_x0 + 1
+        local sy = y * TILE - view_y
+        ioports.gpu.y = sy
+        for x = vt_x0, vt_x1 do
+            local reg = m_reg[i]
+            if reg >= 0 then
+                local sx = x * TILE - view_x
+                ioports.gpu.region = reg
+                ioports.gpu.x = sx
+                ioports.gpu.draw()
+                if m_dmg[i] > 0 then
+                    ioports.gpu.region = dmg_reg
+                    ioports.gpu.draw()
+                end
+                if blink and m_conn[i] ~= g then
+                    local t = m_type[i]
+                    if t > T_CORR and t ~= T_RUBBLE and t ~= T_HUB then
+                        ioports.gpu.region = R_NOCONN
+                        ioports.gpu.x = sx + 13
+                        ioports.gpu.y = sy + 1
+                        ioports.gpu.draw()
+                        ioports.gpu.y = sy
+                    end
+                end
+            end
+            i = i + 1
+        end
+    end
+end
+
+-- Dome rim glow on the edge tiles, additive.
+function draw_edges()
+    ioports.gpu.blending("add")
+    local a = 18 + shield * 40 // max_i(1, shield_max)
+    col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], a)
+    ioports.gpu.region = R_EDGE
+    local x0 = view_x - TILE
+    local x1 = view_x + SCREEN_W
+    local y0 = view_y + VIEW_Y0 - TILE
+    local y1 = view_y + PANEL_Y
+    for k = 1, edge_n do
+        local px = rim_px[k]
+        local py = rim_py[k]
+        if px > x0 and px < x1 and py > y0 and py < y1 then
+            ioports.gpu.x = px - view_x
+            ioports.gpu.y = py - view_y
+            ioports.gpu.draw()
+        end
+    end
+    ioports.gpu.blending("alpha")
+    col_white()
+end
+
+-- Turret guns turn toward their targets.
+function draw_tile_extras()
+    for j = 1, tur_n do
+        local sx = tur_x[j] - view_x
+        local sy = tur_y[j] - view_y
+        if sx > -20 and sx < SCREEN_W + 20 and sy > 0 and sy < PANEL_Y + 20 then
+            if enemy_n == 0 then tur_ang[j] = tur_ang[j] + 6 end
+            ioports.gpu.region = R_GUN
+            ioports.gpu.x = sx
+            ioports.gpu.y = sy
+            ioports.gpu.angle = float(tur_ang[j]) / 1000.0
+            ioports.gpu.draw("rotate")
+        end
+    end
+end
+
+-- Overlay colours, one translucent square per tile.
+function overlay_color(i)
+    local t = m_type[i]
+    if overlay == OV_NET then
+        if t == T_EMPTY then return false end
+        if m_conn[i] == net_gen or t == T_CORR and m_conn[i] == net_gen then col(60, 255, 120, 110)
+        elseif t == T_RUBBLE then return false
+        else col(255, 50, 50, 140) end
+        return true
+    elseif overlay == OV_SERVICE then
+        local h = min_i(cov_health[i], 1) + min_i(cov_safety[i], 1) + min_i(cov_repair[i], 1)
+        if h == 0 then return false end
+        if h == 1 then col(255, 200, 60, 90)
+        elseif h == 2 then col(120, 230, 255, 100)
+        else col(80, 255, 140, 110) end
+        return true
+    elseif overlay == OV_POLL then
+        local p = cov_poll[i]
+        if p <= 0 then return false end
+        col(180, 120, 40, min_i(60 + p * 25, 200))
+        return true
+    elseif overlay == OV_VALUE then
+        local v = land_value(i, T_HAB)
+        if v < 30 then col(255, 60, 60, 110)
+        elseif v < 55 then col(255, 220, 60, 100)
+        else col(60, 255, 120, 110) end
+        return true
+    end
+    return false
+end
+
+function draw_overlay()
+    if overlay == OV_NONE then return end
+    if overlay == OV_DEFENSE then
+        -- turret ranges as rings of tiles
+        col(255, 80, 80, 70)
+        for j = 1, tur_n do
+            local cx = tur_x[j] - view_x
+            local cy = tur_y[j] - view_y
+            for a = 0, 255, 8 do
+                box(cx + cosb(a) * TURRET_RANGE // 1024 - 2, cy + sinb(a) * TURRET_RANGE // 1024 - 2, 4, 4)
+            end
+        end
+        col_white()
+        return
+    end
+    ioports.gpu.region = R_SOLID
+    for y = vt_y0, vt_y1 do
+        local i = y * MAP_W + vt_x0 + 1
+        for x = vt_x0, vt_x1 do
+            if m_d2[i] <= dome_r2 and overlay_color(i) then
+                ioports.gpu.region = R_SOLID
+                ioports.gpu.x = x * TILE - view_x
+                ioports.gpu.y = y * TILE - view_y
+                ioports.gpu.draw()
+            end
+            i = i + 1
+        end
+    end
+    col_white()
+end
+
+function draw_enemies()
+    for k = 1, ENEMY_MAX do
+        if e_on[k] then
+            local kind = e_kind[k]
+            local sx = e_x[k] // 16 - view_x
+            local sy = e_y[k] // 16 - view_y
+            if sx > -80 and sx < SCREEN_W + 80 and sy > -60 and sy < SCREEN_H + 60 then
+                if kind == EK_METEOR or kind == EK_LAVA then
+                    local reg = R_METEOR
+                    if kind == EK_LAVA then reg = R_LAVA end
+                    -- trail
+                    ioports.gpu.blending("add")
+                    for j = 3, 1, -1 do
+                        col(255, 160, 80, 40 * (4 - j))
+                        draw(reg, sx - e_vx[k] * j * 3 // 16, sy - e_vy[k] * j * 3 // 16)
+                    end
+                    ioports.gpu.blending("alpha")
+                    col_white()
+                    draw(reg, sx, sy)
+                elseif kind == EK_BOLT then
+                    ioports.gpu.region = R_BOLT
+                    ioports.gpu.x = sx
+                    ioports.gpu.y = sy
+                    ioports.gpu.angle = math.atan2(float(e_vy[k]), float(e_vx[k]))
+                    ioports.gpu.draw("rotate")
+                else
+                    local reg = R_PIRATE
+                    if kind == EK_LEVI then reg = R_LEVI_0 + (anim // 16) % 2
+                    elseif kind == EK_WORM then reg = R_WORM_H end
+                    local ang = math.atan2(float(e_vy[k]), float(e_vx[k]))
+                    if e_ph[k] == 1 and kind ~= EK_PIRATE then
+                        -- face the dome while attacking
+                        ang = math.atan2(float(DOME_CY * 16 - e_y[k]), float(DOME_CX * 16 - e_x[k]))
+                    end
+                    if kind == EK_WORM then
+                        -- body segments trail behind the head
+                        local bx = -math.cos(ang) * 9.0
+                        local by = -math.sin(ang) * 9.0
+                        for j = 5, 1, -1 do
+                            local w = sinb(anim * 4 + j * 40) * 3 // 1024
+                            draw(R_WORM_S, sx + int(bx * float(j)) + w, sy + int(by * float(j)) - w)
+                        end
+                    end
+                    ioports.gpu.region = reg
+                    ioports.gpu.x = sx
+                    ioports.gpu.y = sy + (sinb(anim * 3 + k * 50) * 2 // 1024)
+                    ioports.gpu.angle = ang
+                    ioports.gpu.draw("rotate")
+                    -- health pip for the big ones
+                    if kind == EK_LEVI or kind == EK_WORM then
+                        col(255, 60, 60, 220)
+                        box(sx - 12, sy - 24, min_i(24, e_hp[k] * 24 // 60 + 1), 3)
+                        col_white()
+                    end
+                end
+            end
+        end
+    end
+end
+
+function draw_fx()
+    for k = 1, FX_MAX do
+        if fx_on[k] then
+            local kind = fx_kind[k]
+            local sx = fx_x[k] - view_x
+            local sy = fx_y[k] - view_y
+            local t = fx_t[k]
+            if kind == FX_EXPL then
+                draw(R_EXPL_0 + clamp((25 - t) // 5, 0, 4), sx, sy)
+            elseif kind == FX_SHIELD then
+                ioports.gpu.blending("add")
+                col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], t * 14)
+                ioports.gpu.region = R_SHIELDHIT
+                ioports.gpu.x = sx
+                ioports.gpu.y = sy
+                local s = float(36 - t) / 10.0
+                ioports.gpu.scaleX = s
+                ioports.gpu.scaleY = s
+                ioports.gpu.draw("zoom")
+                ioports.gpu.blending("alpha")
+                col_white()
+            elseif kind == FX_BEAM then
+                local dx = fx_x2[k] - fx_x[k]
+                local dy = fx_y2[k] - fx_y[k]
+                local len = isqrt(dx * dx + dy * dy)
+                ioports.gpu.blending("add")
+                col(255, 255, 255, t * 40)
+                ioports.gpu.region = R_BEAM
+                ioports.gpu.x = sx
+                ioports.gpu.y = sy
+                ioports.gpu.scaleX = float(len) / 4.0
+                ioports.gpu.scaleY = 1.0
+                ioports.gpu.angle = math.atan2(float(dy), float(dx))
+                ioports.gpu.draw("rotozoom")
+                ioports.gpu.blending("alpha")
+                col_white()
+            else
+                ioports.gpu.blending("add")
+                col(255, 240, 180, t * 20)
+                draw(R_SPARK, sx, sy)
+                ioports.gpu.blending("alpha")
+                col_white()
+            end
+        end
+    end
+end
+
+-- Red arrows at the screen edge pointing at attackers out of view.
+function draw_threat_arrows()
+    if enemy_n <= 0 then return end
+    for k = 1, ENEMY_MAX do
+        if e_on[k] and e_kind[k] ~= EK_BOLT then
+            local sx = e_x[k] // 16 - view_x
+            local sy = e_y[k] // 16 - view_y
+            if sx < 0 or sx > SCREEN_W or sy < VIEW_Y0 or sy > PANEL_Y then
+                local ax = clamp(sx, 14, SCREEN_W - 14)
+                local ay = clamp(sy, VIEW_Y0 + 14, PANEL_Y - 14)
+                if (anim // 8) % 2 == 0 then
+                    ioports.gpu.region = R_ARROW
+                    ioports.gpu.x = ax
+                    ioports.gpu.y = ay
+                    ioports.gpu.angle = math.atan2(float(sy - ay), float(sx - ax))
+                    ioports.gpu.draw("rotate")
+                end
+            end
+        end
+    end
+end
+
+function draw_cursor(ok)
+    local sx = cur_x * TILE - view_x
+    local sy = cur_y * TILE - view_y
+    local p = (anim // 4) % 8
+    if p > 4 then p = 8 - p end
+    if ok then col(255, 255, 255, 170 + p * 20) else col(255, 70, 70, 200 + p * 10) end
+    draw(R_CURSOR, sx, sy)
+    col_white()
+end
+
+function draw_world()
+    local shx = 0
+    local shy = 0
+    if shake_t > 0 then
+        shx = math.random(-3, 3)
+        shy = math.random(-3, 3)
+    end
+    view_x = cam_x + shx
+    view_y = cam_y - VIEW_Y0 + shy
+    ioports.gpu.texture = atlas
+    draw_background(biome, cam_x + 60, cam_y + 40)
+    draw_ambient(biome)
+    draw_tiles()
+    draw_edges()
+    draw_overlay()
+    draw_tile_extras()
+    draw_dome_ring()
+    draw_enemies()
+    draw_fx()
+end

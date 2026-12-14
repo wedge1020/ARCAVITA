@@ -1,0 +1,587 @@
+-- Arcavita: disasters, attackers, turrets and effects.
+
+-- Unit circle, 256 steps, scaled by 1024 (built once at start)
+COSB = {}
+SINB = {}
+function trig_init()
+    for k = 0, 255 do
+        local a = float(k) * 6.2831853 / 256
+        COSB[k + 1] = int(math.cos(a) * 1024)
+        SINB[k + 1] = int(math.sin(a) * 1024)
+    end
+end
+function cosb(k) return COSB[(k & 255) + 1] end
+function sinb(k) return SINB[(k & 255) + 1] end
+
+-- Enemies. Positions and speeds are world pixels x 16.
+e_on = {}
+e_kind = {}
+e_x = {}
+e_y = {}
+e_vx = {}
+e_vy = {}
+e_hp = {}
+e_t = {}
+e_a = {}
+e_ph = {}
+e_tx = {}
+e_ty = {}
+enemy_n = 0
+
+fx_on = {}
+fx_kind = {}
+fx_x = {}
+fx_y = {}
+fx_x2 = {}
+fx_y2 = {}
+fx_t = {}
+
+event_active = false
+event_kind = 0
+spawn_left = 0
+spawn_timer = 0
+shake_t = 0
+laser_cd = 0
+shield_regen_t = 0
+
+function events_alloc()
+    for k = 1, ENEMY_MAX do
+        e_on[k] = false
+        e_kind[k] = 0
+        e_x[k] = 0
+        e_y[k] = 0
+        e_vx[k] = 0
+        e_vy[k] = 0
+        e_hp[k] = 0
+        e_t[k] = 0
+        e_a[k] = 0
+        e_ph[k] = 0
+        e_tx[k] = 0
+        e_ty[k] = 0
+    end
+    for k = 1, FX_MAX do
+        fx_on[k] = false
+        fx_kind[k] = 0
+        fx_x[k] = 0
+        fx_y[k] = 0
+        fx_x2[k] = 0
+        fx_y2[k] = 0
+        fx_t[k] = 0
+    end
+end
+
+function events_reset()
+    for k = 1, ENEMY_MAX do e_on[k] = false end
+    for k = 1, FX_MAX do fx_on[k] = false end
+    enemy_n = 0
+    event_active = false
+    event_kind = 0
+    spawn_left = 0
+    spawn_timer = 0
+    shake_t = 0
+end
+
+-- ------------------------------------------------------------ effects
+function fx_spawn(kind, x, y, x2, y2)
+    for k = 1, FX_MAX do
+        if not fx_on[k] then
+            fx_on[k] = true
+            fx_kind[k] = kind
+            fx_x[k] = x
+            fx_y[k] = y
+            fx_x2[k] = x2
+            fx_y2[k] = y2
+            if kind == FX_EXPL then fx_t[k] = 25
+            elseif kind == FX_SHIELD then fx_t[k] = 18
+            elseif kind == FX_BEAM then fx_t[k] = 6
+            else fx_t[k] = 12 end
+            return
+        end
+    end
+end
+
+function fx_update()
+    for k = 1, FX_MAX do
+        if fx_on[k] then
+            fx_t[k] = fx_t[k] - 1
+            if fx_t[k] <= 0 then fx_on[k] = false end
+        end
+    end
+end
+
+-- ------------------------------------------------------------ enemies
+function enemy_new(kind, x, y, hp)
+    for k = 1, ENEMY_MAX do
+        if not e_on[k] then
+            e_on[k] = true
+            e_kind[k] = kind
+            e_x[k] = x * 16
+            e_y[k] = y * 16
+            e_vx[k] = 0
+            e_vy[k] = 0
+            e_hp[k] = hp
+            e_t[k] = 0
+            e_a[k] = 0
+            e_ph[k] = 0
+            e_tx[k] = 0
+            e_ty[k] = 0
+            enemy_n = enemy_n + 1
+            return k
+        end
+    end
+    return 0
+end
+
+function enemy_kill(k, by_turret)
+    e_on[k] = false
+    enemy_n = enemy_n - 1
+    local kind = e_kind[k]
+    if kind ~= EK_BOLT then
+        fx_spawn(FX_EXPL, e_x[k] // 16, e_y[k] // 16, 0, 0)
+        if by_turret then
+            local bounty = 10
+            if kind == EK_LEVI then bounty = 600
+            elseif kind == EK_WORM then bounty = 250
+            elseif kind == EK_PIRATE then bounty = 120 end
+            credits = credits + bounty
+            if kind == EK_LEVI or kind == EK_WORM or kind == EK_PIRATE then snd(snd_boom) end
+        end
+    end
+end
+
+-- Aim enemy k at world point (tx, ty) with a speed in px*16 per frame.
+function enemy_aim(k, tx, ty, sp)
+    local dx = tx * 16 - e_x[k]
+    local dy = ty * 16 - e_y[k]
+    local d = isqrt((dx // 16) * (dx // 16) + (dy // 16) * (dy // 16))
+    if d < 1 then d = 1 end
+    e_vx[k] = (dx // 16) * sp // d
+    e_vy[k] = (dy // 16) * sp // d
+end
+
+-- Squared distance (px) from the dome centre.
+function enemy_d2(k)
+    local dx = e_x[k] // 16 - DOME_CX
+    local dy = e_y[k] // 16 - DOME_CY
+    return dx * dx + dy * dy
+end
+
+-- A random built tile inside the dome (or 0).
+function random_building(filter)
+    for tries = 1, 300 do
+        local i = math.random(1, MAP_N)
+        local t = m_type[i]
+        if t ~= T_EMPTY and t ~= T_RUBBLE and t ~= T_HUB and t ~= T_CORR then
+            if filter == 0 or t == filter then return i end
+        end
+    end
+    return 0
+end
+
+-- A random tile inside the dome, as a world-pixel point.
+rnd_px = 0
+rnd_py = 0
+function random_dome_point()
+    local r = dome_r - 1
+    for tries = 1, 50 do
+        local x = CENTER_X + math.random(-r, r)
+        local y = CENTER_Y + math.random(-r, r)
+        if inside(x, y) then
+            rnd_px = x * TILE + 10
+            rnd_py = y * TILE + 10
+            return
+        end
+    end
+    rnd_px = DOME_CX
+    rnd_py = DOME_CY
+end
+
+-- Hit on a tile from outside: severity 0 ignites, 1 may also destroy.
+function damage_tile_at(px, py, sev)
+    local x = px // TILE
+    local y = py // TILE
+    if not in_map(x, y) then return end
+    local i = y * MAP_W + x + 1
+    local t = m_type[i]
+    if t == T_EMPTY or t == T_RUBBLE then return end
+    if t == T_HUB then
+        m_dmg[i] = 1
+        return
+    end
+    if sev > 0 and math.random(100) <= 25 then
+        tile_set(x, y, T_RUBBLE, 0)
+    elseif m_dmg[i] == 0 and t ~= T_CORR then        -- corridors do not burn
+        m_dmg[i] = 1
+    end
+end
+
+-- The dome takes a hit of `amount`. True when the shield stopped it.
+function shield_hit(px, py, amount)
+    if shield >= amount then
+        shield = shield - amount
+        fx_spawn(FX_SHIELD, px, py, 0, 0)
+        snd(snd_shield)
+        return true
+    end
+    shield = 0
+    return false
+end
+
+-- Point on the dome edge toward world point (px, py), pulled in by `inset`.
+edge_px = 0
+edge_py = 0
+function edge_toward(px, py, inset)
+    local dx = px - DOME_CX
+    local dy = py - DOME_CY
+    local d = isqrt(dx * dx + dy * dy)
+    if d < 1 then d = 1 end
+    local r = dome_px() - inset
+    edge_px = DOME_CX + dx * r // d
+    edge_py = DOME_CY + dy * r // d
+end
+
+-- ------------------------------------------------------------ starting events
+function spawn_ring_point(dist)
+    local a = math.random(0, 255)
+    rnd_px = DOME_CX + cosb(a) * dist // 1024
+    rnd_py = DOME_CY + sinb(a) * dist // 1024
+    return a
+end
+
+function event_start(ev)
+    event_kind = ev
+    event_active = true
+    disaster_penalty = disaster_penalty + 4
+    local p = pop
+    if ev == EV_LEVI then
+        say("LEVIATHAN approaching the dome! Turrets to the rim!", 3)
+        local n = 1
+        if p > 3000 then n = 2 end
+        for j = 1, n do
+            spawn_ring_point(dome_px() + 420)
+            local k = enemy_new(EK_LEVI, rnd_px, rnd_py, 60 + p // 100)
+        end
+        snd(snd_roar)
+    elseif ev == EV_QUAKE then
+        if biome == B_ABYSS then say("SEAQUAKE! Hull breaches are flooding the dome!", 3)
+        else say("QUAKE! Fires have broken out across the colony!", 3) end
+        shake_t = 100
+        local n = 3 + p // 1200
+        if n > 8 then n = 8 end
+        for j = 1, n do
+            local i = random_building(0)
+            if i > 0 then m_dmg[i] = 1 end
+        end
+        snd(snd_boom)
+        event_active = false
+    elseif ev == EV_METEOR then
+        say("METEOR SHOWER inbound! Shield to full!", 3)
+        spawn_left = clamp(12 + p // 250, 12, 40)
+        spawn_timer = 30
+    elseif ev == EV_ERUPT then
+        say("ERUPTION! Lava bombs are raining on the dome!", 3)
+        spawn_left = clamp(10 + p // 250, 10, 36)
+        spawn_timer = 30
+        shake_t = 60
+    elseif ev == EV_PIRATE then
+        say("PIRATE RAID! Hostile ships closing on the ring!", 3)
+        local n = clamp(3 + p // 1000, 3, 7)
+        for j = 1, n do
+            spawn_ring_point(dome_px() + 380 + j * 20)
+            local k = enemy_new(EK_PIRATE, rnd_px, rnd_py, 8 + p // 1500)
+        end
+    elseif ev == EV_WORMS then
+        say("MAGMA WORMS are burrowing toward the dome!", 3)
+        local n = clamp(2 + p // 1500, 2, 5)
+        for j = 1, n do
+            spawn_ring_point(dome_px() + 160 + j * 30)
+            local k = enemy_new(EK_WORM, rnd_px, rnd_py, 25 + p // 300)
+        end
+        shake_t = 40
+    elseif ev == EV_FLARE then
+        if shield * 2 >= shield_max and shield_max >= 80 then
+            say("SOLAR FLARE! The shield took the worst of it.", 2)
+            shield = shield // 3
+            flare_months = 1
+        else
+            say("SOLAR FLARE! Solar output halved for 4 months.", 3)
+            shield = 0
+            flare_months = 4
+        end
+        event_active = false
+    elseif ev == EV_FIRE then
+        local i = random_building(T_WORK)
+        if i == 0 then i = random_building(0) end
+        if i > 0 then
+            m_dmg[i] = 1
+            if biome == B_ABYSS then say("A pipe burst: flooding in the colony!", 2)
+            else say("An industrial fire broke out!", 2) end
+        end
+        event_active = false
+    end
+    if event_active then snd(snd_alarm) end
+end
+
+function events_monthly()
+    if ev_cooldown > 0 then ev_cooldown = ev_cooldown - 1 end
+    if event_active or ev_cooldown > 0 or month_total < 14 then return end
+    local chance = 3 + pop // 500
+    if chance > 15 then chance = 15 end
+    if math.random(100) <= chance then
+        local ev = biome_event(biome, math.random(1, BIOME_EV_N[biome]))
+        event_start(ev)
+        ev_cooldown = 8
+    end
+end
+
+-- ------------------------------------------------------------ per frame
+function spawn_projectile()
+    random_dome_point()
+    local tx = rnd_px
+    local ty = rnd_py
+    local k = 0
+    if event_kind == EV_ERUPT then
+        -- from the volcanoes, below the dome
+        local a = 64 + math.random(-40, 40)
+        local d = dome_px() + 380
+        k = enemy_new(EK_LAVA, DOME_CX + cosb(a) * d // 1024, DOME_CY + sinb(a) * d // 1024, 4)
+        if k > 0 then enemy_aim(k, tx, ty, 40) end
+    else
+        local a = 160 + math.random(-30, 30)
+        local d = dome_px() + 420
+        k = enemy_new(EK_METEOR, DOME_CX + cosb(a) * d // 1024, DOME_CY + sinb(a) * d // 1024, 3)
+        if k > 0 then enemy_aim(k, tx, ty, 52) end
+    end
+    if k > 0 then
+        e_tx[k] = tx
+        e_ty[k] = ty
+    end
+end
+
+function enemy_bolt(from_k)
+    local k = enemy_new(EK_BOLT, e_x[from_k] // 16, e_y[from_k] // 16, 1)
+    if k > 0 then
+        local px = e_x[k] // 16
+        local py = e_y[k] // 16
+        edge_toward(px, py, 0)
+        enemy_aim(k, edge_px + math.random(-30, 30), edge_py + math.random(-30, 30), 70)
+    end
+end
+
+function update_enemy(k)
+    local kind = e_kind[k]
+    e_t[k] = e_t[k] + 1
+    local t = e_t[k]
+    local dpx = dome_px()
+    if kind == EK_METEOR or kind == EK_LAVA then
+        e_x[k] = e_x[k] + e_vx[k]
+        e_y[k] = e_y[k] + e_vy[k]
+        local px = e_x[k] // 16
+        local py = e_y[k] // 16
+        if e_ph[k] == 0 and enemy_d2(k) <= dpx * dpx then
+            e_ph[k] = 1
+            if shield_hit(px, py, 8) then
+                enemy_kill(k, false)
+                return
+            end
+        end
+        local dx = px - e_tx[k]
+        local dy = py - e_ty[k]
+        if dx * dx + dy * dy <= 16 then
+            fx_spawn(FX_EXPL, px, py, 0, 0)
+            damage_tile_at(px, py, 1)
+            damage_tile_at(px + math.random(-20, 20), py + math.random(-20, 20), 0)
+            shake_t = max_i(shake_t, 8)
+            snd(snd_boom)
+            enemy_kill(k, false)
+        end
+    elseif kind == EK_BOLT then
+        e_x[k] = e_x[k] + e_vx[k]
+        e_y[k] = e_y[k] + e_vy[k]
+        local px = e_x[k] // 16
+        local py = e_y[k] // 16
+        if enemy_d2(k) <= dpx * dpx then
+            if not shield_hit(px, py, 4) then
+                edge_toward(px, py, 14)
+                damage_tile_at(edge_px, edge_py, 0)
+                fx_spawn(FX_EXPL, edge_px, edge_py, 0, 0)
+            end
+            enemy_kill(k, false)
+        elseif t > 400 then
+            enemy_kill(k, false)
+        end
+    elseif kind == EK_PIRATE then
+        local orbit = dpx + 70
+        if e_ph[k] == 0 then
+            -- close in
+            enemy_aim(k, DOME_CX, DOME_CY, 40)
+            e_x[k] = e_x[k] + e_vx[k]
+            e_y[k] = e_y[k] + e_vy[k]
+            if enemy_d2(k) <= orbit * orbit then
+                e_ph[k] = 1
+                -- angle of the current position
+                local best = 0
+                local bd = 1000000000
+                local px = e_x[k] // 16 - DOME_CX
+                local py = e_y[k] // 16 - DOME_CY
+                for a = 0, 255, 4 do
+                    local dx = px - cosb(a) * orbit // 1024
+                    local dy = py - sinb(a) * orbit // 1024
+                    local d = dx * dx + dy * dy
+                    if d < bd then
+                        bd = d
+                        best = a
+                    end
+                end
+                e_a[k] = best * 4
+            end
+        elseif e_ph[k] == 1 then
+            e_a[k] = e_a[k] + 1 + (k % 2)
+            local a = e_a[k] // 4
+            local nx = (DOME_CX + cosb(a) * orbit // 1024) * 16
+            local ny = (DOME_CY + sinb(a) * orbit // 1024) * 16
+            e_vx[k] = nx - e_x[k]
+            e_vy[k] = ny - e_y[k]
+            e_x[k] = nx
+            e_y[k] = ny
+            if (t + k * 37) % 110 == 0 then enemy_bolt(k) end
+            if t > 1500 then e_ph[k] = 2 end
+        else
+            local px = e_x[k] // 16
+            local py = e_y[k] // 16
+            enemy_aim(k, px + (px - DOME_CX), py + (py - DOME_CY), 56)
+            e_x[k] = e_x[k] + e_vx[k]
+            e_y[k] = e_y[k] + e_vy[k]
+            if enemy_d2(k) > (dpx + 500) * (dpx + 500) then
+                e_on[k] = false
+                enemy_n = enemy_n - 1
+            end
+        end
+    elseif kind == EK_LEVI or kind == EK_WORM then
+        local stop = dpx + 30
+        local sp = 12
+        if kind == EK_WORM then
+            stop = dpx + 18
+            sp = 15
+        end
+        if e_ph[k] == 0 then
+            enemy_aim(k, DOME_CX, DOME_CY, sp)
+            e_x[k] = e_x[k] + e_vx[k]
+            e_y[k] = e_y[k] + e_vy[k]
+            if enemy_d2(k) <= stop * stop then
+                e_ph[k] = 1
+                e_a[k] = 0
+            end
+        elseif e_ph[k] == 1 then
+            e_a[k] = e_a[k] + 1
+            local period = 150
+            if kind == EK_WORM then period = 120 end
+            if e_a[k] % period == 0 then
+                local px = e_x[k] // 16
+                local py = e_y[k] // 16
+                edge_toward(px, py, 0)
+                local dmg = 18
+                if kind == EK_WORM then dmg = 8 end
+                if kind == EK_LEVI then snd(snd_roar) end
+                shake_t = max_i(shake_t, 12)
+                if not shield_hit(edge_px, edge_py, dmg) then
+                    edge_toward(px, py, 16)
+                    damage_tile_at(edge_px, edge_py, 1)
+                    damage_tile_at(edge_px + math.random(-24, 24), edge_py + math.random(-24, 24), 0)
+                    fx_spawn(FX_EXPL, edge_px, edge_py, 0, 0)
+                    snd(snd_boom)
+                end
+            end
+            if (kind == EK_LEVI and t > 1800) or (kind == EK_WORM and t > 1600) then e_ph[k] = 2 end
+        else
+            local px = e_x[k] // 16
+            local py = e_y[k] // 16
+            enemy_aim(k, px + (px - DOME_CX), py + (py - DOME_CY), sp * 2)
+            e_x[k] = e_x[k] + e_vx[k]
+            e_y[k] = e_y[k] + e_vy[k]
+            if enemy_d2(k) > (dpx + 480) * (dpx + 480) then
+                e_on[k] = false
+                enemy_n = enemy_n - 1
+            end
+        end
+    end
+end
+
+function turrets_update()
+    if laser_cd > 0 then laser_cd = laser_cd - 1 end
+    -- nothing to shoot at: cooldowns can wait (no per-turret work at all)
+    if enemy_n <= 0 or power_ratio < 25 then return end
+    for j = 1, tur_n do
+        local i = tur_i[j]
+        if m_conn[i] == net_gen and m_type[i] == T_TURRET then
+            local cd = tur_cd[j] - 1
+            if cd <= 0 then
+                cd = 0
+                if enemy_n > 0 then
+                    local tx = tur_x[j]
+                    local ty = tur_y[j]
+                    local best = 0
+                    local bd = TURRET_RANGE2
+                    for k = 1, ENEMY_MAX do
+                        if e_on[k] then
+                            local dx = e_x[k] // 16 - tx
+                            local dy = e_y[k] // 16 - ty
+                            local d = dx * dx + dy * dy
+                            if d < bd then
+                                bd = d
+                                best = k
+                            end
+                        end
+                    end
+                    if best > 0 then
+                        local ex = e_x[best] // 16
+                        local ey = e_y[best] // 16
+                        tur_ang[j] = int(math.atan2(float(ey - ty), float(ex - tx)) * 1000)
+                        fx_spawn(FX_BEAM, tx, ty, ex, ey)
+                        fx_spawn(FX_SPARK, ex, ey, 0, 0)
+                        e_hp[best] = e_hp[best] - 2
+                        if e_hp[best] <= 0 then enemy_kill(best, true) end
+                        if laser_cd == 0 then
+                            snd(snd_laser)
+                            laser_cd = 6
+                        end
+                        cd = TURRET_COOLDOWN
+                    end
+                end
+            end
+            tur_cd[j] = cd
+        end
+    end
+end
+
+function events_update()
+    -- projectile showers
+    if spawn_left > 0 then
+        spawn_timer = spawn_timer - 1
+        if spawn_timer <= 0 then
+            spawn_projectile()
+            spawn_left = spawn_left - 1
+            spawn_timer = math.random(8, 22)
+        end
+    end
+    if enemy_n > 0 then
+        for k = 1, ENEMY_MAX do
+            if e_on[k] then update_enemy(k) end
+        end
+    end
+    if tur_n > 0 then turrets_update() end
+    if event_active and enemy_n <= 0 and spawn_left <= 0 then
+        event_active = false
+        say("Threat over. Check the damage.", 1)
+    end
+    -- shield regeneration
+    shield_regen_t = shield_regen_t + 1
+    if shield_regen_t >= 60 then
+        shield_regen_t = 0
+        if power_ratio >= 50 and shield < shield_max then
+            shield = min_i(shield_max, shield + 1 + n_pylon)
+        end
+    end
+    if shake_t > 0 then shake_t = shake_t - 1 end
+    fx_update()
+end

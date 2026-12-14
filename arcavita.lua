@@ -1,0 +1,88 @@
+--#title "ARCAVITA"
+--#version "0.1"
+--#int
+--#gc marksweep
+--#assembler "v32as"
+--
+-- ARCAVITA -- a colony builder for Vircon32, written for v32lua.
+-- Build a colony under a dome in one of three hostile biomes: zone homes,
+-- workshops and markets, keep power, air and services flowing, and defend
+-- the dome from leviathans, meteors, pirates and magma worms.
+--
+-- Integer runtime (--int) and the mark-and-sweep collector (--gc marksweep).
+
+--#texture atlas "assets/atlas.png"
+
+-- Sounds: append new ones at the end (ids follow the order).
+--#sound snd_click    "assets/sfx/click.wav"
+--#sound snd_select   "assets/sfx/select.wav"
+--#sound snd_build    "assets/sfx/build.wav"
+--#sound snd_demolish "assets/sfx/demolish.wav"
+--#sound snd_error    "assets/sfx/error.wav"
+--#sound snd_alarm    "assets/sfx/alarm.wav"
+--#sound snd_boom     "assets/sfx/boom.wav"
+--#sound snd_laser    "assets/sfx/laser.wav"
+--#sound snd_shield   "assets/sfx/shield.wav"
+--#sound snd_month    "assets/sfx/month.wav"
+--#sound snd_roar     "assets/sfx/roar.wav"
+--#sound mus_abyss    "assets/music/abyss.m4a"
+--#sound mus_orbit    "assets/music/orbit.m4a"
+--#sound mus_ember    "assets/music/ember.m4a"
+--#sound mus_title    "assets/music/title.m4a"
+
+--#include "src/atlas.lua"
+--#include "src/const.lua"
+--#include "src/biome.lua"
+--#include "src/util.lua"
+--#include "src/map.lua"
+--#include "src/sim.lua"
+--#include "src/events.lua"
+--#include "src/render.lua"
+--#include "src/ui.lua"
+--#include "src/save.lua"
+--#include "src/screens.lua"
+
+gs = GS_TITLE
+
+function init()
+    atlas_define()
+    trig_init()
+    map_alloc()
+    tiles_fast_init()
+    events_alloc()
+    amb_init()
+    ioports.spu.volume = 1.0
+    go_title()
+end
+
+function game_loop()
+    anim = anim + 1
+    input_read()
+    ioports.gpu.texture = atlas
+    if gs == GS_PLAY then
+        play_input()
+        if menu == MENU_NONE and gs == GS_PLAY then
+            sim_step()
+            if speed > 0 then events_update() end
+        end
+        if gs == GS_PLAY then
+            camera_update(false)
+            draw_world()
+            draw_threat_arrows()
+            draw_cursor(can_apply(tool))
+            draw_hud()
+            draw_info()
+            draw_menu()
+        end
+    elseif gs == GS_LOST then
+        lost_update()
+    elseif gs == GS_BIOME then
+        biome_update()
+    elseif gs == GS_SLOTS then
+        slots_update()
+    elseif gs == GS_HELP then
+        help_update()
+    else
+        title_update()
+    end
+end

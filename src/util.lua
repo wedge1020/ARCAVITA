@@ -1,0 +1,226 @@
+-- Arcavita: drawing helpers, text, numbers and gamepad input.
+
+function atlas_define()
+    ioports.gpu.texture = atlas
+    local k = 1
+    for id = 0, ATLAS_COUNT - 1 do
+        local x = ATLAS_RECTS[k]
+        local y = ATLAS_RECTS[k + 1]
+        ioports.gpu.region = id
+        ioports.gpu.minX = x
+        ioports.gpu.minY = y
+        ioports.gpu.maxX = x + ATLAS_RECTS[k + 2] - 1
+        ioports.gpu.maxY = y + ATLAS_RECTS[k + 3] - 1
+        ioports.gpu.hotX = x + ATLAS_RECTS[k + 4]
+        ioports.gpu.hotY = y + ATLAS_RECTS[k + 5]
+        k = k + 6
+    end
+end
+
+-- Colour of the following draws (multiply colour). Alpha 127 would make the
+-- packed word 0x7F......, which integer mode keeps for boxed values.
+function col(r, g, b, a)
+    if a == 127 then a = 128 end
+    ioports.gpu.multiply = rgba(r, g, b, a)
+end
+function col_white()
+    ioports.gpu.multiply = -1
+end
+
+function draw(region, x, y)
+    ioports.gpu.region = region
+    ioports.gpu.x = x
+    ioports.gpu.y = y
+    ioports.gpu.draw()
+end
+
+-- Filled box in the current colour (4x4 white region, zoomed).
+function box(x, y, w, h)
+    if w <= 0 or h <= 0 then return end
+    ioports.gpu.region = R_PIX
+    ioports.gpu.x = x
+    ioports.gpu.y = y
+    ioports.gpu.scaleX = float(w) / 4
+    ioports.gpu.scaleY = float(h) / 4
+    ioports.gpu.draw("zoom")
+end
+
+function frame_box(x, y, w, h)
+    box(x, y, w, 1)
+    box(x, y + h - 1, w, 1)
+    box(x, y + 1, 1, h - 2)
+    box(x + w - 1, y + 1, 1, h - 2)
+end
+
+-- A dark translucent panel with a light border.
+function panel(x, y, w, h)
+    col(8, 14, 26, 225)
+    box(x, y, w, h)
+    col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 200)
+    frame_box(x, y, w, h)
+end
+
+-- Small atlas font, FONT_W pixels per character.
+-- string.byte(s, i) measures the string on every call (strings are scanned
+-- for their end), so drawing text char by char is quadratic. Each string's
+-- codes are cached once in an integer array (g[1] = length), keyed by the
+-- string; the cache starts over past 300 strings.
+GLYPH = {}
+glyph_n = 0
+
+function glyphs_of(s)
+    local g = GLYPH[s]
+    if g == nil then
+        if glyph_n >= 300 then
+            GLYPH = {}
+            glyph_n = 0
+        end
+        local n = #s
+        g = {}
+        g[1] = n
+        for i = 1, n do
+            local c = string.byte(s, i)
+            if c > 32 and c < 127 then g[i + 1] = R_FONT + c - 32 else g[i + 1] = -1 end
+        end
+        GLYPH[s] = g
+        glyph_n = glyph_n + 1
+    end
+    return g
+end
+
+function txt(x, y, s)
+    local g = glyphs_of(s)
+    local n = g[1]
+    ioports.gpu.y = y
+    for i = 2, n + 1 do
+        local r = g[i]
+        if r >= 0 then
+            ioports.gpu.region = r
+            ioports.gpu.x = x
+            ioports.gpu.draw()
+        end
+        x = x + FONT_W
+    end
+end
+function txtc(cx, y, s)
+    txt(cx - (glyphs_of(s)[1] * FONT_W) // 2, y, s)
+end
+function txtr(rx, y, s)
+    txt(rx - glyphs_of(s)[1] * FONT_W, y, s)
+end
+
+-- Big text: the BIOS font (10x20), optionally zoomed.
+function bigtxt(x, y, s, scale)
+    ioports.gpu.texture = -1
+    local g = glyphs_of(s)
+    local n = g[1]
+    ioports.gpu.y = y
+    if scale > 1 then
+        ioports.gpu.scaleX = float(scale)
+        ioports.gpu.scaleY = float(scale)
+    end
+    for i = 1, n do
+        local r = g[i + 1]
+        if r < 0 then r = 32 else r = r - R_FONT + 32 end
+        ioports.gpu.region = r
+        ioports.gpu.x = x
+        if scale > 1 then ioports.gpu.draw("zoom") else ioports.gpu.draw() end
+        x = x + 10 * scale
+    end
+    ioports.gpu.texture = atlas
+end
+function bigtxtc(cx, y, s, scale)
+    bigtxt(cx - (glyphs_of(s)[1] * 10 * scale) // 2, y, s, scale)
+end
+
+-- 12345678 -> "12,345,678"
+function fmt_num(n)
+    local neg = n < 0
+    if neg then n = -n end
+    local s = ""
+    while n >= 1000 do
+        local part = n % 1000
+        if part < 10 then s = ",00" .. part .. s
+        elseif part < 100 then s = ",0" .. part .. s
+        else s = "," .. part .. s end
+        n = n // 1000
+    end
+    s = n .. s
+    if neg then return "-" .. s end
+    return s
+end
+
+function clamp(v, lo, hi)
+    if v < lo then return lo end
+    if v > hi then return hi end
+    return v
+end
+
+function iabs(v)
+    if v < 0 then return -v end
+    return v
+end
+
+-- Integer square root (Newton), for distances in pixels.
+function isqrt(n)
+    if n <= 0 then return 0 end
+    local x = n
+    local y = (x + 1) // 2
+    while y < x do
+        x = y
+        y = (x + n // x) // 2
+    end
+    return x
+end
+
+-- ------------------------------------------------------------ input
+-- The input ports give frames held (> 0) or frames since release (< 0), so
+-- presses, holds and auto-repeat need no state of our own.
+IN_LEFT = 0
+IN_RIGHT = 0
+IN_UP = 0
+IN_DOWN = 0
+IN_A = 0
+IN_B = 0
+IN_X = 0
+IN_Y = 0
+IN_L = 0
+IN_R = 0
+IN_START = 0
+
+function input_read()
+    ioports.inp.gamepad = 0
+    IN_LEFT = ioports.inp.left
+    IN_RIGHT = ioports.inp.right
+    IN_UP = ioports.inp.up
+    IN_DOWN = ioports.inp.down
+    IN_A = ioports.inp.A
+    IN_B = ioports.inp.B
+    IN_X = ioports.inp.X
+    IN_Y = ioports.inp.Y
+    IN_L = ioports.inp.L
+    IN_R = ioports.inp.R
+    IN_START = ioports.inp.START
+end
+
+-- Pressed this frame
+function pr(v)
+    return v == 1
+end
+-- Pressed or auto-repeating
+function rep(v)
+    if v == 1 then return true end
+    if v > 14 and (v - 14) % 4 == 0 then return true end
+    return false
+end
+-- Faster repeat for the map cursor
+function rep_fast(v)
+    if v == 1 then return true end
+    if v > 10 and (v - 10) % 3 == 0 then return true end
+    return false
+end
+
+-- ------------------------------------------------------------ sound
+function snd(id)
+    sfx.play(id)
+end
