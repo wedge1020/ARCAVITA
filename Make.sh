@@ -46,6 +46,7 @@ TEXCONV="$(pick_converter "$PNG2VIRCON")"
 need_tool "$TEXCONV"
 SNDCONV="$(pick_converter "$WAV2VIRCON")"
 need_tool "$SNDCONV"
+command -v "$MEDIACONV" >/dev/null 2>&1 || { echo "ERROR: $MEDIACONV is needed to convert media other than PNG and WAV, but was not found in PATH"; abort_build; }
 
 # the optimizer is optional: without it (or with NO_OPT set) only the regular build is made;
 # V32OPT names another v32opt, V32OPT_FLAGS changes its options (default -O3)
@@ -84,6 +85,7 @@ echo
 echo Convert the textures and sounds
 echo --------------------------
 "$TEXCONV" assets/atlas.png -o obj/atlas.vtex || abort_build
+"$TEXCONV" assets/iso.png -o obj/iso.vtex || abort_build
 "$SNDCONV" assets/sfx/click.wav -o obj/click.vsnd || abort_build
 "$SNDCONV" assets/sfx/select.wav -o obj/select.vsnd || abort_build
 "$SNDCONV" assets/sfx/build.wav -o obj/build.vsnd || abort_build
@@ -95,30 +97,11 @@ echo --------------------------
 "$SNDCONV" assets/sfx/shield.wav -o obj/shield.vsnd || abort_build
 "$SNDCONV" assets/sfx/month.wav -o obj/month.vsnd || abort_build
 "$SNDCONV" assets/sfx/roar.wav -o obj/roar.vsnd || abort_build
-if [ -f assets/music/abyss.m4a ]; then
-    command -v "$MEDIACONV" >/dev/null 2>&1 || { echo "ERROR: $MEDIACONV is needed to convert media other than PNG and WAV, but was not found in PATH"; abort_build; }
-    "$MEDIACONV" assets/music/abyss.m4a -o obj/abyss.vsnd || abort_build
-else
-    "$SNDCONV" assets/music/abyss.wav -o obj/abyss.vsnd || abort_build
-fi
-if [ -f assets/music/orbit.m4a ]; then
-    command -v "$MEDIACONV" >/dev/null 2>&1 || { echo "ERROR: $MEDIACONV is needed to convert media other than PNG and WAV, but was not found in PATH"; abort_build; }
-    "$MEDIACONV" assets/music/orbit.m4a -o obj/orbit.vsnd || abort_build
-else
-    "$SNDCONV" assets/music/orbit.wav -o obj/orbit.vsnd || abort_build
-fi
-if [ -f assets/music/ember.m4a ]; then
-    command -v "$MEDIACONV" >/dev/null 2>&1 || { echo "ERROR: $MEDIACONV is needed to convert media other than PNG and WAV, but was not found in PATH"; abort_build; }
-    "$MEDIACONV" assets/music/ember.m4a -o obj/ember.vsnd || abort_build
-else
-    "$SNDCONV" assets/music/ember.wav -o obj/ember.vsnd || abort_build
-fi
-if [ -f assets/music/title.m4a ]; then
-    command -v "$MEDIACONV" >/dev/null 2>&1 || { echo "ERROR: $MEDIACONV is needed to convert media other than PNG and WAV, but was not found in PATH"; abort_build; }
-    "$MEDIACONV" assets/music/title.m4a -o obj/title.vsnd || abort_build
-else
-    "$SNDCONV" assets/music/title.wav -o obj/title.vsnd || abort_build
-fi
+"$MEDIACONV" assets/music/abyss.m4a -o obj/abyss.vsnd || abort_build
+"$MEDIACONV" assets/music/orbit.m4a -o obj/orbit.vsnd || abort_build
+"$MEDIACONV" assets/music/ember.m4a -o obj/ember.vsnd || abort_build
+"$MEDIACONV" assets/music/title.m4a -o obj/title.vsnd || abort_build
+"$MEDIACONV" assets/music/chasm.m4a -o obj/chasm.vsnd || abort_build
 
 echo
 echo Pack the ROM

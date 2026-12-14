@@ -22,6 +22,10 @@ VIEW_Y0 = 24                   -- map view between the HUD bars
 VIEW_H = 294
 PANEL_Y = 318
 
+-- Views: the isometric view (default) and the original top-down view
+VM_TOP = 0
+VM_ISO = 1
+
 -- Game states
 GS_TITLE = 0
 GS_BIOME = 1
@@ -74,10 +78,12 @@ TURRET_RANGE = 200             -- pixels
 TURRET_RANGE2 = TURRET_RANGE * TURRET_RANGE
 TURRET_COOLDOWN = 18
 
--- Biomes (1..3)
+-- Biomes (1..4)
 B_ABYSS = 1
 B_ORBIT = 2
 B_EMBER = 3
+B_CHASM = 4
+BIOME_COUNT = 4
 
 -- Events
 EV_LEVI = 1
@@ -88,6 +94,9 @@ EV_FLARE = 5
 EV_ERUPT = 6
 EV_WORMS = 7
 EV_FIRE = 8
+EV_CAVEIN = 9
+EV_CRAWL = 10
+EV_GAS = 11
 
 -- Enemy kinds
 EK_METEOR = 1
@@ -96,6 +105,8 @@ EK_PIRATE = 3
 EK_LEVI = 4
 EK_WORM = 5
 EK_BOLT = 6
+EK_ROCK = 7
+EK_CRAWL = 8
 ENEMY_MAX = 24
 
 -- Effects

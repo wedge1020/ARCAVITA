@@ -36,6 +36,7 @@ if errorlevel 1 (
 )
 if defined FORCE_MEDIACONV set "SNDCONV=%MEDIACONV%"
 call :need_tool "%SNDCONV%" || goto :failed
+call :need_media || goto :failed
 
 REM the optimizer is optional: without it (or with NO_OPT set) only the regular build is made;
 REM V32OPT names another v32opt, V32OPT_FLAGS changes its options (default -O3)
@@ -70,6 +71,7 @@ echo.
 echo Convert the textures and sounds
 echo --------------------------
 "%TEXCONV%" assets\atlas.png -o obj\atlas.vtex || goto :failed
+"%TEXCONV%" assets\iso.png -o obj\iso.vtex || goto :failed
 "%SNDCONV%" assets\sfx\click.wav -o obj\click.vsnd || goto :failed
 "%SNDCONV%" assets\sfx\select.wav -o obj\select.vsnd || goto :failed
 "%SNDCONV%" assets\sfx\build.wav -o obj\build.vsnd || goto :failed
@@ -81,30 +83,11 @@ echo --------------------------
 "%SNDCONV%" assets\sfx\shield.wav -o obj\shield.vsnd || goto :failed
 "%SNDCONV%" assets\sfx\month.wav -o obj\month.vsnd || goto :failed
 "%SNDCONV%" assets\sfx\roar.wav -o obj\roar.vsnd || goto :failed
-if exist assets\music\abyss.m4a (
-    call :need_media || goto :failed
-    "%MEDIACONV%" assets\music\abyss.m4a -o obj\abyss.vsnd || goto :failed
-) else (
-    "%SNDCONV%" assets\music\abyss.wav -o obj\abyss.vsnd || goto :failed
-)
-if exist assets\music\orbit.m4a (
-    call :need_media || goto :failed
-    "%MEDIACONV%" assets\music\orbit.m4a -o obj\orbit.vsnd || goto :failed
-) else (
-    "%SNDCONV%" assets\music\orbit.wav -o obj\orbit.vsnd || goto :failed
-)
-if exist assets\music\ember.m4a (
-    call :need_media || goto :failed
-    "%MEDIACONV%" assets\music\ember.m4a -o obj\ember.vsnd || goto :failed
-) else (
-    "%SNDCONV%" assets\music\ember.wav -o obj\ember.vsnd || goto :failed
-)
-if exist assets\music\title.m4a (
-    call :need_media || goto :failed
-    "%MEDIACONV%" assets\music\title.m4a -o obj\title.vsnd || goto :failed
-) else (
-    "%SNDCONV%" assets\music\title.wav -o obj\title.vsnd || goto :failed
-)
+"%MEDIACONV%" assets\music\abyss.m4a -o obj\abyss.vsnd || goto :failed
+"%MEDIACONV%" assets\music\orbit.m4a -o obj\orbit.vsnd || goto :failed
+"%MEDIACONV%" assets\music\ember.m4a -o obj\ember.vsnd || goto :failed
+"%MEDIACONV%" assets\music\title.m4a -o obj\title.vsnd || goto :failed
+"%MEDIACONV%" assets\music\chasm.m4a -o obj\chasm.vsnd || goto :failed
 
 echo.
 echo Pack the ROM

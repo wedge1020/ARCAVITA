@@ -155,26 +155,39 @@ function play_input()
         snd(snd_click)
     end
     local step = 1
-    if IN_B > 0 then step = 4 end
+    if IN_B > 0 or in_fast then step = 4 end
     local moved = false
-    if rep_fast(IN_LEFT) then
-        cur_x = cur_x - step
-        moved = true
-    end
-    if rep_fast(IN_RIGHT) then
-        cur_x = cur_x + step
-        moved = true
-    end
-    if rep_fast(IN_UP) then
-        cur_y = cur_y - step
-        moved = true
-    end
-    if rep_fast(IN_DOWN) then
-        cur_y = cur_y + step
-        moved = true
+    if view_mode == VM_ISO then
+        moved = iso_move(step)
+    else
+        if rep_fast(IN_LEFT) then
+            cur_x = cur_x - step
+            moved = true
+        end
+        if rep_fast(IN_RIGHT) then
+            cur_x = cur_x + step
+            moved = true
+        end
+        if rep_fast(IN_UP) then
+            cur_y = cur_y - step
+            moved = true
+        end
+        if rep_fast(IN_DOWN) then
+            cur_y = cur_y + step
+            moved = true
+        end
     end
     cur_x = clamp(cur_x, 0, MAP_W - 1)
     cur_y = clamp(cur_y, 0, MAP_H - 1)
+    if moved then
+        -- the gamepad or a key moved the cursor: the camera follows it again, and the pointer lets go of it
+        cam_free = false
+        cur_by_mouse = false
+    end
+    if cur_mouse_moved then
+        moved = true
+        cur_mouse_moved = false
+    end
     -- B: tap toggles the info panels, hold + d-pad moves fast
     if IN_B == 1 then b_used = false end
     if IN_B > 0 and moved then b_used = true end
@@ -190,6 +203,7 @@ end
 -- ------------------------------------------------------------ menus
 function menu_open(m)
     menu = m
+    iso_pend = 0
     menu_sel = 1
     snd(snd_select)
     if m == MENU_SAVE or m == MENU_LOAD then slots_scan() end
@@ -201,7 +215,7 @@ function menu_close()
 end
 
 function menu_count()
-    if menu == MENU_PAUSE then return 8 end
+    if menu == MENU_PAUSE then return 10 end
     if menu == MENU_BUILD then return TOOL_COUNT end
     if menu == MENU_DISASTER then return BIOME_EV_N[biome] + 1 end
     return SAVE_SLOTS + 1
@@ -242,6 +256,10 @@ function menu_input()
         elseif menu_sel == 3 and lr ~= 0 then
             tax = clamp(tax + lr, 0, 20)
             snd(snd_click)
+        elseif menu_sel == 8 and lr ~= 0 then
+            toggle_view()
+        elseif menu_sel == 10 and lr ~= 0 then
+            dev_toggle_mode()
         elseif a then
             if menu_sel == 1 then menu_close()
             elseif menu_sel == 2 then
@@ -254,9 +272,11 @@ function menu_input()
                 snd(snd_select)
             elseif menu_sel == 6 then menu_open(MENU_SAVE)
             elseif menu_sel == 7 then menu_open(MENU_LOAD)
-            elseif menu_sel == 8 then
+            elseif menu_sel == 8 then toggle_view()
+            elseif menu_sel == 9 then
                 menu = MENU_NONE
                 go_title()
+            elseif menu_sel == 10 then dev_toggle_mode()
             end
         end
     elseif menu == MENU_BUILD then
@@ -300,6 +320,12 @@ function menu_input()
             end
         end
     end
+end
+
+function toggle_view()
+    view_mode = VM_ISO + VM_TOP - view_mode
+    camera_update(true)
+    snd(snd_click)
 end
 
 function expand_dome()
@@ -380,9 +406,7 @@ function hud_strings()
     if tool ~= hc_tool or biome ~= hc_cash then
         hc_tool = tool
         hc_cash = biome
-        local s = "$" .. tool_cost(tool)
-        if tool > 1 and UPKEEP[tool] > 0 then s = s .. "  -$" .. UPKEEP[tool] .. "/mo" end
-        hs_cost = s
+        hs_cost = tool_cost_str(tool)
     end
     if overlay ~= hc_ov then
         hc_ov = overlay
@@ -452,11 +476,24 @@ function draw_hud()
             col(210, 210, 210, 255)
         end
         draw(tool_region(k), x, PANEL_Y + 4)
+        if mo_on and k == mo_tool and k ~= tool then
+            col(255, 255, 255, 120)
+            frame_box(x - 2, PANEL_Y + 2, 24, 24)
+        end
     end
     col(255, 255, 255, 255)
-    txt(308, PANEL_Y + 4, tool_name(tool))
-    col(255, 220, 110, 255)
-    txt(308, PANEL_Y + 16, hs_cost)
+    if mo_on and mo_tool > 0 and mo_tool ~= tool then
+        -- pointing at another tool: its name and cost, dim
+        col(200, 210, 225, 255)
+        txt(308, PANEL_Y + 4, tool_name(mo_tool))
+        col(200, 170, 100, 255)
+        txt(308, PANEL_Y + 16, tool_cost_str(mo_tool))
+    else
+        txt(308, PANEL_Y + 4, tool_name(tool))
+        col(255, 220, 110, 255)
+        txt(308, PANEL_Y + 16, hs_cost)
+    end
+    if mo_on then draw_panel_buttons() end
     draw_demand(598, PANEL_Y + 4)
     -- message line
     if msg_t > 0 then
@@ -469,13 +506,40 @@ function draw_hud()
         txt(6, PANEL_Y + 29, msg_text)
     else
         col(120, 140, 165, 255)
-        txt(6, PANEL_Y + 29, "A build  B info  hold B fast  X build menu  Y overlay  L/R tool  START")
+        txt(6, PANEL_Y + 29, dev_hint())
     end
     if overlay ~= OV_NONE then
         col(6, 12, 22, 200)
         box(4, 26, 150, 14)
         col(255, 255, 255, 255)
         txt(8, 27, hs_ov)
+    end
+    col_white()
+end
+
+-- "$30  -$8/mo" for tool k, built once per tool (the strings are kept).
+TCS = {}
+function tool_cost_str(k)
+    local s = TCS[k]
+    if s == nil then
+        s = "$" .. tool_cost(k)
+        if k > 1 and UPKEEP[k] > 0 then s = s .. "  -$" .. UPKEEP[k] .. "/mo" end
+        TCS[k] = s
+    end
+    return s
+end
+
+-- The buttons beside the tool strip, for the mouse (devices.lua has their places).
+function draw_panel_buttons()
+    for k = 0, 5 do
+        local bx = MB_X + (k % 3) * MB_DX
+        local by = MB_Y + (k // 3) * MB_DY
+        if mo_btn == k + 1 then col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 130) else col(30, 40, 60, 235) end
+        box(bx, by, MB_W, MB_H)
+        col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 170)
+        frame_box(bx, by, MB_W, MB_H)
+        col(235, 240, 250, 255)
+        txtc(bx + MB_W // 2, by + 0, MB_LABEL[k + 1])
     end
     col_white()
 end
@@ -550,7 +614,9 @@ function info_build()
             k = k + 1
         end
         if m_dmg[i] > 0 then
-            if biome == B_ABYSS then info_line(k, "FLOODING!", 3) else info_line(k, "ON FIRE!", 3) end
+            if biome == B_ABYSS then info_line(k, "FLOODING!", 3)
+            elseif biome == B_CHASM then info_line(k, "TOXIC GAS!", 3)
+            else info_line(k, "ON FIRE!", 3) end
             k = k + 1
         end
         info_line(k, "Land value " .. land_value(i, T_HAB) .. "   Pollution " .. cov_poll[i], 0)
@@ -604,6 +670,11 @@ end
 
 -- ------------------------------------------------------------ menu drawing
 function menu_item(x, y, w, k, label)
+    if k == 1 then mi_n = 0 end
+    mi_x[k] = x
+    mi_y[k] = y
+    mi_w[k] = w
+    if k > mi_n then mi_n = k end
     if k == menu_sel then
         col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 90)
         box(x, y - 2, w, 15)
@@ -619,7 +690,7 @@ function draw_menu()
     if menu == MENU_PAUSE then
         local x = 200
         local y = 70
-        panel(x, y, 240, 168)
+        panel(x, y, 240, 200)
         col(255, 255, 255, 255)
         txtc(320, y + 6, "COLONY OPTIONS")
         local yy = y + 26
@@ -634,7 +705,13 @@ function draw_menu()
         menu_item(x + 4, yy + 64, 232, 5, "DISASTERS...")
         menu_item(x + 4, yy + 80, 232, 6, "SAVE COLONY...")
         menu_item(x + 4, yy + 96, 232, 7, "LOAD COLONY...")
-        menu_item(x + 4, yy + 112, 232, 8, "QUIT TO TITLE")
+        if view_mode == VM_ISO then
+            menu_item(x + 4, yy + 112, 232, 8, "VIEW       < ISO >")
+        else
+            menu_item(x + 4, yy + 112, 232, 8, "VIEW       < TOP >")
+        end
+        menu_item(x + 4, yy + 128, 232, 9, "QUIT TO TITLE")
+        menu_item(x + 4, yy + 144, 232, 10, dev_label())
     elseif menu == MENU_BUILD then
         local x = 150
         local y = 40
@@ -649,6 +726,10 @@ function draw_menu()
             draw(tool_region(k), x + 10, yy - 4)
             if k == menu_sel then col(255, 255, 255, 255) else col(170, 190, 210, 255) end
             txt(x + 36, yy, tool_name(k))
+            if kb_on then
+                col(140, 160, 190, 255)
+                txt(x + 176, yy, HOTKEY_LABEL[k])
+            end
             col(255, 220, 110, 255)
             txtr(x + 270, yy, "$" .. tool_cost(k))
             if k > 1 and UPKEEP[k] > 0 then

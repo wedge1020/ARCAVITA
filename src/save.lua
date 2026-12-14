@@ -22,7 +22,7 @@ function slots_scan()
             local b = slot_base(k - 1)
             if memcard[b] == SAVE_MAGIC then
                 slot_ok[k] = true
-                slot_biome[k] = clamp(memcard[b + 1], 1, 3)
+                slot_biome[k] = clamp(memcard[b + 1], 1, BIOME_COUNT)
                 slot_month[k] = memcard[b + 2]
                 slot_pop[k] = memcard[b + 4]
             end
@@ -53,6 +53,7 @@ function save_game(s)
         return
     end
     local b = slot_base(s)
+    quick_slot = s
     memcard.title("ARCAVITA COLONIES")
     -- invalidate first, so an interrupted save is never taken for a good one
     memcard[b] = 0
@@ -87,6 +88,7 @@ function save_game(s)
     memcard[b + 30] = n_pylon
     memcard[b + 31] = disaster_penalty
     memcard[b + 32] = pop_peak
+    memcard[b + 33] = 1 + view_mode       -- 1 top-down, 2 isometric (0, in older saves: isometric)
     local sum = 0
     local p = b + SAVE_HDR
     for i = 1, MAP_N do
@@ -123,7 +125,7 @@ function load_game(s)
         snd(snd_error)
         return false
     end
-    sim_new(clamp(memcard[b + 1], 1, 3))
+    sim_new(clamp(memcard[b + 1], 1, BIOME_COUNT))
     map_clear()
     dome_set(clamp(memcard[b + 5], DOME_START, DOME_MAX))
     p = b + SAVE_HDR
@@ -141,6 +143,7 @@ function load_game(s)
             p = p + 1
         end
     end
+    floors_rebuild()                      -- the saved floor variants are in
     month_total = memcard[b + 2]
     credits = memcard[b + 3]
     pop = memcard[b + 4]
@@ -170,11 +173,13 @@ function load_game(s)
     n_pylon = memcard[b + 30]
     disaster_penalty = memcard[b + 31]
     pop_peak = memcard[b + 32]
+    if memcard[b + 33] == 1 then view_mode = VM_TOP else view_mode = VM_ISO end
     power_ratio = ratio(power_sup, power_dem)
     air_ratio = ratio(air_sup, air_dem)
     events_reset()
     net_update()
     turrets_rebuild()
+    quick_slot = s
     say("Colony loaded from slot " .. (s + 1) .. ".", 4)
     snd(snd_select)
     start_play(false)

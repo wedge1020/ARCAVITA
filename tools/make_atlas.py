@@ -79,7 +79,7 @@ def add(name, w, h, fn, hx=0, hy=0, at=None):
     sprite(name, w, h, hx, hy, at)(fn)
 
 # ---------------------------------------------------------------- biomes
-BIOMES = ['abyss', 'orbit', 'ember']
+BIOMES = ['abyss', 'orbit', 'ember', 'chasm']
 PAL = {
     'abyss': dict(bg0='#02101f', bg1='#06334f', far='#0b4a63', near='#05283a',
                   fl0='#1d4b57', fl1='#245c69', fl2='#16393f', seam='#0e2a30',
@@ -90,6 +90,9 @@ PAL = {
     'ember': dict(bg0='#140504', bg1='#4a120a', far='#6b1d0c', near='#260806',
                   fl0='#4b3a36', fl1='#5a4741', fl2='#3a2c29', seam='#ff7a2a',
                   acc='#ffb040', glow='#ff8a3a'),
+    'chasm': dict(bg0='#04030a', bg1='#16102a', far='#2a2440', near='#0c0a16',
+                  fl0='#3a3746', fl1='#474458', fl2='#2a2834', seam='#14121c',
+                  acc='#5ae8c8', glow='#8a5af0'),
 }
 BGW, BGH = 368, 240
 
@@ -167,7 +170,41 @@ def bg_ember():
     for i in range(5):                                   # ash plumes
         ell(rnd.uniform(0, BGW), rnd.uniform(20, 80), rnd.uniform(30, 60), rnd.uniform(8, 14), '#2a0c08', 0.5)
 
-for i, fn in enumerate([bg_abyss, bg_orbit, bg_ember]):
+def bg_chasm():
+    g = cairo.LinearGradient(0, 0, 0, BGH)
+    g.add_color_stop_rgba(0, *hexc('#0b0818')); g.add_color_stop_rgba(0.55, *hexc('#1a1230'))
+    g.add_color_stop_rgba(1, *hexc('#06050e'))
+    cx.set_source(g); cx.paint()
+    rnd = random.Random(21)
+    # a faint shaft of light far above, then the far canyon walls
+    poly([(BGW * 0.55, 0), (BGW * 0.70, 0), (BGW * 0.85, BGH * 0.7), (BGW * 0.45, BGH * 0.7)], '#8fe8ff', 0.05)
+    for (c, base, amp, seed) in [('#2c2548', 120, 40, 0), ('#1d1636', 165, 30, 2)]:
+        col(c); cx.move_to(0, 0)
+        for xx in range(0, BGW + 8, 8):          # stalactites hang from the top
+            cx.line_to(xx, 18 + 46 * abs(math.sin(xx * 0.045 + seed)) ** 1.5 * (0.5 + 0.5 * math.sin(xx * 0.13 + seed)) + (base - 120) * 0.1)
+        cx.line_to(BGW, 0); cx.close_path(); cx.fill()
+    for (c, base, amp, seed) in [('#2a2244', 150, 30, 1), ('#150f26', 188, 22, 3)]:
+        col(c); cx.move_to(0, BGH)                # canyon floor ridges
+        for xx in range(0, BGW + 8, 8):
+            cx.line_to(xx, base + amp * math.sin(xx * 0.035 + seed) + 8 * math.sin(xx * 0.14 + seed * 2))
+        cx.line_to(BGW, BGH); cx.close_path(); cx.fill()
+    # glowing crystals and fungi on the ridges
+    for i in range(34):
+        x = rnd.uniform(0, BGW); y = rnd.uniform(170, 232)
+        c = rnd.choice(['#5ae8c8', '#8a5af0', '#5ae8c8', '#c07aff'])
+        h = rnd.uniform(5, 16)
+        rg = cairo.RadialGradient(x, y - h * 0.5, 0, x, y - h * 0.5, h * 1.8)
+        cc = hexc(c); rg.add_color_stop_rgba(0, cc[0], cc[1], cc[2], 0.35); rg.add_color_stop_rgba(1, cc[0], cc[1], cc[2], 0)
+        cx.set_source(rg); cx.rectangle(x - h * 2, y - h * 2.5, h * 4, h * 3); cx.fill()
+        poly([(x - 2.2, y), (x - 0.6, y - h), (x + 1.4, y - h * 0.8), (x + 2.4, y)], c, 0.9)
+        poly([(x + 2.4, y), (x + 1.4, y - h * 0.8), (x + 4.2, y - h * 0.45), (x + 5, y)], c, 0.6)
+    for i in range(10):                              # hanging glow-worms
+        x = rnd.uniform(0, BGW); l = rnd.uniform(14, 50)
+        line(x, 0, x, l, '#5ae8c8', 0.6, 0.35); circ(x, l, 1.2, '#b8fff0', 0.8)
+    for i in range(45):
+        circ(rnd.uniform(0, BGW), rnd.uniform(0, BGH), rnd.uniform(0.4, 1.1), rnd.choice(['#8afff0', '#c8a0ff']), rnd.uniform(0.2, 0.6))
+
+for i, fn in enumerate([bg_abyss, bg_orbit, bg_ember, bg_chasm]):
     add('BG_' + BIOMES[i].upper(), BGW, BGH, fn, at=(0, i * BGH))
 
 # The rest goes to the right of the backgrounds.
@@ -188,6 +225,15 @@ def floor_tile(b, v):
         elif b == 'orbit':
             poly([(T/2, 2), (T - 3, 6), (T - 3, T - 6), (T/2, T - 2), (3, T - 6), (3, 6)], p['fl1'])
             if v: poly([(T/2, 6), (T - 7, 8), (T - 7, T - 8), (T/2, T - 6), (7, T - 8), (7, 8)], p['fl2'])
+        elif b == 'chasm':
+            poly([(2, 3), (T - 4, 2), (T - 2, T - 5), (T - 5, T - 2), (3, T - 3)], p['fl1'])
+            line(3, 4, 8, 3, '#ffffff', 1, 0.10)
+            line(5, T - 4, T - 6, T - 3, p['fl2'], 1.2)
+            if v:
+                line(5, 8, 10, 11, '#8a5af0', 1, 0.55); line(10, 11, 9, 16, '#8a5af0', 1, 0.45)
+                circ(14.5, 5.5, 1.1, '#5ae8c8', 0.9); circ(14.5, 5.5, 2.4, '#5ae8c8', 0.2)
+            else:
+                circ(6, 14, 0.8, '#5ae8c8', 0.55)
         else:
             rect(1.5, 1.5, T - 3, T - 3, p['fl1'])
             if v:
@@ -326,6 +372,14 @@ def power(b):
                 rect(x, y, 8, 7, '#2a4fb0'); rect(x + 0.5, y + 0.5, 7, 6, '#3f7be6')
                 line(x + 4, y, x + 4, y + 7, '#9fc8ff', 0.6); line(x, y + 3.5, x + 8, y + 3.5, '#9fc8ff', 0.6)
             rect(9, 9, 2, 2, '#ffd84a')
+        elif b == 'chasm':
+            ell(10, 17, 8, 2.5, '#000000', 0.35); poly([(2, 18), (4, 13), (16, 13), (18, 18)], '#3a3746')
+            for (x, h, w, c, c2) in [(6, 12, 2.6, '#8a5af0', '#c8a8ff'), (11, 16, 3.2, '#5ae8c8', '#c8fff0'), (15, 9, 2.2, '#8a5af0', '#c8a8ff')]:
+                rg = cairo.RadialGradient(x, 12 - h * 0.4, 0, x, 12 - h * 0.4, h)
+                cc = hexc(c); rg.add_color_stop_rgba(0, cc[0], cc[1], cc[2], 0.4); rg.add_color_stop_rgba(1, cc[0], cc[1], cc[2], 0)
+                cx.set_source(rg); cx.rectangle(x - h, 12 - h * 1.4, 2 * h, 2 * h); cx.fill()
+                poly([(x - w, 14), (x - w * 0.5, 14 - h), (x + w * 0.4, 14 - h - 1), (x + w, 14)], c)
+                poly([(x - w * 0.5, 14 - h), (x, 14 - h * 0.3), (x - w * 0.1, 14 - h * 0.9)], c2, 0.8)
         else:
             poly([(4, 18), (6, 4), (14, 4), (16, 18)], '#7a6a64'); poly([(6, 4), (14, 4), (13, 6), (7, 6)], '#ff7a2a')
             rect(6, 12, 8, 2, '#ffb040'); ell(10, 3, 5, 2, '#d0c8c0', 0.5)
@@ -341,6 +395,14 @@ def air(b):
             rrect(1, 2, 18, 16, 3, '#3a6a4a'); rrect(2, 3, 16, 14, 2, '#a8d8ff', 0.5)
             for y in (5, 9, 13): rect(3, y, 14, 2, '#4aff8a')
             rect(2, 3, 16, 2, '#ffffff', 0.3)
+        elif b == 'chasm':
+            ell(10, 17, 8, 2.5, '#000000', 0.35); ell(10, 16, 8.5, 3, '#2a4a3a')
+            for (x, y, r, c) in [(5.5, 11, 3.6, '#5ae8c8'), (13.5, 9, 4.4, '#c07aff'), (10, 6.5, 3, '#5ae8c8')]:
+                rect(x - 0.9, y, 1.8, 7 + (13.5 - y) * 0.2, '#d8d0b8')
+                circ(x, y, r + 2, c, 0.18)
+                col(c); cx.arc(x, y, r, math.pi, 2 * math.pi); cx.fill()
+                rect(x - r, y - 0.5, 2 * r, 1.5, '#2a2a40', 0.5)
+                circ(x - r * 0.35, y - r * 0.5, 0.9, '#ffffff', 0.8)
         else:
             for (x, y) in [(6, 7), (14, 7), (10, 14)]:
                 circ(x, y, 4.5, '#8a9aa8'); circ(x, y, 3, '#5ab8ff'); circ(x - 1, y - 1, 1, '#e8f8ff')
@@ -420,7 +482,23 @@ def flood(k):
             cx.stroke()
         circ(4 + k * 3 % 12, 14 - k * 2, 1.2, '#e8ffff', 0.8)
     return f
+def gas(k):
+    def f():
+        rnd = random.Random(40 + k)
+        rect(0, 0, T, T, '#6a30c0', 0.18)
+        for i in range(6):
+            x = (rnd.uniform(2, 18) + k * 1.5 * (1 if i % 2 else -1)) % T
+            y = (rnd.uniform(3, 17) - k * 1.2) % T
+            r = rnd.uniform(3.5, 6)
+            rg = cairo.RadialGradient(x, y, 0, x, y, r)
+            c = hexc('#b8ff4a' if i % 3 == 0 else '#b060ff')
+            rg.add_color_stop_rgba(0, c[0], c[1], c[2], 0.75); rg.add_color_stop_rgba(1, c[0], c[1], c[2], 0)
+            cx.set_source(rg); cx.rectangle(x - r, y - r, 2 * r, 2 * r); cx.fill()
+        for i in range(3):
+            circ(rnd.uniform(3, 17), (rnd.uniform(4, 17) - k * 2) % T, 0.9, '#e8ffb0', 0.8)
+    return f
 for k in range(4): add('FIRE_%d' % k, T, T, fire(k))
+for k in range(4): add('GAS_%d' % k, T, T, gas(k))
 for k in range(4): add('FLOOD_%d' % k, T, T, flood(k))
 
 def cursor():
@@ -465,6 +543,24 @@ def lavab():
     rg.add_color_stop_rgba(0.85, *hexc('#c83a10')); rg.add_color_stop_rgba(1, *hexc('#c83a10', 0))
     cx.set_source(rg); cx.paint()
 add('LAVA', 12, 12, lavab, 6, 6)
+def rockb():
+    poly([(1, 5), (4, 1), (9, 1), (11, 5), (10, 10), (5, 11), (1, 9)], '#4a4658')
+    poly([(4, 1), (9, 1), (7, 5), (3, 5)], '#6e6a82'); poly([(7, 5), (11, 5), (10, 10), (7, 8)], '#34303f')
+    line(3, 7, 6, 6, '#8a5af0', 0.8, 0.7)
+add('ROCK', 12, 12, rockb, 6, 6)
+def crawler(k):
+    def f():
+        # faces +x; two leg poses
+        for j in range(3):
+            x = 3 + j * 3.5; d = 3 if (j + k) % 2 else -3
+            line(x, 5, x - 1.5, 5 + d + (3 if d > 0 else -3) * 0.5, '#2a2438', 1.1)
+            line(x, 5, x + 1.5, 5 - d - (3 if d > 0 else -3) * 0.5, '#2a2438', 1.1)
+        ell(7, 5, 6, 3, '#3a3250'); ell(7, 4.3, 5, 2, '#5a4e80')
+        poly([(11, 3), (14, 4.5), (11, 6)], '#2a2438')
+        circ(11, 3.6, 0.9, '#5ae8c8'); circ(11, 6.4, 0.9, '#5ae8c8')
+        circ(4, 5, 1.2, '#5ae8c8', 0.85)
+    return f
+for k in range(2): add('CRAWL_%d' % k, 15, 10, crawler(k), 7, 5)
 def worm_head():
     circ(8, 8, 7, '#5a2a1a'); circ(8, 8, 5.5, '#8a3a1a')
     for a in (-0.6, 0.6):
@@ -503,6 +599,23 @@ def shield_hit():
     for r, a in [(11, 0.25), (9, 0.5), (7, 0.25)]:
         col('#ffffff', a); cx.set_line_width(1.6); cx.arc(12, 12, r, 0, 2 * math.pi); cx.stroke()
 add('SHIELDHIT', 24, 24, shield_hit, 12, 12)
+def dome_glow():
+    # a soft round flash: where something strikes the dome (additive, tinted by the game)
+    rg = cairo.RadialGradient(24, 24, 0, 24, 24, 24)
+    rg.add_color_stop_rgba(0, 1, 1, 1, 0.9); rg.add_color_stop_rgba(0.25, 1, 1, 1, 0.45)
+    rg.add_color_stop_rgba(0.6, 1, 1, 1, 0.14); rg.add_color_stop_rgba(1, 1, 1, 1, 0)
+    cx.set_source(rg); cx.paint()
+add('DGLOW', 48, 48, dome_glow, 24, 24)
+def mouse_arrow():
+    # the mouse pointer: a white arrow with a dark outline, its tip is the hotspot
+    pts = [(1.5, 1.5), (1.5, 17.5), (5.6, 13.6), (8.6, 20.4), (11.4, 19.2), (8.5, 12.6), (14, 12.6)]
+    cx.move_to(*pts[0])
+    for p in pts[1:]: cx.line_to(*p)
+    cx.close_path()
+    cx.set_line_join(cairo.LINE_JOIN_ROUND); cx.set_line_width(2.4)
+    col('#0a1020'); cx.stroke_preserve()
+    col('#ffffff'); cx.fill()
+add('MOUSE', 17, 23, mouse_arrow, 1, 1)
 def arrow():
     poly([(15, 8), (4, 1), (7, 8), (4, 15)], '#ff3a4a'); poly([(12, 8), (6, 4), (8, 8), (6, 12)], '#ffd84a')
 add('ARROW', 16, 16, arrow, 8, 8)
@@ -530,16 +643,6 @@ def ic_clock():
 for nm, fn in [('IC_CREDIT', ic_credit), ('IC_POP', ic_pop), ('IC_MOOD', ic_mood), ('IC_POWER', ic_power),
                ('IC_AIR', ic_air), ('IC_SHIELD', ic_shield), ('IC_CLOCK', ic_clock)]:
     add(nm, I, I, fn)
-
-# ---------------------------------------------------------------- dome ring
-RING = 200
-def ring():
-    rg = cairo.RadialGradient(RING / 2, RING / 2, RING * 0.40, RING / 2, RING / 2, RING / 2)
-    rg.add_color_stop_rgba(0, 1, 1, 1, 0.0); rg.add_color_stop_rgba(0.80, 1, 1, 1, 0.22)
-    rg.add_color_stop_rgba(0.94, 1, 1, 1, 0.55); rg.add_color_stop_rgba(1, 1, 1, 1, 0.0)
-    cx.set_source(rg); cx.paint()
-    col('#ffffff', 0.35); cx.set_line_width(3)
-    cx.arc(RING / 2, RING / 2, RING * 0.43, math.pi * 1.1, math.pi * 1.45); cx.stroke()
 
 # ---------------------------------------------------------------- small font
 FONT_FACE = 'DejaVu Sans Mono'
@@ -570,9 +673,8 @@ def logo():
     rect(x0, 76, ext[4], 2, '#5ae8ff', 0.8)
 
 # second region of the atlas below the backgrounds
-shelf.update(x=0, y=3 * BGH + 2, h=0, x0=0)
+shelf.update(x=BGW + 1, y=290, h=0, x0=BGW + 1)
 add('LOGO', 400, 84, logo)
-add('RING', RING, RING, ring, RING // 2, RING // 2)
 font_first = len(regions)
 for c in range(32, 127):
     add('FONT_%d' % c, FW + 1, FH, glyph(chr(c)))
@@ -589,7 +691,6 @@ for i, r in enumerate(regions):
 out.append('R_FONT = %d' % font_first)
 out.append('ATLAS_COUNT = %d' % len(regions))
 out.append('TILE = %d' % T)
-out.append('RING_SIZE = %d' % RING)
 out.append('FONT_W = %d' % FW)
 out.append('FONT_H = %d' % FH)
 out.append('')

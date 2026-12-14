@@ -17,8 +17,6 @@ have = $(shell command -v $(1) >/dev/null 2>&1 && echo 1)
 pick_converter = $(if $(FORCE_MEDIACONV),$(MEDIACONV),$(if $(call have,$(1)),$(1),$(if $(call have,$(MEDIACONV)),$(MEDIACONV),$(1))))
 TEXCONV = $(call pick_converter,$(PNG2VIRCON))
 SNDCONV = $(call pick_converter,$(WAV2VIRCON))
-
-# a media file that may replace its raw .png / .wav needs MEDIAtoVIRCON once it is there
 need_media = @command -v $(MEDIACONV) >/dev/null 2>&1 || { echo "ERROR: $(MEDIACONV) is needed to convert media other than PNG and WAV, but was not found in PATH"; exit 1; }
 
 # the optimizer is optional: without v32opt in the PATH (or with NO_OPT set) only the regular cartridge is built;
@@ -46,7 +44,7 @@ drop-stale-opt:
 endif
 
 clean:
-	rm -f obj/arcavita.asm obj/arcavita.vbin obj/arcavita.xml bin/arcavita.v32 obj/arcavita.d obj/arcavitaOpt.asm obj/arcavitaOpt.vbin obj/arcavitaOpt.xml bin/arcavitaOpt.v32 obj/arcavita.d.made obj/atlas.vtex obj/click.vsnd obj/select.vsnd obj/build.vsnd obj/demolish.vsnd obj/error.vsnd obj/alarm.vsnd obj/boom.vsnd obj/laser.vsnd obj/shield.vsnd obj/month.vsnd obj/roar.vsnd obj/abyss.vsnd obj/orbit.vsnd obj/ember.vsnd obj/title.vsnd
+	rm -f obj/arcavita.asm obj/arcavita.vbin obj/arcavita.xml bin/arcavita.v32 obj/arcavita.d obj/arcavitaOpt.asm obj/arcavitaOpt.vbin obj/arcavitaOpt.xml bin/arcavitaOpt.v32 obj/arcavita.d.made obj/atlas.vtex obj/iso.vtex obj/click.vsnd obj/select.vsnd obj/build.vsnd obj/demolish.vsnd obj/error.vsnd obj/alarm.vsnd obj/boom.vsnd obj/laser.vsnd obj/shield.vsnd obj/month.vsnd obj/roar.vsnd obj/abyss.vsnd obj/orbit.vsnd obj/ember.vsnd obj/title.vsnd obj/chasm.vsnd
 
 obj/arcavita.xml obj/arcavitaOpt.xml: obj/arcavita.asm
 
@@ -73,6 +71,11 @@ obj/atlas.vtex: assets/atlas.png
 	$(call need,$(TEXCONV))
 	@mkdir -p obj
 	$(TEXCONV) assets/atlas.png -o obj/atlas.vtex
+
+obj/iso.vtex: assets/iso.png
+	$(call need,$(TEXCONV))
+	@mkdir -p obj
+	$(TEXCONV) assets/iso.png -o obj/iso.vtex
 
 obj/click.vsnd: assets/sfx/click.wav
 	$(call need,$(SNDCONV))
@@ -129,69 +132,38 @@ obj/roar.vsnd: assets/sfx/roar.wav
 	@mkdir -p obj
 	$(SNDCONV) assets/sfx/roar.wav -o obj/roar.vsnd
 
-ifneq ($(wildcard assets/music/abyss.m4a),)
 obj/abyss.vsnd: assets/music/abyss.m4a
 	$(need_media)
 	@mkdir -p obj
 	$(MEDIACONV) assets/music/abyss.m4a -o obj/abyss.vsnd
 
-else
-obj/abyss.vsnd: assets/music/abyss.wav
-	$(call need,$(SNDCONV))
-	@mkdir -p obj
-	$(SNDCONV) assets/music/abyss.wav -o obj/abyss.vsnd
-
-endif
-
-ifneq ($(wildcard assets/music/orbit.m4a),)
 obj/orbit.vsnd: assets/music/orbit.m4a
 	$(need_media)
 	@mkdir -p obj
 	$(MEDIACONV) assets/music/orbit.m4a -o obj/orbit.vsnd
 
-else
-obj/orbit.vsnd: assets/music/orbit.wav
-	$(call need,$(SNDCONV))
-	@mkdir -p obj
-	$(SNDCONV) assets/music/orbit.wav -o obj/orbit.vsnd
-
-endif
-
-ifneq ($(wildcard assets/music/ember.m4a),)
 obj/ember.vsnd: assets/music/ember.m4a
 	$(need_media)
 	@mkdir -p obj
 	$(MEDIACONV) assets/music/ember.m4a -o obj/ember.vsnd
 
-else
-obj/ember.vsnd: assets/music/ember.wav
-	$(call need,$(SNDCONV))
-	@mkdir -p obj
-	$(SNDCONV) assets/music/ember.wav -o obj/ember.vsnd
-
-endif
-
-ifneq ($(wildcard assets/music/title.m4a),)
 obj/title.vsnd: assets/music/title.m4a
 	$(need_media)
 	@mkdir -p obj
 	$(MEDIACONV) assets/music/title.m4a -o obj/title.vsnd
 
-else
-obj/title.vsnd: assets/music/title.wav
-	$(call need,$(SNDCONV))
+obj/chasm.vsnd: assets/music/chasm.m4a
+	$(need_media)
 	@mkdir -p obj
-	$(SNDCONV) assets/music/title.wav -o obj/title.vsnd
+	$(MEDIACONV) assets/music/chasm.m4a -o obj/chasm.vsnd
 
-endif
-
-bin/arcavita.v32: obj/arcavita.vbin obj/arcavita.xml obj/atlas.vtex obj/click.vsnd obj/select.vsnd obj/build.vsnd obj/demolish.vsnd obj/error.vsnd obj/alarm.vsnd obj/boom.vsnd obj/laser.vsnd obj/shield.vsnd obj/month.vsnd obj/roar.vsnd obj/abyss.vsnd obj/orbit.vsnd obj/ember.vsnd obj/title.vsnd
+bin/arcavita.v32: obj/arcavita.vbin obj/arcavita.xml obj/atlas.vtex obj/iso.vtex obj/click.vsnd obj/select.vsnd obj/build.vsnd obj/demolish.vsnd obj/error.vsnd obj/alarm.vsnd obj/boom.vsnd obj/laser.vsnd obj/shield.vsnd obj/month.vsnd obj/roar.vsnd obj/abyss.vsnd obj/orbit.vsnd obj/ember.vsnd obj/title.vsnd obj/chasm.vsnd
 	$(call need,$(PACKROM))
 	@mkdir -p bin
 	$(PACKROM) obj/arcavita.xml -o bin/arcavita.v32
 
 # the optimized cartridge: a step that fails is a warning, as in Make.sh, and make goes on
-bin/arcavitaOpt.v32: obj/arcavita.asm obj/arcavitaOpt.xml obj/atlas.vtex obj/click.vsnd obj/select.vsnd obj/build.vsnd obj/demolish.vsnd obj/error.vsnd obj/alarm.vsnd obj/boom.vsnd obj/laser.vsnd obj/shield.vsnd obj/month.vsnd obj/roar.vsnd obj/abyss.vsnd obj/orbit.vsnd obj/ember.vsnd obj/title.vsnd
+bin/arcavitaOpt.v32: obj/arcavita.asm obj/arcavitaOpt.xml obj/atlas.vtex obj/iso.vtex obj/click.vsnd obj/select.vsnd obj/build.vsnd obj/demolish.vsnd obj/error.vsnd obj/alarm.vsnd obj/boom.vsnd obj/laser.vsnd obj/shield.vsnd obj/month.vsnd obj/roar.vsnd obj/abyss.vsnd obj/orbit.vsnd obj/ember.vsnd obj/title.vsnd obj/chasm.vsnd
 	@mkdir -p obj bin
 	@rm -f bin/arcavitaOpt.v32
 	@run() { echo "$$*"; "$$@"; }; \
@@ -199,6 +171,9 @@ bin/arcavitaOpt.v32: obj/arcavita.asm obj/arcavitaOpt.xml obj/atlas.vtex obj/cli
 	elif ! run $(ASSEMBLER) obj/arcavitaOpt.asm -o obj/arcavitaOpt.vbin; then echo "warning: the optimized code did not assemble -- skipping the optimized (Opt) build"; \
 	elif ! run $(PACKROM) obj/arcavitaOpt.xml -o bin/arcavitaOpt.v32; then echo "warning: the optimized cartridge was not packed"; rm -f bin/arcavitaOpt.v32; \
 	fi
+
+archive: clean
+	zip -r ../ARCAVITA-project.zip .gitignore * -x '*.zip' 'bin/' 'obj/'
 
 # the files the source includes
 -include obj/arcavita.d

@@ -3,15 +3,21 @@
 --#int
 --#gc marksweep
 --#assembler "v32as"
+-- The keyboard and the mouse (v32io devices, see src/devices.lua) are read from these gamepad ports (counted from 0:
+-- the emulator's menus call them Gamepad 3 and Gamepad 4). The gamepad on port 0 plays as before.
+--#keyboard 2
+--#mouse 3
 --
 -- ARCAVITA -- a colony builder for Vircon32, written for v32lua.
--- Build a colony under a dome in one of three hostile biomes: zone homes,
+-- Build a colony under a dome in one of four hostile biomes: zone homes,
 -- workshops and markets, keep power, air and services flowing, and defend
--- the dome from leviathans, meteors, pirates and magma worms.
+-- the dome from leviathans, meteors, pirates, magma worms and cave crawlers.
 --
 -- Integer runtime (--int) and the mark-and-sweep collector (--gc marksweep).
 
 --#texture atlas "assets/atlas.png"
+-- The isometric sprites (tools/make_iso.py): appended after the atlas, texture ids follow the order.
+--#texture isotex "assets/iso.png"
 
 -- Sounds: append new ones at the end (ids follow the order).
 --#sound snd_click    "assets/sfx/click.wav"
@@ -29,8 +35,10 @@
 --#sound mus_orbit    "assets/music/orbit.m4a"
 --#sound mus_ember    "assets/music/ember.m4a"
 --#sound mus_title    "assets/music/title.m4a"
+--#sound mus_chasm    "assets/music/chasm.m4a"
 
 --#include "src/atlas.lua"
+--#include "src/iso_atlas.lua"
 --#include "src/const.lua"
 --#include "src/biome.lua"
 --#include "src/util.lua"
@@ -38,6 +46,9 @@
 --#include "src/sim.lua"
 --#include "src/events.lua"
 --#include "src/render.lua"
+--#include "src/iso.lua"
+--#include "src/dome.lua"
+--#include "src/devices.lua"
 --#include "src/ui.lua"
 --#include "src/save.lua"
 --#include "src/screens.lua"
@@ -46,9 +57,12 @@ gs = GS_TITLE
 
 function init()
     atlas_define()
+    iso_define()
     trig_init()
+    iso_init()
     map_alloc()
     tiles_fast_init()
+    dm_init()
     events_alloc()
     amb_init()
     ioports.spu.volume = 1.0
@@ -58,6 +72,7 @@ end
 function game_loop()
     anim = anim + 1
     input_read()
+    dev_update()
     ioports.gpu.texture = atlas
     if gs == GS_PLAY then
         play_input()
@@ -68,8 +83,6 @@ function game_loop()
         if gs == GS_PLAY then
             camera_update(false)
             draw_world()
-            draw_threat_arrows()
-            draw_cursor(can_apply(tool))
             draw_hud()
             draw_info()
             draw_menu()
@@ -85,4 +98,5 @@ function game_loop()
     else
         title_update()
     end
+    dev_draw()
 end

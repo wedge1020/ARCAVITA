@@ -10,14 +10,22 @@ m_d2 = {}        -- squared distance to the dome centre, in tiles
 m_conn = {}      -- == net_gen when connected to the hub
 m_edge = {}      -- 1 when inside the dome with a neighbour outside
 m_reg = {}       -- atlas region drawn over the floor, -1 for none (kept by tile_reg)
+m_ireg = {}      -- the same for the isometric view (region of isotex; the sprite has the floor plate baked in), -1 for none
+m_ifl = {}       -- isometric: floor tile drawn when m_ireg is -1 (inside the dome, not under a floor block), -1 for none
 edge_i = {}      -- the edge tiles, edge_n of them (dome_set)
 rim_px = {}      -- their top-left corners, world pixels
 rim_py = {}
 edge_n = 0
+rim_isx = {}     -- the same edge tiles' diamond top vertices in the isometric map plane
+rim_isy = {}
+dome_x0 = {}     -- per map row (index y + 1): first and last tile inside the dome (x0 > x1: none)
+dome_x1 = {}
 BLK_W = MAP_W // 4
 BLK_H = MAP_H // 4
 blk_full = {}    -- 1 when the 4x4 block is wholly inside the dome: drawn as one floor sprite
 blk_var = {}
+blk_cnt = {}     -- built tiles in the block
+blk_draw = {}    -- 1 when the isometric view draws the block as one floor sprite (wholly inside the dome, nothing built)
 cov_health = {}
 cov_safety = {}
 cov_repair = {}
@@ -42,9 +50,13 @@ function map_alloc()
         m_conn[i] = 0
         m_edge[i] = 0
         m_reg[i] = -1
+        m_ireg[i] = -1
+        m_ifl[i] = -1
         edge_i[i] = 0
         rim_px[i] = 0
         rim_py[i] = 0
+        rim_isx[i] = 0
+        rim_isy[i] = 0
         cov_health[i] = 0
         cov_safety[i] = 0
         cov_repair[i] = 0
@@ -56,6 +68,12 @@ function map_alloc()
     for b = 1, BLK_W * BLK_H do
         blk_full[b] = 0
         blk_var[b] = 0
+        blk_cnt[b] = 0
+        blk_draw[b] = 0
+    end
+    for y = 1, MAP_H do
+        dome_x0[y] = MAP_W
+        dome_x1[y] = -1
     end
     turrets_alloc()
     for y = 0, MAP_H - 1 do
@@ -75,6 +93,7 @@ function map_clear()
         m_conn[i] = 0
         m_var[i] = math.random(0, 15) // 13      -- mostly plain plates
         m_reg[i] = -1
+        m_ireg[i] = -1
         cov_health[i] = 0
         cov_safety[i] = 0
         cov_repair[i] = 0
@@ -83,7 +102,10 @@ function map_clear()
     end
     for t = 1, T_COUNT do type_count[t] = 0 end
     type_count[T_EMPTY + 1] = MAP_N
-    for b = 1, BLK_W * BLK_H do blk_var[b] = math.random(0, 1) end
+    for b = 1, BLK_W * BLK_H do
+        blk_var[b] = math.random(0, 1)
+        blk_cnt[b] = 0
+    end
     net_dirty = true
     turrets_dirty = true
 end
@@ -127,9 +149,25 @@ function dome_set(r)
         if m_edge[i] == 1 then
             edge_n = edge_n + 1
             edge_i[edge_n] = i
-            rim_px[edge_n] = ((i - 1) % MAP_W) * TILE
-            rim_py[edge_n] = ((i - 1) // MAP_W) * TILE
+            local ex = (i - 1) % MAP_W
+            local ey = (i - 1) // MAP_W
+            rim_px[edge_n] = ex * TILE
+            rim_py[edge_n] = ey * TILE
+            rim_isx[edge_n] = (ex - ey) * 16 + ISO_OX
+            rim_isy[edge_n] = (ex + ey) * 8 + ISO_OY
         end
+    end
+    for y = 0, MAP_H - 1 do
+        local lo = MAP_W
+        local hi = -1
+        for x = 0, MAP_W - 1 do
+            if m_d2[y * MAP_W + x + 1] <= dome_r2 then
+                if x < lo then lo = x end
+                hi = x
+            end
+        end
+        dome_x0[y + 1] = lo
+        dome_x1[y + 1] = hi
     end
     for by = 0, BLK_H - 1 do
         for bx = 0, BLK_W - 1 do
@@ -142,6 +180,30 @@ function dome_set(r)
             if full then blk_full[by * BLK_W + bx + 1] = 1 else blk_full[by * BLK_W + bx + 1] = 0 end
         end
     end
+    floors_rebuild()
+end
+
+-- The isometric view draws a block that is wholly inside the dome and has nothing
+-- built as one floor sprite; every other tile inside the dome draws its own floor
+-- unless a building sprite (which has the plate baked in) covers it.
+function floor_block(b)
+    local bx = (b - 1) % BLK_W
+    local by = (b - 1) // BLK_W
+    local one = 0
+    if blk_full[b] == 1 and blk_cnt[b] == 0 then one = 1 end
+    blk_draw[b] = one
+    local fl = IFLOOR_REGION[biome]
+    for ty = 0, 3 do
+        local i = (by * 4 + ty) * MAP_W + bx * 4 + 1
+        for tx = 0, 3 do
+            if one == 0 and m_d2[i] <= dome_r2 then m_ifl[i] = fl + m_var[i] else m_ifl[i] = -1 end
+            i = i + 1
+        end
+    end
+end
+
+function floors_rebuild()
+    for b = 1, BLK_W * BLK_H do floor_block(b) end
 end
 
 function dome_px()
@@ -197,6 +259,11 @@ function tile_set(x, y, t, lvl)
     m_lvl[i] = lvl
     m_dmg[i] = 0
     type_count[t + 1] = type_count[t + 1] + 1
+    if (ot == T_EMPTY) ~= (t == T_EMPTY) then
+        local b = (y // 4) * BLK_W + x // 4 + 1
+        if t == T_EMPTY then blk_cnt[b] = blk_cnt[b] - 1 else blk_cnt[b] = blk_cnt[b] + 1 end
+        if blk_cnt[b] <= 1 then floor_block(b) end
+    end
     cov_tile(t, lvl, x, y, 1)
     tile_reg(x, y)
     tile_reg(x - 1, y)
@@ -220,27 +287,33 @@ function zone_level(i, x, y, lvl)
     tile_reg(x, y)
 end
 
--- The sprite of tile (x, y) over its floor, cached in m_reg.
+-- The sprites of tile (x, y) over its floor, cached in m_reg (top-down) and m_ireg (isometric).
 function tile_reg(x, y)
     if x < 0 or y < 0 or x >= MAP_W or y >= MAP_H then return end
     local i = y * MAP_W + x + 1
     local t = m_type[i]
     local reg = -1
-    if t == T_CORR then reg = R_CORR_0 + corr_mask(x, y)
-    elseif t == T_HAB then reg = R_HAB_0 + m_lvl[i]
-    elseif t == T_WORK then reg = R_WORK_0 + m_lvl[i]
-    elseif t == T_MKT then reg = R_MKT_0 + m_lvl[i]
-    elseif t == T_POWER then reg = POWER_REGION[biome]
-    elseif t == T_AIR then reg = AIR_REGION[biome]
-    elseif t == T_CLINIC then reg = R_CLINIC
-    elseif t == T_GUARD then reg = R_GUARD
-    elseif t == T_REPAIR then reg = R_REPAIR
-    elseif t == T_PARK then reg = R_PARK
-    elseif t == T_TURRET then reg = R_TURRET
-    elseif t == T_PYLON then reg = R_PYLON
-    elseif t == T_HUB then reg = R_HUB
-    elseif t == T_RUBBLE then reg = R_RUBBLE end
+    local ir = -1
+    local ib = RIB_BASE[biome]       -- this biome's set of building sprites (floor plate included)
+    if t == T_CORR then
+        local m = corr_mask(x, y)
+        reg = R_CORR_0 + m
+        ir = ib + RIO_CORR_0 + m
+    elseif t == T_HAB then reg = R_HAB_0 + m_lvl[i] ir = ib + RIO_HAB_0 + m_lvl[i]
+    elseif t == T_WORK then reg = R_WORK_0 + m_lvl[i] ir = ib + RIO_WORK_0 + m_lvl[i]
+    elseif t == T_MKT then reg = R_MKT_0 + m_lvl[i] ir = ib + RIO_MKT_0 + m_lvl[i]
+    elseif t == T_POWER then reg = POWER_REGION[biome] ir = ib + RIO_POWER
+    elseif t == T_AIR then reg = AIR_REGION[biome] ir = ib + RIO_AIR
+    elseif t == T_CLINIC then reg = R_CLINIC ir = ib + RIO_CLINIC
+    elseif t == T_GUARD then reg = R_GUARD ir = ib + RIO_GUARD
+    elseif t == T_REPAIR then reg = R_REPAIR ir = ib + RIO_REPAIR
+    elseif t == T_PARK then reg = R_PARK ir = ib + RIO_PARK
+    elseif t == T_TURRET then reg = R_TURRET ir = ib + RIO_TURRET
+    elseif t == T_PYLON then reg = R_PYLON ir = ib + RIO_PYLON
+    elseif t == T_HUB then reg = R_HUB ir = ib + RIO_HUB
+    elseif t == T_RUBBLE then reg = R_RUBBLE ir = ib + RIO_RUBBLE end
     m_reg[i] = reg
+    m_ireg[i] = ir
 end
 
 -- ------------------------------------------------------------ network

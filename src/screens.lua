@@ -25,6 +25,7 @@ end
 function biome_music(b)
     if b == B_ABYSS then return mus_abyss end
     if b == B_ORBIT then return mus_orbit end
+    if b == B_CHASM then return mus_chasm end
     return mus_ember
 end
 
@@ -34,6 +35,7 @@ function start_play(fresh)
     info_on = false
     overlay = OV_NONE
     if fresh then
+        view_mode = VM_ISO
         cur_x = CENTER_X
         cur_y = CENTER_Y + 2
         tool = 2
@@ -64,7 +66,7 @@ function backdrop(b)
 end
 
 function title_update()
-    if anim % 480 == 0 then title_biome = title_biome % 3 + 1 end
+    if anim % 480 == 0 then title_biome = title_biome % BIOME_COUNT + 1 end
     local n = 3
     if rep(IN_UP) then
         title_sel = title_sel - 1
@@ -92,6 +94,7 @@ function title_update()
             end
         else
             gs = GS_HELP
+            help_page = 1
             snd(snd_select)
         end
     end
@@ -126,11 +129,11 @@ end
 function biome_update()
     if rep(IN_LEFT) then
         biome_sel = biome_sel - 1
-        if biome_sel < 1 then biome_sel = 3 end
+        if biome_sel < 1 then biome_sel = BIOME_COUNT end
         snd(snd_click)
     end
     if rep(IN_RIGHT) then
-        biome_sel = biome_sel % 3 + 1
+        biome_sel = biome_sel % BIOME_COUNT + 1
         snd(snd_click)
     end
     if pr(IN_B) then
@@ -200,9 +203,8 @@ function slots_update()
     col_white()
 end
 
-HELP_LINES = {
+HELP_P1 = {
     "Build a colony inside the dome and keep it alive.",
-    "",
     "1. Lay CORRIDORS out from the hub. Buildings only work",
     "   when they touch a corridor linked to the hub.",
     "2. Zone HABITAT (homes), WORKSHOPS (industry) and",
@@ -214,25 +216,67 @@ HELP_LINES = {
     "5. Turrets and shield pylons defend against attacks.",
     "6. Expand the dome from the START menu as you grow.",
     "",
-    "D-pad move   A build (hold to paint)   B info / hold: fast",
-    "L R tool   X build menu   Y overlay   START options & save",
+    "The dome's glow shows the shield: it flickers out when the",
+    "shield is down and buildings take the hits.",
+    "START > VIEW switches between the ISO and TOP views.",
 }
 
+HELP_P2 = {
+    "GAMEPAD  (port 1)",
+    "D-pad move (ISO: UP DOWN LEFT RIGHT go along the screen, two",
+    "together step along a grid line)   A build (hold to paint)",
+    "B info (hold B: 4 tiles)   L R tool   X build menu   Y overlay",
+    "START options, save and load",
+    "",
+    "KEYBOARD  (v32kbd, port 3 = the emulator's Gamepad 3)",
+    "Arrows or WASD move (Shift: 4 tiles)   Enter or Space build",
+    "I or B info   X build menu   O overlay   Q E or Tab tool",
+    "1-9 0 - = \\ pick a tool (shown in the build menu)   V view",
+    "P pause   , . speed   Ctrl+S save   Esc options / back",
+    "",
+    "MOUSE  (v32mouse, port 4 = the emulator's Gamepad 4)",
+    "The tile cursor follows the pointer   Left click or drag build",
+    "Right click info   Right drag or screen edge scroll",
+    "Middle click picks the tool of the building under the pointer",
+    "Click the tool strip, the buttons beside it and the menus",
+}
+
+help_page = 1
+
 function help_update()
-    if pr(IN_A) or pr(IN_B) or pr(IN_START) then
+    local last = false
+    if pr(IN_A) or pr(IN_START) then
+        if help_page == 2 then last = true else help_page = 2 snd(snd_click) end
+    end
+    if pr(IN_RIGHT) and help_page == 1 then
+        help_page = 2
+        snd(snd_click)
+    end
+    if pr(IN_LEFT) and help_page == 2 then
+        help_page = 1
+        snd(snd_click)
+    end
+    if last or pr(IN_B) then
         gs = GS_TITLE
         snd(snd_click)
         return
     end
     backdrop(title_biome)
     biome = title_biome
-    panel(40, 30, 560, 290)
+    panel(40, 16, 560, 320)
     col(255, 255, 255, 255)
-    txtc(320, 40, "HOW TO PLAY")
+    if help_page == 1 then txtc(320, 26, "HOW TO PLAY  1/2") else txtc(320, 26, "CONTROLS  2/2") end
     col(200, 220, 240, 255)
-    for k = 1, 15 do
-        txt(60, 62 + (k - 1) * 16, HELP_LINES[k])
+    if help_page == 1 then
+        for k = 1, 15 do txt(60, 48 + (k - 1) * 15 + (k > 11 and 4 or 0), HELP_P1[k]) end
+    else
+        for k = 1, 17 do
+            if k == 1 or k == 7 or k == 13 then col(255, 220, 110, 255) else col(200, 220, 240, 255) end
+            txt(60, 44 + (k - 1) * 15, HELP_P2[k])
+        end
     end
+    col(150, 170, 200, 255)
+    if help_page == 1 then txtc(320, 318, "A next page   B back") else txtc(320, 318, "A or B back   LEFT previous page") end
     col_white()
 end
 

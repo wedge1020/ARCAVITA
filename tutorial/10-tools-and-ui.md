@@ -1,0 +1,348 @@
+# 10. Tools and the user interface
+
+A colony builder is mostly interface: pick a tool, put it down, read what happened. This chapter covers the tool strip and the thirteen tools, how a tool is applied, the menus, the info panels and the overlays, how the HUD avoids making garbage, and then the second half of the interface, added after the first: a **keyboard and a mouse**, which reach the console as v32io devices on gamepad ports. The design rule for the second half is that the gamepad keeps working exactly as before and that the new devices are invisible until somebody touches them.
+
+## Contents
+
+- [Tools](#tools)
+- [Applying a tool](#applying-a-tool)
+- [Painting](#painting)
+- [Menus](#menus)
+- [Info panels](#info-panels)
+- [Overlays](#overlays)
+- [The HUD makes no garbage](#the-hud-makes-no-garbage)
+- [Keyboard and mouse: v32io devices](#keyboard-and-mouse-v32io-devices)
+- [Absent devices](#absent-devices)
+- [Merging into the gamepad counters](#merging-into-the-gamepad-counters)
+- [The keyboard](#the-keyboard)
+- [The mouse and picking the tile under the pointer](#the-mouse-and-picking-the-tile-under-the-pointer)
+- [Clickable menus](#clickable-menus)
+- [What you have now](#what-you-have-now)
+
+## Tools
+
+There are thirteen: tool 1 is the bulldozer, and tools 2 to 13 each build one tile type (`tool - 1` is the type). The player picks one with L and R, from the build menu (X), by number on the keyboard, or by clicking the strip. The current tool, and what it costs, are shown at the bottom of the screen:
+
+```lua
+-- src/const.lua
+-- Tools: 1 = bulldoze, 2..13 = build tile type (tool - 1)
+TOOL_COUNT = 13
+TOOL_BULLDOZE = 1
+```
+
+The costs are plain arrays indexed by tile type + 1 (chapter 6). A tool the player cannot afford is drawn in grey in the strip, by comparing `credits` with `tool_cost(k)`.
+
+## Applying a tool
+
+`apply_tool(loud)` is the only place a build, a demolish or a refusal happens. Its structure is the same for every tool: check, charge, `tile_set`, give feedback.
+
+```lua
+-- src/ui.lua
+    local nt = tool - 1
+    if t ~= T_EMPTY and t ~= T_RUBBLE then
+        if loud then snd(snd_error) end
+        return
+    end
+    local cost = BUILD_COST[nt + 1]
+    if t == T_RUBBLE then cost = cost + BULLDOZE_COST end
+    if credits < cost then
+        if loud then
+            say("Not enough credits for " .. tool_name(tool) .. ".", 2)
+            snd(snd_error)
+        end
+        return
+    end
+    credits = credits - cost
+    tile_set(cur_x, cur_y, nt, 0)
+    fx_spawn(FX_SPARK, cur_x * TILE + 10, cur_y * TILE + 10, 0, 0)
+    snd(snd_build)
+```
+
+Building on rubble costs the tile plus the bulldoze fee, so there is no need to clear it first. `loud` is a flag for **feedback**: a single press speaks (a message and a sound when it fails), a held drag stays quiet, so painting over a built tile does not play an error sound thirty times.
+
+## Painting
+
+Holding A and moving the cursor applies the tool at every tile it enters, which is how a street or a block of zones is laid in one stroke:
+
+```lua
+-- src/ui.lua
+    -- A: build; holding A and moving paints
+    if pr(IN_A) then apply_tool(true)
+    elseif IN_A > 1 and moved then apply_tool(false) end
+```
+
+`moved` is the flag `play_input` computed for the cursor this frame. The `IN_A > 1` means "already held on the previous frame", so the first tile is the loud press and the rest are quiet. The same code serves the mouse and keyboard, because their presses arrive as `IN_A` values too (below).
+
+## Menus
+
+There is one menu at a time (`menu`: none, options, build, disasters, save, load) and one selected row (`menu_sel`). `menu_input()` handles every menu with the same inputs: up and down move the selection with auto-repeat, B or the menu's own button closes, A activates, left and right change a value. The options menu is the biggest: resume, speed, tax rate, expand the dome, disasters, save, load, view, quit, keyboard and mouse.
+
+```lua
+-- src/ui.lua
+    local lr = 0
+    if rep(IN_LEFT) then lr = -1 end
+    if rep(IN_RIGHT) then lr = 1 end
+    local a = pr(IN_A)
+    if menu == MENU_PAUSE then
+        if menu_sel == 2 and lr ~= 0 then
+            speed = clamp(speed + lr, 0, 3)
+            snd(snd_click)
+        elseif menu_sel == 3 and lr ~= 0 then
+            tax = clamp(tax + lr, 0, 20)
+            snd(snd_click)
+```
+
+A menu pauses the simulation by simply being open: `game_loop()` skips `sim_step()` when `menu ~= MENU_NONE` (chapter 4). Each row is drawn by `menu_item(x, y, w, k, label)`, which highlights the selected one and also **records the row's rectangle** in `mi_x`, `mi_y` and `mi_w`. That record costs three array writes per row and is what lets the mouse click menus later, without the mouse code knowing the layout.
+
+## Info panels
+
+B (a tap) toggles two panels: the tile under the cursor (type, level, whether it is connected, land value, services) and a colony report (population, jobs, power, air, shield, income, tax, demand).
+
+![Info panels](images/iso-info.png)
+
+The panels' text is built by `info_build()` into an array of 18 strings (`info_s`) with a colour code each (`info_r`). It does not run every frame: only when the cursor moved or every 12 frames, which is plenty for numbers that change monthly. The strings are then drawn with the glyph cache of chapter 7. A line is as plain as this:
+
+```lua
+-- src/ui.lua
+    info_line(9, "COLONY REPORT", 1)
+    info_line(10, "Residents " .. fmt_num(pop) .. "  Workers " .. fmt_num(workers), 0)
+    info_line(11, "Jobs: industry " .. fmt_num(jobs_work) .. " shops " .. fmt_num(jobs_mkt), 0)
+    info_line(12, "Power " .. power_sup .. " / " .. power_dem, 0)
+    info_line(13, "Air " .. air_sup .. " / " .. air_dem, 0)
+```
+
+## Overlays
+
+Y cycles through five overlays: network (green connected, red cut off), services, pollution, land value, and defense. Each one is a translucent colour per tile, computed from the arrays that already exist. For the four per-tile overlays one function returns the colour for tile `i`, and the draw loop paints a coloured tile-sized square if it returns true:
+
+```lua
+-- src/render.lua
+    elseif overlay == OV_VALUE then
+        local v = land_value(i, T_HAB)
+        if v < 30 then col(255, 60, 60, 110)
+        elseif v < 55 then col(255, 220, 60, 100)
+        else col(60, 255, 120, 110) end
+        return true
+```
+
+The land-value overlay calls the simulation's own `land_value()`, so what the player sees is what growth uses, and there is no second copy of the rule to go out of step. The defense overlay is different: it draws a ring of small boxes at each turret's range (a circle by the trig table of chapter 5).
+
+![The services overlay](images/iso-overlay.png)
+
+## The HUD makes no garbage
+
+The top bar shows a date, money, population, approval; the bottom a tool name and cost. Each of these is a string built with `..`, and building a string allocates. A HUD rebuilt every frame would make dozens of strings a second, and the collector, which waits until about as much has been allocated as is alive, would run again and again. So each HUD string is rebuilt only when its value changes:
+
+```lua
+-- src/ui.lua
+-- Cached HUD strings: rebuilt only when their value changes, so the HUD
+-- makes almost no garbage (the collector then runs rarely).
+hc_month = -1
+hc_cred = -1
+hc_pop = -1
+hc_appr = -1
+hc_tool = -1
+hc_cash = -1
+hc_ov = -1
+hs_date = ""
+hs_cred = ""
+hs_pop = ""
+hs_appr = ""
+hs_cost = ""
+hs_ov = ""
+
+function hud_strings()
+    if month_total ~= hc_month then
+        hc_month = month_total
+        hs_date = date_str()
+    end
+    if credits ~= hc_cred then
+        hc_cred = credits
+        hs_cred = "$" .. fmt_num(credits)
+    end
+```
+
+A `hc_*` variable holds the value the string was made from, `hs_*` the string. The comparison is an integer compare; the rebuild happens a few times a minute. Tool costs are cached the same way, one string per tool, forever:
+
+```lua
+-- src/ui.lua
+TCS = {}
+function tool_cost_str(k)
+    local s = TCS[k]
+    if s == nil then
+        s = "$" .. tool_cost(k)
+        if k > 1 and UPKEEP[k] > 0 then s = s .. "  -$" .. UPKEEP[k] .. "/mo" end
+        TCS[k] = s
+    end
+    return s
+end
+```
+
+`hud_invalidate()` sets the `hc_*` values to -1 so the next frame rebuilds everything, which is needed after a load. The effect on the collector is measurable: in the profile run of chapter 14, the heap grew by about 3 words a frame during play. The game over screen, which builds a string every frame, is the counter-example (chapter 14 shows its cost).
+
+## Keyboard and mouse: v32io devices
+
+The console has gamepads and nothing else. A keyboard and a mouse reach a Vircon32 program through **v32io**: a small device that looks like a gamepad to the console and speaks a keyboard or mouse protocol over the gamepad's ports. It exists as a hardware adapter (it works with any emulator) and as devices inside a modified emulator, and v32sim has them too (`--v32kbd`, `--v32mouse`). v32lua exposes them as `key()`, `keyp()`, `kbd.*` and `mouse()`; the hints say which ports to read:
+
+```lua
+-- arcavita.lua
+-- The keyboard and the mouse (v32io devices, see src/devices.lua) are read from these gamepad ports (counted from 0:
+-- the emulator's menus call them Gamepad 3 and Gamepad 4). The gamepad on port 0 plays as before.
+--#keyboard 2
+--#mouse 3
+```
+
+Ports count from 0 in v32lua and from 1 in the emulator's menus, so the keyboard is the emulator's *Gamepad 3* and the mouse its *Gamepad 4*. The stock emulator's own "keyboard gamepad" is not a v32io device and does not work for this.
+
+`src/devices.lua` is the whole feature in one file, with its globals prefixed `dev_`, `kb_`, `mo_`, `kv_`, `mv_`.
+
+## Absent devices
+
+Most players have neither device, and a real gamepad may be plugged into port 2 or 3. The console cannot tell a v32io keyboard from a gamepad. So the game assumes nothing:
+
+- A keyboard is **on** after the first real key press (`kbd.connected()` and `keyp()` together), a mouse after its first movement or click. Until then no code runs but that test, no pointer is drawn, no hotkey labels are shown.
+- A device that goes away (the port is unplugged) is dropped again.
+- A plain gamepad left in port 2 or 3 would produce random keys or clicks as soon as someone pressed its buttons, and then looks like a keyboard. The START menu's last row, KBD/MOUSE, set to OFF, makes the game ignore both ports (it is not saved with the colony).
+
+```lua
+-- src/devices.lua
+function kb_update()
+    if not kb_on then
+        if not (kbd.connected() and keyp()) then return end
+        kb_on = true
+    elseif not kbd.connected() then
+        kb_on = false
+        for b = 1, VB_N do kv_h[b] = false end
+        return
+    end
+```
+
+The same shape holds for the mouse: `mouse.connected()` and a change in position or buttons turns it on (`mo_update`).
+
+## Merging into the gamepad counters
+
+A game with three input devices could have three code paths. ARCAVITA has one. The keyboard and the mouse are turned into **virtual buttons** that fill in the same `IN_*` counters the gamepad filled (chapter 4), after `input_read()` and before anything uses them. A key that acts as A holds the virtual A; the counter logic of the gamepad is replicated for them, then merged:
+
+```lua
+-- src/devices.lua
+-- A counter after one more frame, held or not.
+function dev_ctr(c, held)
+    if held then
+        if c > 0 then
+            if c < 30000 then return c + 1 end
+            return c
+        end
+        return 1
+    end
+    if c > 0 then return -1 end
+    if c < 0 and c > -30000 then return c - 1 end
+    return c
+end
+
+-- Two devices' counters for the same button: held wins (the longer hold), else the more recent release.
+function dev_merge(g, k)
+    if g > 0 or k > 0 then return max_i(g, k) end
+    if g == 0 then return k end
+    if k == 0 then return g end
+    return max_i(g, k)
+end
+```
+
+(These counters count **cartridge** frames, one step per `dev_update()`, so unlike the gamepad's they do not skip values when a frame overruns.) Everything else (`pr(IN_A)`, `rep(IN_DOWN)`, `IN_B == -1`) reads the merged value and neither knows nor cares where a press came from. That is why the whole feature fits in one file and the rest of the game changed by a handful of lines.
+
+## The keyboard
+
+The mapping is the README's table. Held keys are polled with `key("name")`:
+
+```lua
+-- src/devices.lua
+    local ctrl = key("ctrl")
+    in_fast = key("shift")
+    local shift = in_fast
+    kv_h[VB_LEFT] = key("left") or (not ctrl and key("a"))
+    kv_h[VB_RIGHT] = key("right") or (not ctrl and key("d"))
+    kv_h[VB_UP] = key("up") or (not ctrl and key("w"))
+    kv_h[VB_DOWN] = key("down") or (not ctrl and key("s"))
+    kv_h[VB_A] = key("enter") or key("space")
+```
+
+Arrows and WASD both move, Enter and Space build, Shift moves 4 tiles at a time (like holding B), Q and E (or Shift+Tab and Tab) change the tool. `not ctrl and key("s")` matters: Ctrl+S is "save", and without the test it would also move the cursor down. Keys that are not buttons come through the event queue, once per press (`kbd.event()` returns a key code on press, and the same negative on release):
+
+```lua
+-- src/devices.lua
+    if k > 0 and not ctrl then
+        tool = k
+        snd(snd_click)
+        if menu == MENU_BUILD then menu_close() end
+        return
+    end
+    if menu ~= MENU_NONE then return end
+    if code == 44 then                                        -- ,  slower
+        speed = clamp(speed - 1, 0, 3)
+        snd(snd_click)
+    elseif code == 46 then                                    -- .  faster
+        speed = clamp(speed + 1, 0, 3)
+        snd(snd_click)
+```
+
+Number keys 1 to 9, 0, `-`, `=` and `\` pick tools 1 to 13, in the order of the strip; `,` and `.` change the speed (the plus and minus keys would collide with WASD's neighbours in the player's mind); `P` pauses, `V` switches view, Ctrl+S saves to the slot last used. Escape does what the situation needs: START in the colony, back inside a menu, nothing on the title (START would pick the highlighted item).
+
+## The mouse and picking the tile under the pointer
+
+`mouse()` returns the pointer's x and y and three booleans for the buttons. The game sets the pointer's step to 3 pixels (`mouse.scale(3)`), confines it to the screen (`mouse.bounds`) and draws an arrow sprite at its position last of all (`dev_draw`).
+
+The interesting part is turning a pixel into a tile. In the top-down view it is a division:
+
+```lua
+-- src/devices.lua
+    else
+        mo_tx = (mx + cam_x) // TILE
+        mo_ty = (my + cam_y - VIEW_Y0) // TILE
+    end
+```
+
+In the isometric view the screen position of a tile is `sx = (x - y) * 16 + ISO_OX`, `sy = (x + y) * 8 + ISO_OY`: a rotation and a squash of the grid. Picking inverts it. With `a = px / 16 = x - y` and `b = py / 8 = x + y` (after taking out the camera and the offset of the diamond's centre), the tile is `((a + b) / 2, (b - a) / 2)`, rounded to the nearest. Written with integers and a half-tile bias so that the rounding is `//` on a number already shifted by half a unit:
+
+```lua
+-- src/devices.lua
+function mo_pick(mx, my)
+    if view_mode == VM_ISO then
+        -- the tile's diamond has its centre at (x - y) * 16 + ISO_OX, (x + y) * 8 + ISO_OY + 8 on the map plane and is
+        -- |dx| / 16 + |dy| / 8 <= 1 wide: with a = px / 16 = x - y and b = py / 8 = x + y the tile is the one whose
+        -- (x, y) is within half a tile of ((a + b) / 2, (b - a) / 2)
+        local px = mx + cam_x - ISO_OX
+        local py = my + cam_y - VIEW_Y0 - ISO_OY - 8
+        mo_tx = (px + 2 * py + 16) // 32
+        mo_ty = (2 * py - px + 16) // 32
+    else
+```
+
+`(px + 2*py + 16) // 32` is `((a + b) / 2)` rounded: `px + 2*py = 16a + 16b`, divided by 32 is `(a + b) / 2`, and the `+ 16` is the half. The example of chapter 15 runs the same formula on a self-test over every tile of a small map and picks all of them back (144 of 144). One limit is documented in the code: it picks the **floor diamond** under the pointer, and the height of buildings is ignored, so clicking the top of a tall building picks the tile behind it.
+
+The mouse buttons follow the table of the README. Left held is a virtual A (it paints), a right click shows the info, a right drag of more than 3 pixels pans the camera (`cam_pan`, which also sets `cam_free` so the cursor stops dragging the camera back), and a middle click picks the tool of the building under the pointer (an eyedropper). The cursor follows the pointer until the gamepad or keyboard moves it again (`cur_by_mouse`).
+
+## Clickable menus
+
+The rectangles recorded by `menu_item` are used here. Every frame the mouse code finds which recorded row the pointer is over, makes it the selection, and a click presses A on it, or LEFT or RIGHT when the row is a value (a click on the left or right half of the SPEED or TAX row changes the value down or up):
+
+```lua
+-- src/devices.lua
+    if ml and not pl and mo_row > 0 then
+        if gs == GS_PLAY and menu == MENU_PAUSE and (mo_row == 2 or mo_row == 3) then
+            if mo_x < mi_x[mo_row] + mi_w[mo_row] // 2 then mv_h[VB_LEFT] = true else mv_h[VB_RIGHT] = true end
+        else
+            mv_h[VB_A] = true
+        end
+    end
+    if mr and not pr_ then mv_h[VB_B] = true end
+```
+
+A right click is B (back). The menus themselves were not touched: they read `IN_A` and `IN_LEFT` as before. The title, site and help screens have their own few lines of hit testing (`mo_screen`) because they are not built on `menu_item`.
+
+![The tool strip with the mouse's buttons](images/iso-colony.png)
+
+## What you have now
+
+A game you can play with a gamepad, a keyboard, a mouse, or any mix, with no change to the game rules, and which behaves as it did when none of those is plugged in. `tools/mousekbd_test.py` drives it in v32sim and checks 68 things (chapter 16).
+
+Previous: [9. The simulation](09-the-simulation.md). Next: [11. Disasters and defence](11-disasters-and-defence.md).

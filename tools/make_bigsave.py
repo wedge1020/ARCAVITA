@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Write a memory card with a maxed-out colony in slot 1 (dome radius 16, every
 tile built): the worst case for drawing, the simulation and loading.
-    python3 tools/make_bigsave.py card.memc [biome 1..3]"""
+    python3 tools/make_bigsave.py card.memc [biome 1..4 [view iso|top]]"""
 import struct, sys, random
 card, biome = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 1
+view = 1 if len(sys.argv) > 3 and sys.argv[3] == 'top' else 2     # header word 33: 1 top-down, 2 isometric
 W, H, CX, CY, R = 48, 36, 24, 18, 16
 words = [0] * 262144
 def put(pos, v): words[24 + pos] = v & 0xFFFFFFFF
@@ -34,7 +35,7 @@ for y in range(H):
 b = 32
 hdr = {1: biome, 2: 120, 3: 50000, 4: 8000, 5: R, 6: 7, 7: 100, 8: 60, 9: CX, 10: CY + 2, 11: 3,
        12: 0, 14: 0, 15: 0, 16: 0, 17: 4800, 18: 3000, 19: 1500, 20: 9000, 21: 8000, 22: 9000,
-       23: 8000, 24: 0, 25: 0, 26: 0, 27: 900, 28: 800, 29: 400, 30: 9, 31: 0, 32: 8000}
+       23: 8000, 24: 0, 25: 0, 26: 0, 27: 900, 28: 800, 29: 400, 30: 9, 31: 0, 32: 8000, 33: view}
 for k, v in hdr.items(): put(b + k, v)
 s = 0
 for i, w in enumerate(tiles):

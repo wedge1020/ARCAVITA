@@ -20,7 +20,8 @@ function amb_init()
     end
 end
 
-function camera_update(snap)
+function camera_update_top(snap)
+    if snap then cam_free = false elseif cam_free then return end
     local tx = cur_x * TILE + 10 - SCREEN_W // 2
     local ty = cur_y * TILE + 10 - VIEW_H // 2
     -- keep the cursor inside a margin instead of always centring it
@@ -52,6 +53,33 @@ end
 -- Screen offset of world point: sx = wx - view_x, sy = wy - view_y
 view_x = 0
 view_y = 0
+view_mode = VM_ISO      -- VM_ISO (default) or VM_TOP; the START menu and the save header keep it
+
+-- World pixel -> screen, for both views (iso: tile (x, y)'s top vertex is at
+-- sx = (x - y) * 16 + ISO_OX, sy = (x + y) * 8 + ISO_OY; a tile is 20 world px).
+-- Results in sc_x, sc_y.
+sc_x = 0
+sc_y = 0
+function w2s(wx, wy)
+    if view_mode == VM_ISO then
+        sc_x = (wx - wy) * 4 // 5 + ISO_OX - view_x
+        sc_y = (wx + wy) * 2 // 5 + ISO_OY - view_y
+    else
+        sc_x = wx - view_x
+        sc_y = wy - view_y
+    end
+end
+
+-- Screen-space version of a world vector (velocity, direction).
+function w2s_vec(dx, dy)
+    if view_mode == VM_ISO then
+        sc_x = (dx - dy) * 4 // 5
+        sc_y = (dx + dy) * 2 // 5
+    else
+        sc_x = dx
+        sc_y = dy
+    end
+end
 
 function draw_background(b, ox, oy)
     ioports.gpu.region = BG_REGION[b]
@@ -65,6 +93,7 @@ end
 function draw_ambient(b)
     if b == B_ABYSS then col(200, 245, 255, 150)
     elseif b == B_ORBIT then col(255, 255, 255, 200)
+    elseif b == B_CHASM then col(140, 255, 220, 170)
     else col(255, 170, 90, 200) end
     for k = 1, AMB_N do
         local y = amb_y[k]
@@ -89,31 +118,13 @@ function draw_ambient(b)
     col_white()
 end
 
-function draw_dome_ring()
-    local r = dome_px()
-    ioports.gpu.blending("add")
-    local a = 50 + shield * 110 // max_i(1, shield_max)
-    if biome == B_EMBER then a = a * 2 // 3 end
-    if shield <= 0 then a = 25 + (anim % 20) * 3 end
-    col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], a)
-    ioports.gpu.region = R_RING
-    ioports.gpu.x = DOME_CX - view_x
-    ioports.gpu.y = DOME_CY - view_y
-    local s = float(r) * 2.0 / (float(RING_SIZE) * 0.95)
-    ioports.gpu.scaleX = s
-    ioports.gpu.scaleY = s
-    ioports.gpu.draw("zoom")
-    ioports.gpu.blending("alpha")
-    col_white()
-end
-
 -- Visible tile window
 vt_x0 = 0
 vt_x1 = 0
 vt_y0 = 0
 vt_y1 = 0
 
-FBLK_REGION = { R_FBLK_ABYSS_0, R_FBLK_ORBIT_0, R_FBLK_EMBER_0 }
+FBLK_REGION = { R_FBLK_ABYSS_0, R_FBLK_ORBIT_0, R_FBLK_EMBER_0, R_FBLK_CHASM_0 }
 
 -- ------------------------------------------------------------ fast tile drawing
 -- In integer mode the map arrays hold plain integers, so the two tile passes
@@ -124,6 +135,15 @@ FBLK_REGION = { R_FBLK_ABYSS_0, R_FBLK_ORBIT_0, R_FBLK_EMBER_0 }
 -- collector never moves anything. If the check fails, draw_tiles_lua() is used.
 fast_ok = 0
 p_reg = 0
+p_ireg = 0
+p_bdraw = 0
+p_rowa = 0
+p_rowb = 0
+p_ifl = 0
+p_dx0 = 0
+p_dx1 = 0
+p_rimx = 0
+p_rimy = 0
 p_dmg = 0
 p_conn = 0
 p_type = 0
@@ -168,6 +188,15 @@ function tiles_fast_init()
     p_var = fast_take(m_var, MAP_N)
     p_bfull = fast_take(blk_full, BLK_W * BLK_H)
     p_bvar = fast_take(blk_var, BLK_W * BLK_H)
+    p_ireg = fast_take(m_ireg, MAP_N)
+    p_bdraw = fast_take(blk_draw, BLK_W * BLK_H)
+    p_ifl = fast_take(m_ifl, MAP_N)
+    p_rowa = fast_take(iso_rowa, MAP_H)
+    p_rowb = fast_take(iso_rowb, MAP_H)
+    p_dx0 = fast_take(dome_x0, MAP_H)
+    p_dx1 = fast_take(dome_x1, MAP_H)
+    p_rimx = fast_take(rim_isx, MAP_N)
+    p_rimy = fast_take(rim_isy, MAP_N)
 end
 
 function draw_tiles()
@@ -364,7 +393,7 @@ __aw_p2_done:
 ]])
 end
 
-FBLK_REGION = { R_FBLK_ABYSS_0, R_FBLK_ORBIT_0, R_FBLK_EMBER_0 }
+FBLK_REGION = { R_FBLK_ABYSS_0, R_FBLK_ORBIT_0, R_FBLK_EMBER_0, R_FBLK_CHASM_0 }
 
 function draw_tiles_lua()
     vt_x0 = clamp(view_x // TILE, 0, MAP_W - 1)
@@ -539,17 +568,24 @@ function draw_enemies()
     for k = 1, ENEMY_MAX do
         if e_on[k] then
             local kind = e_kind[k]
-            local sx = e_x[k] // 16 - view_x
-            local sy = e_y[k] // 16 - view_y
+            local lift = enemy_lift(k)
+            w2s(e_x[k] // 16 - lift, e_y[k] // 16 - lift)
+            local sx = sc_x
+            local sy = sc_y
+            w2s_vec(e_vx[k], e_vy[k])
+            local svx = sc_x
+            local svy = sc_y
             if sx > -80 and sx < SCREEN_W + 80 and sy > -60 and sy < SCREEN_H + 60 then
-                if kind == EK_METEOR or kind == EK_LAVA then
+                if kind == EK_METEOR or kind == EK_LAVA or kind == EK_ROCK then
                     local reg = R_METEOR
-                    if kind == EK_LAVA then reg = R_LAVA end
+                    if kind == EK_LAVA then reg = R_LAVA
+                    elseif kind == EK_ROCK then reg = R_ROCK end
                     -- trail
                     ioports.gpu.blending("add")
                     for j = 3, 1, -1 do
-                        col(255, 160, 80, 40 * (4 - j))
-                        draw(reg, sx - e_vx[k] * j * 3 // 16, sy - e_vy[k] * j * 3 // 16)
+                        if kind == EK_ROCK then col(120, 100, 170, 30 * (4 - j))
+                        else col(255, 160, 80, 40 * (4 - j)) end
+                        draw(reg, sx - svx * j * 3 // 16, sy - svy * j * 3 // 16)
                     end
                     ioports.gpu.blending("alpha")
                     col_white()
@@ -558,16 +594,18 @@ function draw_enemies()
                     ioports.gpu.region = R_BOLT
                     ioports.gpu.x = sx
                     ioports.gpu.y = sy
-                    ioports.gpu.angle = math.atan2(float(e_vy[k]), float(e_vx[k]))
+                    ioports.gpu.angle = math.atan2(float(svy), float(svx))
                     ioports.gpu.draw("rotate")
                 else
                     local reg = R_PIRATE
                     if kind == EK_LEVI then reg = R_LEVI_0 + (anim // 16) % 2
-                    elseif kind == EK_WORM then reg = R_WORM_H end
-                    local ang = math.atan2(float(e_vy[k]), float(e_vx[k]))
+                    elseif kind == EK_WORM then reg = R_WORM_H
+                    elseif kind == EK_CRAWL then reg = R_CRAWL_0 + (anim // 3 + k) % 2 end
+                    local ang = math.atan2(float(svy), float(svx))
                     if e_ph[k] == 1 and kind ~= EK_PIRATE then
                         -- face the dome while attacking
-                        ang = math.atan2(float(DOME_CY * 16 - e_y[k]), float(DOME_CX * 16 - e_x[k]))
+                        w2s_vec(DOME_CX * 16 - e_x[k], DOME_CY * 16 - e_y[k])
+                        ang = math.atan2(float(sc_y), float(sc_x))
                     end
                     if kind == EK_WORM then
                         -- body segments trail behind the head
@@ -599,26 +637,42 @@ function draw_fx()
     for k = 1, FX_MAX do
         if fx_on[k] then
             local kind = fx_kind[k]
-            local sx = fx_x[k] - view_x
-            local sy = fx_y[k] - view_y
+            w2s(fx_x[k], fx_y[k])
+            local sx = sc_x
+            local sy = sc_y
             local t = fx_t[k]
             if kind == FX_EXPL then
                 draw(R_EXPL_0 + clamp((25 - t) // 5, 0, 4), sx, sy)
             elseif kind == FX_SHIELD then
+                -- a flash on the glass and a ripple spreading from it (flattened in the isometric view)
+                if view_mode == VM_ISO then
+                    dm_on_glass(sx, sy, fx_y2[k])
+                    sx = sc_x
+                    sy = sc_y
+                end
                 ioports.gpu.blending("add")
-                col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], t * 14)
-                ioports.gpu.region = R_SHIELDHIT
+                local a = dm_alpha(0, 255) * t // 18
+                col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], a)
+                ioports.gpu.region = R_DGLOW
                 ioports.gpu.x = sx
                 ioports.gpu.y = sy
+                local g = float(46 - t) / 22.0
+                ioports.gpu.scaleX = g
+                if view_mode == VM_ISO then ioports.gpu.scaleY = g * 0.7 else ioports.gpu.scaleY = g end
+                ioports.gpu.draw("zoom")
+                col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], t * 14)
+                ioports.gpu.region = R_SHIELDHIT
                 local s = float(36 - t) / 10.0
                 ioports.gpu.scaleX = s
-                ioports.gpu.scaleY = s
+                if view_mode == VM_ISO then ioports.gpu.scaleY = s * 0.6 else ioports.gpu.scaleY = s end
                 ioports.gpu.draw("zoom")
                 ioports.gpu.blending("alpha")
                 col_white()
             elseif kind == FX_BEAM then
-                local dx = fx_x2[k] - fx_x[k]
-                local dy = fx_y2[k] - fx_y[k]
+                w2s(fx_x2[k], fx_y2[k])
+                if view_mode == VM_ISO then sy = sy - 12 end        -- the muzzle is above the base
+                local dx = sc_x - sx
+                local dy = sc_y - sy
                 local len = isqrt(dx * dx + dy * dy)
                 ioports.gpu.blending("add")
                 col(255, 255, 255, t * 40)
@@ -647,8 +701,9 @@ function draw_threat_arrows()
     if enemy_n <= 0 then return end
     for k = 1, ENEMY_MAX do
         if e_on[k] and e_kind[k] ~= EK_BOLT then
-            local sx = e_x[k] // 16 - view_x
-            local sy = e_y[k] // 16 - view_y
+            w2s(e_x[k] // 16, e_y[k] // 16)
+            local sx = sc_x
+            local sy = sc_y
             if sx < 0 or sx > SCREEN_W or sy < VIEW_Y0 or sy > PANEL_Y then
                 local ax = clamp(sx, 14, SCREEN_W - 14)
                 local ay = clamp(sy, VIEW_Y0 + 14, PANEL_Y - 14)
@@ -674,7 +729,7 @@ function draw_cursor(ok)
     col_white()
 end
 
-function draw_world()
+function draw_world_top()
     local shx = 0
     local shy = 0
     if shake_t > 0 then
@@ -690,7 +745,20 @@ function draw_world()
     draw_edges()
     draw_overlay()
     draw_tile_extras()
-    draw_dome_ring()
+    ioports.gpu.texture = isotex
+    dm_draw_front()
+    ioports.gpu.texture = atlas
     draw_enemies()
     draw_fx()
+    draw_threat_arrows()
+    draw_cursor(can_apply(tool))
+end
+
+-- The camera and the world pass of the current view (the isometric ones are in iso.lua).
+function camera_update(snap)
+    if view_mode == VM_ISO then camera_update_iso(snap) else camera_update_top(snap) end
+end
+
+function draw_world()
+    if view_mode == VM_ISO then draw_world_iso() else draw_world_top() end
 end
