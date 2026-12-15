@@ -36,6 +36,7 @@ function start_play(fresh)
     overlay = OV_NONE
     if fresh then
         view_mode = VM_ISO
+        iso_set_rot(0)
         cur_x = CENTER_X
         cur_y = CENTER_Y + 2
         tool = 2
@@ -44,6 +45,7 @@ function start_play(fresh)
         turrets_rebuild()
         say("Welcome to " .. BIOME_NAME[biome] .. ". Lay corridors, then zone HABITAT.", 1)
     end
+    iso_hint_t = 180
     camera_update(true)
     play_music(biome_music(biome))
 end
@@ -218,20 +220,22 @@ HELP_P1 = {
     "",
     "The dome's glow shows the shield: it flickers out when the",
     "shield is down and buildings take the hits.",
-    "START > VIEW switches between the ISO and TOP views.",
+    "The cursor tile glows. In the ISO view the d-pad arrows follow the",
+    "diamonds (the little compass shows where each goes): hold one to walk",
+    "a straight row. Hold X: L R turn the view, UP overhead, DOWN ISO.",
 }
 
 HELP_P2 = {
     "GAMEPAD  (port 1)",
-    "D-pad move (ISO: UP DOWN LEFT RIGHT go along the screen, two",
-    "together step along a grid line)   A build (hold to paint)",
-    "B info (hold B: 4 tiles)   L R tool   X build menu   Y overlay",
-    "START options, save and load",
+    "D-pad moves the cursor (ISO: RIGHT goes down-right, DOWN down-left,",
+    "LEFT up-left, UP up-right)  A build (hold to paint)  B info (hold: 4)",
+    "L R tool   Y overlay   START options, save and load",
+    "X tap build menu   X + L R rotate   X + UP overhead   X + DOWN iso",
     "",
     "KEYBOARD  (v32kbd, port 3 = the emulator's Gamepad 3)",
     "Arrows or WASD move (Shift: 4 tiles)   Enter or Space build",
-    "I or B info   X build menu   O overlay   Q E or Tab tool",
-    "1-9 0 - = \\ pick a tool (shown in the build menu)   V view",
+    "I or B info   X menu   O overlay   Q E or Tab tool   V view",
+    "X + Q E or Z C rotate   X + W S overhead / iso   1-9 0 - = \\ tool",
     "P pause   , . speed   Ctrl+S save   Esc options / back",
     "",
     "MOUSE  (v32mouse, port 4 = the emulator's Gamepad 4)",
@@ -240,6 +244,7 @@ HELP_P2 = {
     "Middle click picks the tool of the building under the pointer",
     "Click the tool strip, the buttons beside it and the menus",
 }
+
 
 help_page = 1
 
@@ -268,7 +273,7 @@ function help_update()
     if help_page == 1 then txtc(320, 26, "HOW TO PLAY  1/2") else txtc(320, 26, "CONTROLS  2/2") end
     col(200, 220, 240, 255)
     if help_page == 1 then
-        for k = 1, 15 do txt(60, 48 + (k - 1) * 15 + (k > 11 and 4 or 0), HELP_P1[k]) end
+        for k = 1, 17 do txt(60, 48 + (k - 1) * 15 + (k > 11 and 4 or 0), HELP_P1[k]) end
     else
         for k = 1, 17 do
             if k == 1 or k == 7 or k == 13 then col(255, 220, 110, 255) else col(200, 220, 240, 255) end

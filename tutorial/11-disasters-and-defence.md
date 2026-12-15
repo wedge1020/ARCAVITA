@@ -145,7 +145,7 @@ Every kind has the same skeleton in `update_enemy`: advance the age, then a bran
             local sh = 8
             if kind == EK_ROCK then sh = 10 end
             local lift = enemy_lift(k)
-            if shield_hit(px - lift, py - lift, sh, 0) then
+            if shield_hit(px + lift * iso_lfx, py + lift * iso_lfy, sh, 0) then
                 enemy_kill(k, false)
                 return
             end
@@ -284,10 +284,12 @@ In the top-down view a point's position is its position. In the isometric view, 
 -- ground. Moving its world point by lift = 5 * alt / 4 along both axes puts the
 -- ground projection there (the sum x + y sets the screen height, the difference
 -- the screen x), so effects that follow it (hits, explosions, beams) use
--- x - lift, y - lift. Always 0 in the top-down view.
+-- x + lift * iso_lfx, y + lift * iso_lfy (iso_lfx, iso_lfy = -1, -1 in the first
+-- rotation, and the signs that still move the point up the screen in the others).
+-- Always 0 in the top-down view.
 ```
 
-Moving *both* x and y by the same amount changes only `x + y` (the screen height) and keeps `x - y` (the screen x). That is the property to use. Every effect that should appear on the attacker (a beam from a turret, a spark, an explosion) takes `x - lift, y - lift`; in the top-down view the lift is 0 and the code is the same. A falling meteor's altitude shrinks with its distance to the target tile, so it appears to fall in the isometric view with no height variable at all.
+Moving *both* x and y by the same amount changes only `x + y` (the screen height) and keeps `x - y` (the screen x). That is the property to use. Every effect that should appear on the attacker (a beam from a turret, a spark, an explosion) takes `x + lift * iso_lfx, y + lift * iso_lfy`; in the top-down view the lift is 0 and the code is the same. The two signs are `-1, -1` in the default view: "up the screen" is "toward smaller x and y". When the view is turned (chapter 15) up the screen is another diagonal of the grid, and the signs follow it: `-1, +1`, `+1, +1`, `+1, -1` in the other three rotations. Without them a pirate's beams would hit a point below it, and its explosion would be drawn there too. A falling meteor's altitude shrinks with its distance to the target tile, so it appears to fall in the isometric view with no height variable at all.
 
 ## Balancing
 

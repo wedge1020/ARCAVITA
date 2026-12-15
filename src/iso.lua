@@ -1,6 +1,6 @@
 -- Arcavita: the isometric view (2:1 diamonds, tile footprint 32x16).
 --
--- Tile (x, y) of the 48x36 grid has the top vertex of its diamond at
+-- Tile (x, y) of the 48x36 grid has the top vertex of its diamond at (in the default rotation, see below)
 --     sx = (x - y) * 16 + ISO_OX - view_x      sy = (x + y) * 8 + ISO_OY - view_y
 -- The simulation is untouched: it keeps its grid and its world pixels (a tile
 -- is 20 px), and world point (wx, wy) is drawn at
@@ -10,30 +10,63 @@
 -- its hotspot on the diamond's top vertex, so drawing it at (sx, sy) puts it on
 -- its tile and taller sprites rise above.
 --
--- Depth: floors first, then the buildings in row-major order (y outer, x inner),
+-- Depth: floors first, then the buildings in row-major order (v outer, u inner),
 -- which is back to front for sprites that rise only upward and are at most one
 -- tile wide. Enemies, effects and the dome ring come after the buildings.
+--
+-- Rotation: the view turns in 90 degree steps (iso_rot 0..3). A tile (x, y) is drawn as the tile (u, v) of a
+-- rotated frame (iso_uv): rot 0 u = x, v = y; rot 1 u = 35 - y, v = x; rot 2 u = 47 - x, v = 35 - y;
+-- rot 3 u = y, v = 47 - x. Everything above holds with (u, v) in place of (x, y), the frame is 48 x 36 for
+-- rotations 0 and 2 and 36 x 48 for 1 and 3, and ISO_OX becomes iso_ox = 16 * (the frame's height). The array
+-- index of tile (u, v) is iso_i0 + u * iso_su + v * iso_sv (0 based): the assembly passes take those three numbers.
+-- The floor blocks (4 x 4 tiles) turn the same way with iso_bi0, iso_bsu, iso_bsv.
 -- Every global here starts with iso_ / ISO_.
 
-ISO_OX = 576          -- map-plane x of the top vertex of tile (0, 0); 576 = 36 * 16 keeps tile (0, 35) on the plane
+ISO_OX = 576          -- map-plane x of the top vertex of tile (0, 0) in rotations 0 and 2 (iso_ox in the others)
 ISO_OY = 0
-ISO_WW = 1344         -- size of the map's bounding box on screen
+ISO_WW = 1344         -- size of the map's bounding box on screen (the same in every rotation)
 ISO_WH = 688
 
--- Visible window of tiles: x - y in [iso_dlo, iso_dhi], x + y in [iso_slo, iso_shi]
+iso_rot = 0           -- 0..3, saved with the colony
+iso_ox = 576
+iso_nu = MAP_W        -- size of the rotated frame
+iso_nv = MAP_H
+iso_i0 = 0            -- index of tile (u, v) = iso_i0 + u * iso_su + v * iso_sv  (0 based, into the tile arrays)
+iso_su = 1
+iso_sv = MAP_W
+iso_nbu = BLK_W       -- the same for the 4 x 4 blocks
+iso_nbv = BLK_H
+iso_bi0 = 0
+iso_bsu = 1
+iso_bsv = BLK_W
+iso_lfx = -1          -- world step that moves a point up the screen (with iso_lfy; times the lift, enemy_lift)
+iso_lfy = -1
+iso_hint_t = 0        -- frames the compass is drawn brighter (after a rotation or a view change)
+iso_u = 0             -- results of iso_uv / iso_xy
+iso_v = 0
+iso_x = 0
+iso_y = 0
+-- tile steps of the d-pad (see iso_move): +u, +v for each rotation (index rot + 1)
+ISO_UX = { 1, 0, -1, 0 }
+ISO_UY = { 0, -1, 0, 1 }
+ISO_VX = { 0, 1, 0, -1 }
+ISO_VY = { 1, 0, -1, 0 }
+ISO_ROTM = {}         -- corridor mask turned for each rotation: index rot * 16 + mask + 1
+
+-- Visible window of tiles: u - v in [iso_dlo, iso_dhi], u + v in [iso_slo, iso_shi]
 iso_dlo = 0
 iso_dhi = 0
 iso_slo = 0
 iso_shi = 0
-iso_rx0 = 0       -- the x range of one row (iso_row_range)
+iso_rx0 = 0       -- the u range of one row (iso_row_range)
 iso_rx1 = 0
-iso_rowa = {}     -- the x range of every row (filled by the assembly pass)
+iso_rowa = {}     -- the u range of every row (filled by the assembly pass)
 iso_rowb = {}
-for y = 1, MAP_H do
+for y = 1, MAP_W do
     iso_rowa[y] = 0
     iso_rowb[y] = -1
 end
-ISO_ANG = {}      -- screen angle (milliradians) of 256 world directions
+ISO_ANG = {}      -- screen angle (milliradians) of 256 directions of the rotated frame
 
 function iso_init()
     for k = 0, 255 do
@@ -42,6 +75,105 @@ function iso_init()
         local s = SINB[k + 1]
         ISO_ANG[k + 1] = int(math.atan2(float((c + s) * 2), float((c - s) * 4)) * 1000)
     end
+    for r = 0, 3 do
+        for m = 0, 15 do
+            -- the four arms N E S W (bits 1 2 4 8) go round with the view: arm d is drawn where arm d + r would be
+            ISO_ROTM[r * 16 + m + 1] = ((m << r) | (m >> (4 - r))) & 15
+        end
+    end
+end
+
+-- ------------------------------------------------------------ rotation
+-- Tile (x, y) -> its place (iso_u, iso_v) in the rotated frame, and back.
+function iso_uv(x, y)
+    local r = iso_rot
+    if r == 0 then iso_u = x iso_v = y
+    elseif r == 1 then iso_u = MAP_H - 1 - y iso_v = x
+    elseif r == 2 then iso_u = MAP_W - 1 - x iso_v = MAP_H - 1 - y
+    else iso_u = y iso_v = MAP_W - 1 - x end
+end
+
+function iso_xy(u, v)
+    local r = iso_rot
+    if r == 0 then iso_x = u iso_y = v
+    elseif r == 1 then iso_x = v iso_y = MAP_H - 1 - u
+    elseif r == 2 then iso_x = MAP_W - 1 - u iso_y = MAP_H - 1 - v
+    else iso_x = MAP_W - 1 - v iso_y = u end
+end
+
+-- The positions of the dome's edge tiles on the rotated map plane (rim_isx, rim_isy, for iso_draw_edges).
+function iso_rim_rebuild()
+    for k = 1, edge_n do
+        local i = edge_i[k] - 1
+        iso_uv(i % MAP_W, i // MAP_W)
+        rim_isx[k] = (iso_u - iso_v) * 16 + iso_ox
+        rim_isy[k] = (iso_u + iso_v) * 8 + ISO_OY
+    end
+end
+
+-- The u range of the dome in every row v of the rotated frame (dome_x0, dome_x1, read by the tile passes).
+function iso_dome_rows()
+    for v = 0, iso_nv - 1 do
+        local lo = iso_nu
+        local hi = -1
+        local i = iso_i0 + v * iso_sv + 1
+        for u = 0, iso_nu - 1 do
+            if m_d2[i] <= dome_r2 then
+                if u < lo then lo = u end
+                hi = u
+            end
+            i = i + iso_su
+        end
+        dome_x0[v + 1] = lo
+        dome_x1[v + 1] = hi
+    end
+end
+
+-- The corridors' sprites for the current rotation (the mask's arms are turned, see ISO_ROTM).
+function iso_corr_rebuild()
+    local ib = RIB_BASE[biome] + RIO_CORR_0
+    local base = iso_rot * 16 + 1
+    for i = 1, MAP_N do
+        if m_type[i] == T_CORR then m_ireg[i] = ib + ISO_ROTM[base + m_reg[i] - R_CORR_0] end
+    end
+end
+
+-- Turn the view to rotation r (0..3): everything that depends on it is recomputed here; the caller moves the camera.
+-- quick = true: only the numbers (loading a colony: dome_set and the tiles follow).
+function iso_set_rot(r, quick)
+    iso_rot = (r + 4) % 4
+    if iso_rot == 0 then
+        iso_nu = MAP_W iso_nv = MAP_H iso_i0 = 0 iso_su = 1 iso_sv = MAP_W
+        iso_nbu = BLK_W iso_nbv = BLK_H iso_bi0 = 0 iso_bsu = 1 iso_bsv = BLK_W
+        iso_lfx = -1 iso_lfy = -1
+    elseif iso_rot == 1 then
+        iso_nu = MAP_H iso_nv = MAP_W iso_i0 = (MAP_H - 1) * MAP_W iso_su = -MAP_W iso_sv = 1
+        iso_nbu = BLK_H iso_nbv = BLK_W iso_bi0 = (BLK_H - 1) * BLK_W iso_bsu = -BLK_W iso_bsv = 1
+        iso_lfx = -1 iso_lfy = 1
+    elseif iso_rot == 2 then
+        iso_nu = MAP_W iso_nv = MAP_H iso_i0 = (MAP_H - 1) * MAP_W + MAP_W - 1 iso_su = -1 iso_sv = -MAP_W
+        iso_nbu = BLK_W iso_nbv = BLK_H iso_bi0 = BLK_H * BLK_W - 1 iso_bsu = -1 iso_bsv = -BLK_W
+        iso_lfx = 1 iso_lfy = 1
+    else
+        iso_nu = MAP_H iso_nv = MAP_W iso_i0 = MAP_W - 1 iso_su = MAP_W iso_sv = -1
+        iso_nbu = BLK_H iso_nbv = BLK_W iso_bi0 = BLK_W - 1 iso_bsu = BLK_W iso_bsv = -1
+        iso_lfx = 1 iso_lfy = -1
+    end
+    iso_ox = iso_nv * 16
+    if quick then return end                -- the caller is about to call dome_set and to set the tiles
+    iso_rim_rebuild()
+    iso_dome_rows()
+    iso_corr_rebuild()
+end
+
+-- X + L / R: turn the view one step (-1 left, 1 right), keeping the cursor's tile where the camera looks.
+function iso_turn(d)
+    iso_set_rot(iso_rot + d)
+    iso_hint_t = 120
+    cam_free = false
+    cur_by_mouse = false
+    camera_update(true)
+    snd(snd_select)
 end
 
 function iso_define()
@@ -65,8 +197,9 @@ end
 function camera_update_iso(snap)
     if snap then cam_free = false elseif cam_free then return end
     -- the cursor tile's centre on the map's screen plane
-    local csx = (cur_x - cur_y) * 16 + ISO_OX
-    local csy = (cur_x + cur_y) * 8 + 8 + ISO_OY
+    iso_uv(cur_x, cur_y)
+    local csx = (iso_u - iso_v) * 16 + iso_ox
+    local csy = (iso_u + iso_v) * 8 + 8 + ISO_OY
     local tx = csx - SCREEN_W // 2
     local ty = csy - VIEW_H // 2
     local sx = csx - cam_x
@@ -96,14 +229,18 @@ function camera_update_iso(snap)
 end
 
 -- ------------------------------------------------------------ d-pad
--- One direction alone moves the cursor straight along the screen, zigzagging
--- over the grid (each direction has two grid moves, chosen by the parity of
--- x + y: UP is x-1 then y-1, DOWN y+1 then x+1, LEFT x-1 then y+1, RIGHT y-1
--- then x+1). Two directions together (a d-pad diagonal) step along one grid
--- axis, which is how corridors and zones are painted in straight lines:
---   DOWN+RIGHT x+1   UP+LEFT x-1   UP+RIGHT y-1   DOWN+LEFT y+1
--- The first move waits one frame (so a diagonal pressed a frame apart is still
--- one step), then auto-repeats. Returns true when the cursor moved.
+-- The d-pad is turned 45 degrees clockwise onto the diamonds: each direction moves the cursor one tile along the
+-- one grid axis whose direction on the screen is closest to it, always the same one, so a held direction walks a
+-- straight row (a corridor, a row of zones):
+--          UP (up-right)
+--    LEFT (up-left)     RIGHT (down-right)
+--          DOWN (down-left)
+-- In the frame of the view that is RIGHT = u+1, DOWN = v+1, LEFT = u-1, UP = v-1 (the grid axis behind u and v
+-- depends on the rotation, ISO_UX..ISO_VY). Two directions together add their moves (RIGHT+DOWN = u+1, v+1 goes
+-- straight down the screen, LEFT+DOWN straight left, UP+RIGHT straight right, UP+LEFT straight up).
+-- Timing (move_ready): the first move is made on the second frame of a press, so two buttons pressed a frame apart
+-- are still one move; a press released after one frame moves on its release; then nothing until MOVE_DELAY frames
+-- have gone, and a slow repeat after it.
 function iso_try(dx, dy)
     local nx = cur_x + dx
     local ny = cur_y + dy
@@ -113,84 +250,69 @@ function iso_try(dx, dy)
     return true
 end
 
-function iso_single(dir)
-    -- dir: 1 up, 2 down, 3 left, 4 right; options for even and odd x + y
-    local odd = (cur_x + cur_y) & 1
-    local ax = 0
-    local ay = 0
-    local bx = 0
-    local by = 0
-    if dir == 1 then ax = -1 by = -1
-    elseif dir == 2 then ay = 1 bx = 1
-    elseif dir == 3 then ax = -1 by = 1
-    else ay = -1 bx = 1 end
-    if odd == 0 then
-        if iso_try(ax, ay) then return true end
-        return iso_try(bx, by)
-    end
-    if iso_try(bx, by) then return true end
-    return iso_try(ax, ay)
+-- One step in the frame of the view: du, dv in -1..1 (a corner is clamped by iso_try axis by axis).
+function iso_step(du, dv)
+    local k = iso_rot + 1
+    local dx = du * ISO_UX[k] + dv * ISO_VX[k]
+    local dy = du * ISO_UY[k] + dv * ISO_VY[k]
+    local moved = false
+    if dx ~= 0 and iso_try(dx, 0) then moved = true end
+    if dy ~= 0 and iso_try(0, dy) then moved = true end
+    return moved
 end
 
-iso_pend = 0      -- a direction was seen for one frame and is waiting for a second
-iso_phx = 0
-iso_phy = 0
+iso_pend = 0      -- a press seen for one frame, not yet moved (a one-frame tap moves when it is released)
+iso_pdu = 0
+iso_pdv = 0
 
-function iso_apply(hx, hy, step)
+function iso_apply(du, dv, step)
     local moved = false
     for s = 1, step do
-        local m = false
-        if hx ~= 0 and hy ~= 0 then
-            if hx > 0 and hy > 0 then m = iso_try(1, 0)
-            elseif hx < 0 and hy < 0 then m = iso_try(-1, 0)
-            elseif hx > 0 then m = iso_try(0, -1)
-            else m = iso_try(0, 1) end
-        elseif hy < 0 then m = iso_single(1)
-        elseif hy > 0 then m = iso_single(2)
-        elseif hx < 0 then m = iso_single(3)
-        else m = iso_single(4) end
-        if m then moved = true end
+        if iso_step(du, dv) then moved = true end
     end
     return moved
 end
 
 function iso_move(step)
     local v = max_i(max_i(IN_LEFT, IN_RIGHT), max_i(IN_UP, IN_DOWN))
-    local hx = 0
-    local hy = 0
-    if IN_RIGHT > 0 then hx = hx + 1 end
-    if IN_LEFT > 0 then hx = hx - 1 end
-    if IN_DOWN > 0 then hy = hy + 1 end
-    if IN_UP > 0 then hy = hy - 1 end
+    local du = 0
+    local dv = 0
+    if IN_RIGHT > 0 then du = du + 1 end
+    if IN_LEFT > 0 then du = du - 1 end
+    if IN_DOWN > 0 then dv = dv + 1 end
+    if IN_UP > 0 then dv = dv - 1 end
     if v <= 0 then
         -- released: a tap of a single frame has not moved yet
         if iso_pend == 1 then
             iso_pend = 0
-            return iso_apply(iso_phx, iso_phy, step)
+            return iso_apply(iso_pdu, iso_pdv, step)
         end
         return false
     end
     if v == 1 then
         iso_pend = 1
-        iso_phx = hx
-        iso_phy = hy
+        iso_pdu = du
+        iso_pdv = dv
         return false
     end
     iso_pend = 0
-    if not (v == 2 or (v > 10 and (v - 10) % 3 == 0)) then return false end
-    if hx == 0 and hy == 0 then return false end
-    return iso_apply(hx, hy, step)
+    if v == 2 then
+        -- the buttons held on the second frame decide the first move
+        return iso_apply(du, dv, step)
+    end
+    if not move_repeat(v) then return false end
+    return iso_apply(du, dv, step)
 end
 
 -- ------------------------------------------------------------ visible window
 function iso_bounds()
-    iso_dlo = (view_x - ISO_OX - 28) // 16
-    iso_dhi = (view_x + SCREEN_W - ISO_OX + 28) // 16 + 1
+    iso_dlo = (view_x - iso_ox - 28) // 16
+    iso_dhi = (view_x + SCREEN_W - iso_ox + 28) // 16 + 1
     iso_slo = (view_y + VIEW_Y0 - ISO_OY - 20) // 8
     iso_shi = (view_y + PANEL_Y - ISO_OY + 60) // 8 + 1
 end
 
--- The x range of tile row y inside the window (iso_rx0 > iso_rx1: none).
+-- The u range of row v of the rotated frame inside the window (iso_rx0 > iso_rx1: none).
 function iso_row_range(y)
     local a = max_i(dome_x0[y + 1], max_i(y + iso_dlo, iso_slo - y))
     local b = min_i(dome_x1[y + 1], min_i(y + iso_dhi, iso_shi - y))
@@ -200,8 +322,9 @@ end
 
 -- ------------------------------------------------------------ the tiles
 -- Same scheme as the top-down passes (render.lua): inline assembly over the
--- arrays' data, with draw_tiles_iso_lua() as the fallback. They hard-code the
--- map width (48), the block grid (12 x 9), the 16 / 8 pixel steps and ISO_OX (576).
+-- arrays' data, with iso_draw_tiles_lua() as the fallback. They hard-code the
+-- map width (48), the 64 / 32 and 16 / 8 pixel steps; the size of the rotated frame, the array strides and the
+-- screen offset of the rotation (iso_nu .. iso_bsv, iso_ox) are read from the globals.
 function iso_draw_tiles()
     iso_bounds()
     if fast_ok == 0 then
@@ -214,12 +337,19 @@ function iso_draw_tiles()
     -- pass 1: the floor blocks (128x64 diamonds) that are wholly inside the dome with nothing built
     __asm__([[
 MOV R10, 0
+MOV R12, {iso_bsu}
+MOV R13, {iso_nbu}
 __ai_fl_brow:
+MOV R9, R10
+MOV R0, {iso_bsv}
+IMUL R9, R0
+MOV R0, {iso_bi0}
+IADD R9, R0
 MOV R11, 0
 __ai_fl_bcol:
-MOV R2, R10
-IMUL R2, 12
-IADD R2, R11
+MOV R2, R11
+IMUL R2, R12
+IADD R2, R9
 MOV R3, {p_bdraw}
 IADD R3, R2
 MOV R3, [R3]
@@ -227,7 +357,8 @@ JF R3, __ai_fl_bstep
 MOV R4, R11
 ISUB R4, R10
 IMUL R4, 64
-IADD R4, 576
+MOV R0, {iso_ox}
+IADD R4, R0
 MOV R0, {view_x}
 ISUB R4, R0
 MOV R5, R11
@@ -262,11 +393,12 @@ OUT GPU_Command, GPUCommand_DrawRegion
 __ai_fl_bstep:
 IADD R11, 1
 MOV R0, R11
-ILT R0, 12
+ILT R0, R13
 JT R0, __ai_fl_bcol
 IADD R10, 1
 MOV R0, R10
-ILT R0, 9
+MOV R1, {iso_nbv}
+ILT R0, R1
 JT R0, __ai_fl_brow
 ]])
     -- pass 2a: the x range of every row: the visible window and the dome (the
@@ -328,7 +460,8 @@ IADD R0, R10
 MOV [R0], R4
 IADD R10, 1
 MOV R0, R10
-ILT R0, 36
+MOV R1, {iso_nv}
+ILT R0, R1
 JT R0, __ai_rb_row
 ]])
     -- pass 2b: row by row, a building sprite (floor plate included) or else the
@@ -337,6 +470,7 @@ JT R0, __ai_rb_row
 MOV R10, 0
 MOV R11, {net_gen}
 MOV R12, {fp_blink}
+MOV R13, {iso_su}
 __ai_p2_row:
 MOV R0, {p_rowa}
 IADD R0, R10
@@ -350,12 +484,18 @@ JT R0, __ai_p2_rnext
 ISUB R4, R3
 IADD R4, 1
 MOV R7, R10
-IMUL R7, 48
-IADD R7, R3
+MOV R0, {iso_sv}
+IMUL R7, R0
+MOV R0, R3
+IMUL R0, R13
+IADD R7, R0
+MOV R0, {iso_i0}
+IADD R7, R0
 MOV R8, R3
 ISUB R8, R10
 IMUL R8, 16
-IADD R8, 576
+MOV R0, {iso_ox}
+IADD R8, R0
 MOV R0, {view_x}
 ISUB R8, R0
 MOV R9, R3
@@ -422,8 +562,8 @@ IADD R5, 5
 OUT GPU_DrawingPointY, R5
 OUT GPU_Command, GPUCommand_DrawRegion
 __ai_p2_next:
-IADD R2, 1
-IADD R7, 1
+IADD R2, R13
+IADD R7, R13
 IADD R8, 16
 IADD R9, 8
 ISUB R4, 1
@@ -431,7 +571,8 @@ JT R4, __ai_p2_col
 __ai_p2_rnext:
 IADD R10, 1
 MOV R0, R10
-ILT R0, 36
+MOV R1, {iso_nv}
+ILT R0, R1
 JT R0, __ai_p2_row
 ]])
 end
@@ -440,11 +581,11 @@ function iso_draw_tiles_lua()
     local fb = IFBLK_REGION[biome]
     local vx = view_x
     local vy = view_y
-    for by = 0, BLK_H - 1 do
-        for bx = 0, BLK_W - 1 do
-            local bsx = (bx - by) * 64 + ISO_OX - vx
-            local bsy = (bx + by) * 32 + ISO_OY - vy
-            local b = by * BLK_W + bx + 1
+    for bv = 0, iso_nbv - 1 do
+        for bu = 0, iso_nbu - 1 do
+            local bsx = (bu - bv) * 64 + iso_ox - vx
+            local bsy = (bu + bv) * 32 + ISO_OY - vy
+            local b = iso_bi0 + bv * iso_bsv + bu * iso_bsu + 1
             if blk_draw[b] == 1 and bsx + 64 > 0 and bsx - 64 < SCREEN_W and bsy + 64 > VIEW_Y0 and bsy < PANEL_Y then
                 ioports.gpu.region = fb + blk_var[b]
                 ioports.gpu.x = bsx
@@ -456,13 +597,14 @@ function iso_draw_tiles_lua()
     local dmg_reg = biome_damage_iregion(biome) + (anim // 6) % 4
     local blink = (anim // 20) % 2 == 0
     local g = net_gen
-    for y = 0, MAP_H - 1 do
+    local su = iso_su
+    for y = 0, iso_nv - 1 do
         iso_row_range(y)
         local x0 = iso_rx0
         local x1 = iso_rx1
         if x0 <= x1 then
-            local i = y * MAP_W + x0 + 1
-            local sx = (x0 - y) * 16 + ISO_OX - vx
+            local i = iso_i0 + y * iso_sv + x0 * su + 1
+            local sx = (x0 - y) * 16 + iso_ox - vx
             local sy = (x0 + y) * 8 + ISO_OY - vy
             for x = x0, x1 do
                 local reg = m_ireg[i]
@@ -493,7 +635,7 @@ function iso_draw_tiles_lua()
                         end
                     end
                 end
-                i = i + 1
+                i = i + su
                 sx = sx + 16
                 sy = sy + 8
             end
@@ -568,13 +710,14 @@ function iso_draw_overlay()
     local vx = view_x
     local vy = view_y
     ioports.gpu.region = RI_SOLID
-    for y = 0, MAP_H - 1 do
+    local su = iso_su
+    for y = 0, iso_nv - 1 do
         iso_row_range(y)
         local x0 = iso_rx0
         local x1 = iso_rx1
         if x0 <= x1 then
-            local i = y * MAP_W + x0 + 1
-            local sx = (x0 - y) * 16 + ISO_OX - vx
+            local i = iso_i0 + y * iso_sv + x0 * su + 1
+            local sx = (x0 - y) * 16 + iso_ox - vx
             local sy = (x0 + y) * 8 + ISO_OY - vy
             for x = x0, x1 do
                 if m_d2[i] <= dome_r2 and overlay_color(i) then
@@ -583,7 +726,7 @@ function iso_draw_overlay()
                     ioports.gpu.y = sy
                     ioports.gpu.draw()
                 end
-                i = i + 1
+                i = i + su
                 sx = sx + 16
                 sy = sy + 8
             end
@@ -616,17 +759,36 @@ function iso_draw_guns()
             ioports.gpu.region = RI_GUN
             ioports.gpu.x = sx
             ioports.gpu.y = sy
-            ioports.gpu.angle = float(ISO_ANG[((tur_ang[j] * 256 // 6283) & 255) + 1]) / 1000.0
+            ioports.gpu.angle = float(ISO_ANG[((tur_ang[j] * 256 // 6283 + iso_rot * 64) & 255) + 1]) / 1000.0
             ioports.gpu.draw("rotate")
         end
     end
 end
 
+-- The cursor tile: a glow on the floor (a soft diamond and a faint column of light, additive, pulsing slowly;
+-- tinted by the biome's glow colour mixed with white when the tool can be used here, warm red when it cannot),
+-- then the outline.
 function iso_draw_cursor(ok)
-    local sx = (cur_x - cur_y) * 16 + ISO_OX - view_x
-    local sy = (cur_x + cur_y) * 8 + ISO_OY - view_y
+    iso_uv(cur_x, cur_y)
+    local sx = (iso_u - iso_v) * 16 + iso_ox - view_x
+    local sy = (iso_u + iso_v) * 8 + ISO_OY - view_y
     local p = (anim // 4) % 8
     if p > 4 then p = 8 - p end
+    local q = sinb(anim * 3) // 64 + 16            -- 0..32, a period of about 85 frames
+    local r = 255
+    local g = 80
+    local b = 50
+    if ok then
+        r = (GLOW_R[biome] + 510) // 3
+        g = (GLOW_G[biome] + 510) // 3
+        b = (GLOW_B[biome] + 510) // 3
+    end
+    ioports.gpu.blending("add")
+    col(r, g, b, 70 + q * 3)
+    draw(RI_TGLOW, sx, sy)
+    col(r, g, b, 120 + q * 4)
+    draw(RI_LCOL, sx, sy + 8)
+    ioports.gpu.blending("alpha")
     if ok then col(255, 255, 255, 170 + p * 20) else col(255, 70, 70, 200 + p * 10) end
     draw(RI_CURSOR, sx, sy)
     col_white()

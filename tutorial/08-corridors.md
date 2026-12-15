@@ -144,7 +144,7 @@ Mask 0 is an isolated stub, 5 (north and south) a vertical straight, 10 (east an
 
 This is why `tile_set` refreshes the four neighbours' sprites as well as the tile's own: when you place a building next to a corridor, the corridor's mask changes, and its sprite must change with it. The corridor next to it is exactly the one whose cached `m_reg` would otherwise go stale.
 
-The same mask works in the isometric view with no change: the "north neighbour" is still `y - 1`, and the sprites for the 16 masks are drawn along the diagonals that the grid axes become (chapter 15).
+The same mask works in the isometric view: the sprites for the 16 masks are drawn along the diagonals that the grid axes become (chapter 15). The view can be turned in 90 degree steps, and then the sprite's arms must point to where the neighbours are on the screen, not on the grid. The four bits N, E, S, W are four directions on the screen as well (up-right, down-right, down-left, up-left in the default rotation), and a quarter turn moves each to the next: so the isometric sprite is the one for the mask with its bits rotated left by the rotation number, `ISO_ROTM[iso_rot * 16 + m + 1]`, a 64-entry table made once. The top-down view never turns and keeps `R_CORR_0 + m`.
 
 ## The example
 

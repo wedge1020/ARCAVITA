@@ -622,6 +622,27 @@ add('ARROW', 16, 16, arrow, 8, 8)
 def bubble():
     col('#e8ffff', 0.8); cx.set_line_width(1); cx.arc(3, 3, 2.3, 0, 6.3); cx.stroke()
 add('BUBBLE', 6, 6, bubble, 3, 3)
+def tile_glow():
+    # the glow of the cursor tile in the top-down view (additive, white: the game tints it): a soft square a little
+    # wider than the tile, the alpha building up toward the middle. The hotspot is the tile's top-left corner.
+    for k in range(6):
+        rect(k * 0.9, k * 0.9, 28 - k * 1.8, 28 - k * 1.8, '#ffffff', 0.12)
+add('TGLOW', 28, 28, tile_glow, 4, 4)
+def pad_hint():
+    # the d-pad arrows as they go on the isometric screen: four arrows from the middle of a faint tile outline
+    # (UP up-right, RIGHT down-right, DOWN down-left, LEFT up-left)
+    ccx, ccy = 28, 14
+    pts = [(ccx, ccy - 10), (ccx + 20, ccy), (ccx, ccy + 10), (ccx - 20, ccy)]
+    col('#ffffff', 0.35); cx.set_line_width(1.0); cx.move_to(*pts[0])
+    for q in pts[1:]: cx.line_to(*q)
+    cx.close_path(); cx.stroke()
+    for (dx, dy) in [(2, -1), (2, 1), (-2, 1), (-2, -1)]:     # screen directions of the four arrows
+        n = math.hypot(dx, dy); ux, uy = dx / n, dy / n
+        x0, y0 = ccx + dx * 1.5, ccy + dy * 1.5
+        x1, y1 = ccx + dx * 7.0, ccy + dy * 7.0
+        col('#ffffff', 0.9); cx.set_line_width(1.6); cx.move_to(x0, y0); cx.line_to(x1 - ux * 2, y1 - uy * 2); cx.stroke()
+        poly([(x1 + ux * 2.5, y1 + uy * 2.5), (x1 - ux * 2 - uy * 3.0, y1 - uy * 2 + ux * 3.0), (x1 - ux * 2 + uy * 3.0, y1 - uy * 2 - ux * 3.0)], '#ffffff', 1.0)
+add('PADHINT', 56, 28, pad_hint, 28, 14)
 
 # ---------------------------------------------------------------- HUD icons (14x14)
 I = 14

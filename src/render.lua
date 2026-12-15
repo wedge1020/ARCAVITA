@@ -56,14 +56,23 @@ view_y = 0
 view_mode = VM_ISO      -- VM_ISO (default) or VM_TOP; the START menu and the save header keep it
 
 -- World pixel -> screen, for both views (iso: tile (x, y)'s top vertex is at
--- sx = (x - y) * 16 + ISO_OX, sy = (x + y) * 8 + ISO_OY; a tile is 20 world px).
+-- sx = (x - y) * 16 + ISO_OX, sy = (x + y) * 8 + ISO_OY; a tile is 20 world px; the view's rotation turns the
+-- world point first: (u, v) = (wx, wy), (WORLD_H - wy, wx), (WORLD_W - wx, WORLD_H - wy), (wy, WORLD_W - wx)).
 -- Results in sc_x, sc_y.
 sc_x = 0
 sc_y = 0
 function w2s(wx, wy)
     if view_mode == VM_ISO then
-        sc_x = (wx - wy) * 4 // 5 + ISO_OX - view_x
-        sc_y = (wx + wy) * 2 // 5 + ISO_OY - view_y
+        local u = wx
+        local v = wy
+        local r = iso_rot
+        if r ~= 0 then
+            if r == 1 then u = WORLD_H - wy v = wx
+            elseif r == 2 then u = WORLD_W - wx v = WORLD_H - wy
+            else u = wy v = WORLD_W - wx end
+        end
+        sc_x = (u - v) * 4 // 5 + iso_ox - view_x
+        sc_y = (u + v) * 2 // 5 + ISO_OY - view_y
     else
         sc_x = wx - view_x
         sc_y = wy - view_y
@@ -73,8 +82,16 @@ end
 -- Screen-space version of a world vector (velocity, direction).
 function w2s_vec(dx, dy)
     if view_mode == VM_ISO then
-        sc_x = (dx - dy) * 4 // 5
-        sc_y = (dx + dy) * 2 // 5
+        local u = dx
+        local v = dy
+        local r = iso_rot
+        if r ~= 0 then
+            if r == 1 then u = -dy v = dx
+            elseif r == 2 then u = -dx v = -dy
+            else u = dy v = -dx end
+        end
+        sc_x = (u - v) * 4 // 5
+        sc_y = (u + v) * 2 // 5
     else
         sc_x = dx
         sc_y = dy
@@ -191,10 +208,10 @@ function tiles_fast_init()
     p_ireg = fast_take(m_ireg, MAP_N)
     p_bdraw = fast_take(blk_draw, BLK_W * BLK_H)
     p_ifl = fast_take(m_ifl, MAP_N)
-    p_rowa = fast_take(iso_rowa, MAP_H)
-    p_rowb = fast_take(iso_rowb, MAP_H)
-    p_dx0 = fast_take(dome_x0, MAP_H)
-    p_dx1 = fast_take(dome_x1, MAP_H)
+    p_rowa = fast_take(iso_rowa, MAP_W)
+    p_rowb = fast_take(iso_rowb, MAP_W)
+    p_dx0 = fast_take(dome_x0, MAP_W)
+    p_dx1 = fast_take(dome_x1, MAP_W)
     p_rimx = fast_take(rim_isx, MAP_N)
     p_rimy = fast_take(rim_isy, MAP_N)
 end
@@ -569,7 +586,7 @@ function draw_enemies()
         if e_on[k] then
             local kind = e_kind[k]
             local lift = enemy_lift(k)
-            w2s(e_x[k] // 16 - lift, e_y[k] // 16 - lift)
+            w2s(e_x[k] // 16 + lift * iso_lfx, e_y[k] // 16 + lift * iso_lfy)
             local sx = sc_x
             local sy = sc_y
             w2s_vec(e_vx[k], e_vy[k])
@@ -719,11 +736,22 @@ function draw_threat_arrows()
     end
 end
 
+-- The cursor tile in the top-down view: a soft square glow under the outline (additive, pulsing slowly; the biome's
+-- glow colour mixed with white when the tool can be used here, warm red when it cannot).
 function draw_cursor(ok)
     local sx = cur_x * TILE - view_x
     local sy = cur_y * TILE - view_y
     local p = (anim // 4) % 8
     if p > 4 then p = 8 - p end
+    local q = sinb(anim * 3) // 64 + 16
+    ioports.gpu.blending("add")
+    if ok then
+        col((GLOW_R[biome] + 510) // 3, (GLOW_G[biome] + 510) // 3, (GLOW_B[biome] + 510) // 3, 40 + q * 2)
+    else
+        col(255, 80, 50, 50 + q * 2)
+    end
+    draw(R_TGLOW, sx, sy)
+    ioports.gpu.blending("alpha")
     if ok then col(255, 255, 255, 170 + p * 20) else col(255, 70, 70, 200 + p * 10) end
     draw(R_CURSOR, sx, sy)
     col_white()

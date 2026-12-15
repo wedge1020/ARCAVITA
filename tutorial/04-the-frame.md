@@ -199,19 +199,30 @@ function rep(v)
     if v > 14 and (v - 14) % 4 == 0 then return true end
     return false
 end
--- Faster repeat for the map cursor
-function rep_fast(v)
-    if v == 1 then return true end
-    if v > 10 and (v - 10) % 3 == 0 then return true end
-    return false
+-- The map cursor wants some resistance: a press moves one tile at once, nothing more happens until the button has
+-- been held MOVE_DELAY frames (a tap, even a sloppy one, can never move two tiles), then it repeats every
+-- MOVE_SLOW frames (about 8 tiles a second at 60 frames a second), and after a long hold (MOVE_RAMP frames) every
+-- MOVE_FAST frames (15 tiles a second). v = the button's counter (frames held).
+MOVE_DELAY = 20
+MOVE_SLOW = 7
+MOVE_RAMP = 62            -- = MOVE_DELAY + 6 * MOVE_SLOW: the slow repeats and the fast ones line up
+MOVE_FAST = 4
+function move_repeat(v)
+    if v < MOVE_DELAY then return false end
+    if v < MOVE_RAMP then return (v - MOVE_DELAY) % MOVE_SLOW == 0 end
+    return (v - MOVE_RAMP) % MOVE_FAST == 0
+end
+-- Pressed (v == 1) or repeating, for the top-down view's cursor (the isometric one is iso_move)
+function rep_move(v)
+    return v == 1 or move_repeat(v)
 end
 ```
 
 - `pr(IN_A)`: A went down this frame.
 - `IN_A > 0`: A is held.
 - `rep(IN_DOWN)`: acts at once, waits 14 frames, then acts every 4 frames. This is how a menu scrolls.
-- `rep_fast` is the same with a shorter wait and a 3-frame period, for the map cursor.
-- **Tap versus hold.** The B button does both: a tap shows the info panels, a hold plus the D-pad moves the cursor four tiles at a time. The code remembers whether B was used as a modifier and decides on the release:
+- `rep_move` is for the map cursor, and it is slower on purpose: it moves at once, then waits 20 frames, then repeats every 7 frames (every 4 after a second of holding). On a gamepad a press lasts several frames, and a cursor that repeated after 10 jumped over the tile you wanted; with the 20-frame wait a tap of any ordinary length is exactly one tile.
+- **Tap versus hold.** The B button does both: a tap shows the info panels, a hold plus the D-pad moves the cursor four tiles at a time. (X does the same with the camera: a tap opens the build menu, a hold plus L, R, UP or DOWN turns or tilts the view, chapter 15.) The code remembers whether B was used as a modifier and decides on the release:
 
 ```lua
 -- src/ui.lua

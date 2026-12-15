@@ -139,7 +139,7 @@ function enemy_kill(k, by_turret)
     local kind = e_kind[k]
     if kind ~= EK_BOLT then
         local lift = enemy_lift(k)
-        fx_spawn(FX_EXPL, e_x[k] // 16 - lift, e_y[k] // 16 - lift, 0, 0)
+        fx_spawn(FX_EXPL, e_x[k] // 16 + lift * iso_lfx, e_y[k] // 16 + lift * iso_lfy, 0, 0)
         if by_turret then
             local bounty = 10
             if kind == EK_LEVI then bounty = 600
@@ -166,7 +166,9 @@ end
 -- ground. Moving its world point by lift = 5 * alt / 4 along both axes puts the
 -- ground projection there (the sum x + y sets the screen height, the difference
 -- the screen x), so effects that follow it (hits, explosions, beams) use
--- x - lift, y - lift. Always 0 in the top-down view.
+-- x + lift * iso_lfx, y + lift * iso_lfy (iso_lfx, iso_lfy = -1, -1 in the first
+-- rotation, and the signs that still move the point up the screen in the others).
+-- Always 0 in the top-down view.
 function enemy_lift(k)
     if view_mode ~= VM_ISO then return 0 end
     local kind = e_kind[k]
@@ -453,7 +455,7 @@ function update_enemy(k)
             local sh = 8
             if kind == EK_ROCK then sh = 10 end
             local lift = enemy_lift(k)
-            if shield_hit(px - lift, py - lift, sh, 0) then
+            if shield_hit(px + lift * iso_lfx, py + lift * iso_lfy, sh, 0) then
                 enemy_kill(k, false)
                 return
             end
@@ -475,7 +477,7 @@ function update_enemy(k)
         local py = e_y[k] // 16
         if enemy_d2(k) <= dpx * dpx then
             local lift = enemy_lift(k)
-            if not shield_hit(px - lift, py - lift, 4, 0) then
+            if not shield_hit(px + lift * iso_lfx, py + lift * iso_lfy, 4, 0) then
                 edge_toward(px, py, 14)
                 damage_tile_at(edge_px, edge_py, 0)
                 fx_spawn(FX_EXPL, edge_px, edge_py, 0, 0)
@@ -644,8 +646,8 @@ function turrets_update()
                         local ey = e_y[best] // 16
                         tur_ang[j] = int(math.atan2(float(ey - ty), float(ex - tx)) * 1000)
                         local lift = enemy_lift(best)
-                        fx_spawn(FX_BEAM, tx, ty, ex - lift, ey - lift)
-                        fx_spawn(FX_SPARK, ex - lift, ey - lift, 0, 0)
+                        fx_spawn(FX_BEAM, tx, ty, ex + lift * iso_lfx, ey + lift * iso_lfy)
+                        fx_spawn(FX_SPARK, ex + lift * iso_lfx, ey + lift * iso_lfy, 0, 0)
                         e_hp[best] = e_hp[best] - 2
                         if e_hp[best] <= 0 then enemy_kill(best, true) end
                         if laser_cd == 0 then

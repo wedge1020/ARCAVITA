@@ -93,7 +93,12 @@ class Sim:
 
     def tile_px(self, tx, ty):
         cx, cy, vm = self.g('cam_x'), self.g('cam_y'), self.g('view_mode')
-        if vm == 1: return ((tx - ty) * 16 + 576 - cx, (tx + ty) * 8 + 8 - cy + 24)
+        if vm == 1:
+            # the tile's place (u, v) in the view's rotated frame (src/iso.lua, iso_uv)
+            rot = self.g('iso_rot')
+            u, v = [(tx, ty), (35 - ty, tx), (47 - tx, 35 - ty), (ty, 47 - tx)][rot]
+            ox = 16 * (48 if rot & 1 else 36)
+            return ((u - v) * 16 + ox - cx, (u + v) * 8 + 8 - cy + 24)
         return (tx * 20 + 10 - cx, ty * 20 + 10 - cy + 24)
 
     def mouse_tile(self, tx, ty):
@@ -101,6 +106,25 @@ class Sim:
 
     def key(self, k):
         self.cmd('kbd key %s' % k); self.run(5)
+
+
+def rotation_checks(s):
+    """Z / C turn the view; hover picks the right tile and a click builds on it in every rotation"""
+    s.cmd('kbd type 2'); s.run(4)
+    spots = [(30, 24), (28, 20), (21, 16), (27, 15)]          # empty tiles inside the dome, one per rotation
+    for rot in range(1, 4):
+        s.key('c')
+        check('C turns the view right (rotation %d)' % rot, s.g('iso_rot') == rot and s.g('menu') == 0)
+        tx, ty = spots[rot]
+        s.mouse_tile(tx, ty); s.run(3)
+        check('rotation %d: hover picks (%d,%d)' % (rot, tx, ty), (s.g('cur_x'), s.g('cur_y')) == (tx, ty), '%s' % ((s.g('cur_x'), s.g('cur_y')),))
+        s.click()
+        check('rotation %d: a click builds a corridor there' % rot, s.tile(tx, ty) == 1)
+        s.shot('rot%d' % rot)
+    s.key('z'); s.key('z')
+    check('Z turns it left (rotation 1)', s.g('iso_rot') == 1)
+    s.key('z')
+    check('... and back to rotation 0', s.g('iso_rot') == 0)
 
 
 def session(view):
@@ -191,8 +215,11 @@ def session(view):
         s.cmd('kbd type 1'); s.run(4)
         cx0, cy0 = s.g('cur_x'), s.g('cur_y')
         s.key('right')
-        if view == 'top': check('arrow key moves the cursor (x + 1)', (s.g('cur_x'), s.g('cur_y')) == (cx0 + 1, cy0))
-        else: check('arrow key moves the cursor on the screen', (s.g('cur_x'), s.g('cur_y')) != (cx0, cy0), '%s' % ((s.g('cur_x'), s.g('cur_y')),))
+        check('arrow key RIGHT moves the cursor one tile (x + 1, the same axis in both views)', (s.g('cur_x'), s.g('cur_y')) == (cx0 + 1, cy0),
+              '%s' % ((s.g('cur_x'), s.g('cur_y')),))
+        s.key('down'); s.key('s')
+        check('DOWN and S move it along y (y + 2)', (s.g('cur_x'), s.g('cur_y')) == (cx0 + 1, cy0 + 2), '%s' % ((s.g('cur_x'), s.g('cur_y')),))
+        s.key('up'); s.key('left'); s.key('a')
         # the gamepad on port 0 moves it too (a d-pad toggle from the prompt)
         c1 = (s.g('cur_x'), s.g('cur_y'))
         s.cmd('gamepad 0 left'); s.run(4); s.cmd('gamepad 0 left'); s.run(4)
@@ -228,6 +255,7 @@ def session(view):
         with open(s.card, 'rb') as f: data = f.read()
         magic = int.from_bytes(data[8 + 4 * (24 + 32):8 + 4 * (24 + 32) + 4], 'little')
         check('Ctrl+S saves the colony to slot 1', magic == 0x41525631, hex(magic))
+        if view == 'iso': rotation_checks(s)
         s.cmd('kbd type v'); s.run(5)
         check('V toggles the view', s.g('view_mode') == (0 if view == 'iso' else 1))
         s.shot('final')

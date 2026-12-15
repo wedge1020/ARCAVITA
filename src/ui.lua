@@ -3,6 +3,7 @@
 tool = 2                 -- corridor
 info_on = false
 b_used = false
+x_used = false           -- a combo (X + L, R, UP, DOWN) was used while X was held: its release opens no menu
 msg_text = ""
 msg_kind = 0
 msg_t = 0
@@ -135,7 +136,28 @@ function play_input()
         menu_open(MENU_PAUSE)
         return
     end
-    if pr(IN_X) then
+    -- X: a tap (released with no combo used) opens the build menu; held, it is the camera's modifier:
+    -- X + L / R turns the isometric view, X + UP the overhead view, X + DOWN back to the isometric one
+    if IN_X == 1 then x_used = false end
+    local xh = IN_X > 0
+    if xh then
+        if pr(IN_L) then
+            x_used = true
+            cam_turn(-1)
+        end
+        if pr(IN_R) then
+            x_used = true
+            cam_turn(1)
+        end
+        if pr(IN_UP) then
+            x_used = true
+            if view_mode == VM_ISO then toggle_view() end
+        end
+        if pr(IN_DOWN) then
+            x_used = true
+            if view_mode == VM_TOP then toggle_view() end
+        end
+    elseif IN_X == -1 and not x_used then
         menu_open(MENU_BUILD)
         menu_sel = tool
         return
@@ -144,35 +166,41 @@ function play_input()
         overlay = (overlay + 1) % OV_COUNT
         snd(snd_click)
     end
-    if rep(IN_L) then
-        tool = tool - 1
-        if tool < 1 then tool = TOOL_COUNT end
-        snd(snd_click)
-    end
-    if rep(IN_R) then
-        tool = tool + 1
-        if tool > TOOL_COUNT then tool = 1 end
-        snd(snd_click)
+    if not xh then
+        if rep(IN_L) then
+            tool = tool - 1
+            if tool < 1 then tool = TOOL_COUNT end
+            snd(snd_click)
+        end
+        if rep(IN_R) then
+            tool = tool + 1
+            if tool > TOOL_COUNT then tool = 1 end
+            snd(snd_click)
+        end
     end
     local step = 1
     if IN_B > 0 or in_fast then step = 4 end
     local moved = false
-    if view_mode == VM_ISO then
+    if xh then
+        -- the d-pad is part of a combo while X is held: no cursor move (and a tap that began just before the X
+        -- press is dropped)
+        iso_pend = 0
+    elseif view_mode == VM_ISO then
         moved = iso_move(step)
     else
-        if rep_fast(IN_LEFT) then
+        if rep_move(IN_LEFT) then
             cur_x = cur_x - step
             moved = true
         end
-        if rep_fast(IN_RIGHT) then
+        if rep_move(IN_RIGHT) then
             cur_x = cur_x + step
             moved = true
         end
-        if rep_fast(IN_UP) then
+        if rep_move(IN_UP) then
             cur_y = cur_y - step
             moved = true
         end
-        if rep_fast(IN_DOWN) then
+        if rep_move(IN_DOWN) then
             cur_y = cur_y + step
             moved = true
         end
@@ -198,6 +226,16 @@ function play_input()
     -- A: build; holding A and moving paints
     if pr(IN_A) then apply_tool(true)
     elseif IN_A > 1 and moved then apply_tool(false) end
+end
+
+-- X + L / R: turn the isometric view (the overhead view cannot turn).
+function cam_turn(d)
+    if view_mode == VM_ISO then
+        iso_turn(d)
+    else
+        say("Switch to the isometric view (X + DOWN) to rotate.", 2)
+        snd(snd_error)
+    end
 end
 
 -- ------------------------------------------------------------ menus
@@ -233,6 +271,7 @@ function menu_input()
         if menu_sel > n then menu_sel = 1 end
         snd(snd_click)
     end
+    if menu == MENU_BUILD and pr(IN_X) then x_used = true end        -- its release must not open the menu again
     if pr(IN_B) or (menu == MENU_BUILD and pr(IN_X)) or (menu == MENU_PAUSE and pr(IN_START)) then
         if menu == MENU_DISASTER or menu == MENU_SAVE or menu == MENU_LOAD then
             menu = MENU_PAUSE
@@ -324,6 +363,8 @@ end
 
 function toggle_view()
     view_mode = VM_ISO + VM_TOP - view_mode
+    cam_free = false
+    iso_hint_t = 120
     camera_update(true)
     snd(snd_click)
 end
@@ -514,7 +555,29 @@ function draw_hud()
         col(255, 255, 255, 255)
         txt(8, 27, hs_ov)
     end
+    draw_compass()
     col_white()
+end
+
+-- The isometric view's compass, bottom left of the map: a tile with the d-pad's four arrows on its edges (they go the
+-- same way on the screen in every rotation), and an N on the corner of the screen where the grid's north (y - 1) is,
+-- which turns with the view (up-right, down-right, down-left, up-left for rotations 0 to 3). Subtle, brighter for two
+-- seconds after the view turns or changes.
+CMP_X = 36
+CMP_Y = 288
+CMP_NX = { 20, 20, -27, -27 }
+CMP_NY = { -17, 4, 4, -17 }
+function draw_compass()
+    if view_mode ~= VM_ISO then return end
+    local a = 110
+    if iso_hint_t > 0 then
+        iso_hint_t = iso_hint_t - 1
+        a = 220
+    end
+    col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], a)
+    draw(R_PADHINT, CMP_X, CMP_Y)
+    col(255, 255, 255, a + 30)
+    draw(R_FONT + 46, CMP_X + CMP_NX[iso_rot + 1], CMP_Y + CMP_NY[iso_rot + 1])      -- an "N" (ASCII 78) of the atlas font
 end
 
 -- "$30  -$8/mo" for tool k, built once per tool (the strings are kept).

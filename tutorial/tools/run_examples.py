@@ -60,7 +60,7 @@ bad[off] ^= 1
 open(c, 'wb').write(bad)
 run('ch13-save (damaged)', 'examples/ch13-save/bin/save.v32', 100, 60, 'Y@20-20', c, IMG + '/ex-save-3.png')
 run('ch14-asmpass', 'examples/ch14-asmpass/bin/asmpass.v32', 100, 60, '', fresh(), IMG + '/ex-asmpass.png')
-iso = 'DOWN+RIGHT@30-31,DOWN+RIGHT@36-37,A@45-45,UP+LEFT@50-51,UP@60-61,A@70-70,A@75-75'
+iso = 'RIGHT@30-31,RIGHT@36-37,A@45-45,LEFT@50-51,R@60-60,UP@66-67,A@75-75,DOWN@80-81,A@85-85'
 run('ch15-iso', 'examples/ch15-iso/bin/iso.v32', 200, 120, iso, fresh(), IMG + '/ex-iso.png')
 if failed:
     print('FAILED:', ', '.join(failed))

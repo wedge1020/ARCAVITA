@@ -1,6 +1,6 @@
 # 15. The isometric view
 
-The first view of ARCAVITA is flat: a grid seen from above, 20-pixel tiles, simple to draw and simple to read. The second is **isometric**: the same grid seen at an angle, buildings with height, a glass dome over the colony. Adding it did not change the simulation at all. The map is still 48 by 36 cells and the enemies are still in world pixels. What changed is *how a cell is drawn*, *in which order*, *how the GPU budget is spent*, and *how the cursor moves on a diamond grid*. This chapter explains each, and `examples/ch15-iso` is a small, complete program that does the first three and the picking.
+The first view of ARCAVITA is flat: a grid seen from above, 20-pixel tiles, simple to draw and simple to read. The second is **isometric**: the same grid seen at an angle, buildings with height, a glass dome over the colony. Adding it did not change the simulation at all. The map is still 48 by 36 cells and the enemies are still in world pixels. What changed is *how a cell is drawn*, *in which order*, *how the GPU budget is spent*, *how the cursor moves on a diamond grid* and, later, *how the whole view turns* in quarter steps. This chapter explains each, and `examples/ch15-iso` is a small, complete program that does the first three, the picking and the turning.
 
 ## Contents
 
@@ -13,6 +13,7 @@ The first view of ARCAVITA is flat: a grid seen from above, 20-pixel tiles, simp
 - [The glass dome](#the-glass-dome)
 - [Moving a cursor on a diamond grid](#moving-a-cursor-on-a-diamond-grid)
 - [The camera](#the-camera)
+- [Turning the view](#turning-the-view)
 - [Switching views](#switching-views)
 - [Try it: ch15-iso](#try-it-ch15-iso)
 - [What you have now](#what-you-have-now)
@@ -23,11 +24,11 @@ Isometric (here, strictly, a 2:1 "dimetric" projection, the one pixel art uses) 
 
 ```lua
 -- src/iso.lua
--- Tile (x, y) of the 48x36 grid has the top vertex of its diamond at
+-- Tile (x, y) of the 48x36 grid has the top vertex of its diamond at (in the default rotation, see below)
 --     sx = (x - y) * 16 + ISO_OX - view_x      sy = (x + y) * 8 + ISO_OY - view_y
 ```
 
-Moving one tile in x moves the picture 16 pixels right and 8 down; one tile in y moves it 16 left and 8 down. That is why the loops of chapter 14 can step along a row by adding 16 and 8 to two registers. `ISO_OX = 576` is `36 * 16`: the left-most tile of the map is (0, 35), which would land at `x = -35 * 16`, and the offset moves it to x = 16 on the map plane, so that no tile has a negative x there.
+Moving one tile in x moves the picture 16 pixels right and 8 down; one tile in y moves it 16 left and 8 down. That is why the loops of chapter 14 can step along a row by adding 16 and 8 to two registers. `ISO_OX = 576` is `36 * 16`: the left-most tile of the map is (0, 35), which would land at `x = -35 * 16`, and the offset moves it to x = 16 on the map plane, so that no tile has a negative x there. (This is the default view. In the turned views the map is 36 tiles wide and 48 high on the screen's grid, the offset is `48 * 16`, and it is a variable, `iso_ox`: the last sections come back to it.)
 
 The simulation keeps its world pixels (20 per tile), and everything that has a position in the world, such as enemies, beams and the dome itself, goes through one function that converts them:
 
@@ -36,7 +37,7 @@ The simulation keeps its world pixels (20 per tile), and everything that has a p
 --     sx = (wx - wy) * 4 / 5 + ISO_OX          sy = (wx + wy) * 2 / 5 + ISO_OY
 ```
 
-This is `w2s` in `render.lua` (with `//`, floor division): 20 world pixels per tile and the tile's 16 and 8 pixel steps give the factors 4/5 and 2/5. In the top-down view the same function only subtracts the camera, so the code that draws an enemy does not know which view is on.
+This is `w2s` in `render.lua` (with `//`, floor division): 20 world pixels per tile and the tile's 16 and 8 pixel steps give the factors 4/5 and 2/5. In the top-down view the same function only subtracts the camera, so the code that draws an enemy does not know which view is on. When the isometric view is turned, `w2s` turns the world point first (below), and the code that draws an enemy still does not know.
 
 ## Sprites that know where their tile is
 
@@ -55,11 +56,11 @@ A top-down tile is a square, and a sprite is placed by its corner. An isometric 
 
 ## Depth: draw order is the whole algorithm
 
-There is no depth buffer. The GPU draws what it is told in the order it is told, and the later one wins. Isometric drawing is therefore a matter of sorting, and the sort here is free: draw **row by row, with y in the outer loop and x in the inner loop**. For sprites that only extend upward and are at most one tile wide, that order is back to front: a tile further down the screen is always drawn after the ones above it. The header of `iso.lua` states the rule and its limits:
+There is no depth buffer. The GPU draws what it is told in the order it is told, and the later one wins. Isometric drawing is therefore a matter of sorting, and the sort here is free: draw **row by row, with y in the outer loop and x in the inner loop** (in a turned view the rows are the ones of the turned grid, below). For sprites that only extend upward and are at most one tile wide, that order is back to front: a tile further down the screen is always drawn after the ones above it. The header of `iso.lua` states the rule and its limits:
 
 ```lua
 -- src/iso.lua
--- Depth: floors first, then the buildings in row-major order (y outer, x inner),
+-- Depth: floors first, then the buildings in row-major order (v outer, u inner),
 -- which is back to front for sprites that rise only upward and are at most one
 -- tile wide. Enemies, effects and the dome ring come after the buildings.
 ```
@@ -114,12 +115,12 @@ The GPU charges for a sprite's whole rectangle, transparent pixels included (cha
                 else
 ```
 
-**Floor blocks.** A patch of 4 by 4 tiles that is entirely inside the dome and has nothing built on it is drawn as *one* 128 by 64 sprite and not 16 floor tiles. The map is cut into a grid of 12 by 9 such blocks, and `blk_draw` says which blocks may be drawn that way. The block's position is the same formula with 4 times the steps:
+**Floor blocks.** A patch of 4 by 4 tiles that is entirely inside the dome and has nothing built on it is drawn as *one* 128 by 64 sprite and not 16 floor tiles. The map is cut into a grid of 12 by 9 such blocks, and `blk_draw` says which blocks may be drawn that way. The block's position is the same formula with 4 times the steps (`bu` and `bv` are the block's place in the turned grid, the same thing as `u` and `v` for tiles):
 
 ```lua
 -- src/iso.lua
-            local bsx = (bx - by) * 64 + ISO_OX - vx
-            local bsy = (bx + by) * 32 + ISO_OY - vy
+            local bsx = (bu - bv) * 64 + iso_ox - vx
+            local bsy = (bu + bv) * 32 + ISO_OY - vy
 ```
 
 A block's rectangle is 8,192 pixels, which is also what 16 separate floor sprites of 32 by 16 cost (16 times 512), so the block does not save pixels over plain floor tiles. It saves **draws**: one instead of 16, and a young colony is mostly floor. (The README's wording is that the block is charged "for twice its diamond".) Two numbers from the profile of chapter 14 show the net effect in an ordinary colony: about 430 draws a frame and 535,000 pixels charged, which is 26% of the GPU.
@@ -128,7 +129,7 @@ The largest saving is the baked plate: a building with a separate floor costs th
 
 ## Flying things
 
-A pirate hovers 16 pixels above the ground, and a falling rock is higher the further it is from its target. On a flat view the height is an offset on the screen. In this game, where everything with a position goes through `w2s`, a height has no field of its own: **it is a shift of the world position along the diagonal**. Shifting both x and y by `lift` changes `x + y` (the screen height) and not `x - y` (the screen x), and `enemy_lift(k)` gives the shift (chapter 11). Beams and explosions use `x - lift, y - lift`. The advantage is that none of the code that draws or aims needs to know about altitude.
+A pirate hovers 16 pixels above the ground, and a falling rock is higher the further it is from its target. On a flat view the height is an offset on the screen. In this game, where everything with a position goes through `w2s`, a height has no field of its own: **it is a shift of the world position along the diagonal**. Shifting both x and y by `lift` changes `x + y` (the screen height) and not `x - y` (the screen x), and `enemy_lift(k)` gives the shift (chapter 11). Beams and explosions use `x + lift * iso_lfx, y + lift * iso_lfy`, where the two signs are `-1, -1` in the default view and follow the diagonal that is "up the screen" when the view is turned. The advantage is that none of the code that draws or aims needs to know about altitude.
 
 ## The glass dome
 
@@ -150,21 +151,49 @@ The strips' positions are built once by `dm_build` (and again when the dome grow
 
 ## Moving a cursor on a diamond grid
 
-On a flat grid, up is `y - 1`. On an isometric grid, *up on the screen* is half a step along x and half along y: you cannot move straight up the screen on whole tiles, only in a zigzag. The game does the zigzag: one D-pad direction alone moves the cursor straight along the screen, with two grid steps, one chosen by the parity of `x + y`:
+On a flat grid, up is `y - 1`. On an isometric grid, *up on the screen* is half a step along x and half along y: you cannot move straight up the screen on whole tiles. The first version of the game made the D-pad zigzag over the grid to go straight along the screen (UP alternated between x - 1 and y - 1, chosen by the parity of x + y), and a player's first report was that it was "a small dance of right, up, down, maybe left" to go three squares to the right. A zigzag is the right answer for the screen and the wrong answer for a builder, because the thing a builder does is lay *straight rows on the grid*: corridors, zone rows. Those are diagonals on the screen, and the zigzag cannot make one.
+
+So each direction of the D-pad now moves one tile along **one grid axis, always the same one**, the axis whose direction on the screen is closest to the button. The D-pad is turned 45 degrees clockwise onto the diamonds:
+
+```
+          UP (up-right)
+    LEFT (up-left)     RIGHT (down-right)
+          DOWN (down-left)
+```
+
+In the default view RIGHT is x + 1, DOWN is y + 1, LEFT is x - 1 and UP is y - 1. Holding RIGHT walks a straight row on the grid, and on the screen a straight line down and to the right, exactly along the edge of the diamonds. Two directions together add their moves: RIGHT and DOWN is x + 1 and y + 1, which is straight down the screen; LEFT and DOWN is straight left; UP and RIGHT straight right; UP and LEFT straight up. So every direction of the screen can still be reached, in whole tiles, and no direction zigzags. The code states the mapping in terms of the turned grid of the last section, which is why it works in every rotation:
 
 ```lua
 -- src/iso.lua
--- One direction alone moves the cursor straight along the screen, zigzagging
--- over the grid (each direction has two grid moves, chosen by the parity of
--- x + y: UP is x-1 then y-1, DOWN y+1 then x+1, LEFT x-1 then y+1, RIGHT y-1
--- then x+1). Two directions together (a d-pad diagonal) step along one grid
--- axis, which is how corridors and zones are painted in straight lines:
---   DOWN+RIGHT x+1   UP+LEFT x-1   UP+RIGHT y-1   DOWN+LEFT y+1
+-- The d-pad is turned 45 degrees clockwise onto the diamonds: each direction moves the cursor one tile along the
+-- one grid axis whose direction on the screen is closest to it, always the same one, so a held direction walks a
+-- straight row (a corridor, a row of zones):
+--          UP (up-right)
+--    LEFT (up-left)     RIGHT (down-right)
+--          DOWN (down-left)
+-- In the frame of the view that is RIGHT = u+1, DOWN = v+1, LEFT = u-1, UP = v-1 (the grid axis behind u and v
+-- depends on the rotation, ISO_UX..ISO_VY). Two directions together add their moves (RIGHT+DOWN = u+1, v+1 goes
+-- straight down the screen, LEFT+DOWN straight left, UP+RIGHT straight right, UP+LEFT straight up).
 ```
 
-That is the design decision with the most effect on how the view *feels*. Painting is the main thing a player does, and corridors are straight lines on the grid, which on the screen are diagonals. So the *diagonals* of the D-pad, which the player makes by pressing two directions, move along a grid axis, and a corridor is laid by holding A with a diagonal pressed.
+The step itself is a lookup. `ISO_UX` and `ISO_UY` say what one step of `u` is on the grid in each rotation, `ISO_VX` and `ISO_VY` the same for `v`:
 
-There is a catch with real hardware: a player pressing two directions does not press them in the same frame. A diagonal pressed a frame apart would first move straight, and then again diagonally. The cure is in the first lines of `iso_move`: the first frame of a press (`v == 1`) does not move, it records the direction and waits one frame, and if a second direction arrives in that frame the two become a diagonal. If the button is released after a single frame, the pending move is applied then:
+```lua
+-- src/iso.lua
+function iso_step(du, dv)
+    local k = iso_rot + 1
+    local dx = du * ISO_UX[k] + dv * ISO_VX[k]
+    local dy = du * ISO_UY[k] + dv * ISO_VY[k]
+    local moved = false
+    if dx ~= 0 and iso_try(dx, 0) then moved = true end
+    if dy ~= 0 and iso_try(0, dy) then moved = true end
+    return moved
+end
+```
+
+**Timing.** A zigzag could be cured by a table; the other complaint, that the cursor was "really easy to jump the next square", is about time. A gamepad press lasts several frames, and the first scheme repeated after 10 of them. The cursor now has resistance: a press moves one tile, nothing more happens until the button has been held 20 frames (a third of a second), then it repeats every 7 frames, and after a full second every 4 (the constants and `move_repeat` are in chapter 4). A tap of any ordinary length is exactly one tile.
+
+There is a catch with real hardware: a player pressing two directions does not press them in the same frame. A diagonal pressed a frame apart would first move one axis, and then, 20 frames later, both. The cure is in `iso_move`: the first frame of a press (`v == 1`) does not move, it records the direction and waits one frame; on the second frame the buttons held decide the first move, so two directions pressed a frame apart are still one move. If the button is released after a single frame, the pending move is applied then:
 
 ```lua
 -- src/iso.lua
@@ -172,19 +201,30 @@ There is a catch with real hardware: a player pressing two directions does not p
         -- released: a tap of a single frame has not moved yet
         if iso_pend == 1 then
             iso_pend = 0
-            return iso_apply(iso_phx, iso_phy, step)
+            return iso_apply(iso_pdu, iso_pdv, step)
         end
         return false
     end
     if v == 1 then
         iso_pend = 1
-        iso_phx = hx
-        iso_phy = hy
+        iso_pdu = du
+        iso_pdv = dv
         return false
     end
+    iso_pend = 0
+    if v == 2 then
+        -- the buttons held on the second frame decide the first move
+        return iso_apply(du, dv, step)
+    end
+    if not move_repeat(v) then return false end
+    return iso_apply(du, dv, step)
 ```
 
-The price is one frame (16 ms) of delay on the first step, which no player will feel, and the benefit is that diagonals work with a real gamepad. The example has the same logic.
+The price is one frame (16 ms) of delay on the first step, which no player will feel. The example has the same logic.
+
+**The glow.** The same report asked for the tile under the cursor to stand out. `iso_draw_cursor` draws, under the outline, an additive soft diamond a little wider than the tile (`RI_TGLOW`) and a faint column of light rising from its centre (`RI_LCOL`), both white sprites from `make_iso.py` tinted at draw time: the biome's glow colour mixed with white when the tool can be used on that tile, warm red when it cannot. The alpha follows a slow sine (`sinb(anim * 3)`, about 85 frames a period), so the tile breathes. The top-down view has the same idea with a soft square (`R_TGLOW`). It costs two extra draws a frame.
+
+**The compass.** The diamonds make the mapping hard to guess, so the HUD shows it: a small tile outline with four arrows, bottom left of the map, in the biome's colour and subtle (`R_PADHINT`, from `make_atlas.py`). The arrows are the same on the screen in every rotation, because the mapping is by screen direction. An `N` on one corner of the compass shows where the grid's north (`y - 1`) is on the screen, which moves round with the view. Both brighten for two seconds after the view turns or changes.
 
 ## The camera
 
@@ -200,9 +240,105 @@ The camera follows the cursor, but not rigidly. It keeps the cursor inside a mar
 
 The last two lines stop the glide when it is within 3 pixels. Integer division by 3 would otherwise never reach the target: `1 // 3` is 0, so the camera would stay a pixel short forever and shimmer when the cursor next moved. Right-dragging the mouse (chapter 10) sets `cam_free`, and the camera then stops following until the cursor is moved by another device.
 
+## Turning the view
+
+A short building can hide behind a tall one, and nothing in a fixed view lets the player look behind it. So the view turns in quarter steps, four orientations. The grid is never changed; what turns is the way a grid tile is *mapped onto the screen*. A tile `(x, y)` is drawn as the tile `(u, v)` of a **turned grid**, and then everything of this chapter holds with `(u, v)` where it said `(x, y)`:
+
+```lua
+-- src/iso.lua
+function iso_uv(x, y)
+    local r = iso_rot
+    if r == 0 then iso_u = x iso_v = y
+    elseif r == 1 then iso_u = MAP_H - 1 - y iso_v = x
+    elseif r == 2 then iso_u = MAP_W - 1 - x iso_v = MAP_H - 1 - y
+    else iso_u = y iso_v = MAP_W - 1 - x end
+end
+```
+
+Rotation 1 is the map turned a quarter turn clockwise on the screen: what was down-right (x + 1) is now down-left. The map is 48 by 36, so in rotations 1 and 3 the turned grid is 36 wide (`iso_nu`) and 48 high (`iso_nv`), and the offset that keeps `sx` positive is 16 times its height: `iso_ox = iso_nv * 16`. The bounding box on the screen is the same size in all four (36 + 48 = 48 + 36, which is why `ISO_WW` and `ISO_WH` are constants).
+
+**The assembly passes.** The loops of chapter 14 read the tile arrays in memory order: a row is 48 words, a tile in a row is the next word. In the turned grid a row of `u` is a column of the array, or a row backwards. What does not change is that a row of the turned grid is an arithmetic sequence in the array. The index of tile `(u, v)` is `iso_i0 + u * iso_su + v * iso_sv`, with three numbers per rotation that `iso_set_rot` computes in Lua:
+
+```lua
+-- src/iso.lua
+    elseif iso_rot == 1 then
+        iso_nu = MAP_H iso_nv = MAP_W iso_i0 = (MAP_H - 1) * MAP_W iso_su = -MAP_W iso_sv = 1
+        iso_nbu = BLK_H iso_nbv = BLK_W iso_bi0 = (BLK_H - 1) * BLK_W iso_bsu = -BLK_W iso_bsv = 1
+        iso_lfx = -1 iso_lfy = 1
+```
+
+(The second line is the same for the 12 by 9 blocks of floor, and the third the signs of the lift of the last section.) The passes read them from the globals. At the start of a row the assembly computes the index of the first tile, and in the loop it adds the step; before, the step was the constant 1:
+
+```lua
+-- src/iso.lua
+MOV R7, R10
+MOV R0, {iso_sv}
+IMUL R7, R0
+MOV R0, R3
+IMUL R0, R13
+IADD R7, R0
+MOV R0, {iso_i0}
+IADD R7, R0
+```
+
+(`R10` is the row `v`, `R3` the first `u` of the row, and `R13`, loaded once before the rows, is `iso_su`. A step of `-48` works because the arrays are walked with signed adds.) The screen position of the row needs only `iso_ox` instead of the constant 576, and the loop's `+16, +8` do not change: one step of `u` is always 16 right and 8 down on the screen. The tile pass costs a few instructions more per row, and the same per tile; on a maxed colony the whole feature cost about one point of CPU (27.9% to 28.7% in the default orientation, up to two points when the view is turned and other parts of the map are on screen). `iso_draw_tiles_lua()` and `iso_draw_overlay()` were changed the same way and are the check on the assembly: the two must draw the same picture in every rotation.
+
+**The range of each row.** The window of the last-but-one section needs, per row, the first and last `u` inside the dome. Those were stored per grid row; now `iso_dome_rows()` computes them for the rows of the turned grid, with the same index formula, whenever the rotation or the dome's radius changes. The rim of edge tiles (`rim_isx`, `rim_isy`) is recomputed the same way, in `iso_rim_rebuild()`.
+
+**Corridors.** The sprite of a corridor depends on its neighbours (chapter 8) and its arms have to point where the neighbours are *on the screen*. The four bits N, E, S, W are four screen directions as well, and a quarter turn moves each to the next, so the sprite for rotation `r` is the one of the mask with its bits rotated left by `r`. A 64-entry table does it, and `tile_reg` uses it; when the view turns, `iso_corr_rebuild()` recomputes the cached region of every corridor, which is one pass over the map and no other tile:
+
+```lua
+-- src/iso.lua
+    for r = 0, 3 do
+        for m = 0, 15 do
+            -- the four arms N E S W (bits 1 2 4 8) go round with the view: arm d is drawn where arm d + r would be
+            ISO_ROTM[r * 16 + m + 1] = ((m << r) | (m >> (4 - r))) & 15
+        end
+    end
+```
+
+**World points.** `w2s` turns the world point first. The turned point of `(wx, wy)` is the same table as for tiles, with the world's size in pixels (`WORLD_W` = 960, `WORLD_H` = 720) instead of the grid's. A vector (a velocity, the direction a worm faces) turns without the offset, in `w2s_vec`. The turret guns are sprites rotated by an angle: the table `ISO_ANG` gives the screen angle of 256 directions, and a quarter turn of the view is 64 of those directions, so the gun adds `iso_rot * 64` to its index:
+
+```lua
+-- src/render.lua
+        local u = wx
+        local v = wy
+        local r = iso_rot
+        if r ~= 0 then
+            if r == 1 then u = WORLD_H - wy v = wx
+            elseif r == 2 then u = WORLD_W - wx v = WORLD_H - wy
+            else u = wy v = WORLD_W - wx end
+        end
+        sc_x = (u - v) * 4 // 5 + iso_ox - view_x
+        sc_y = (u + v) * 2 // 5 + ISO_OY - view_y
+```
+
+The dome needed nothing: it is a circle, its centre goes through `w2s`, and a hit's position on the glass is computed on the screen. Mouse picking (chapter 10) inverts the formulas and then calls `iso_xy`, the inverse of `iso_uv`. Enemies, effects, beams, the threat arrows and the cursor all go through the same functions, so none of them knows the view is turned. The camera is snapped to the cursor tile when the view turns, so the player keeps looking at the same place. The mapping of the D-pad does not change on the screen (it is by screen direction); what changes is the grid axis behind each button, and with it the answer of `iso_step`, which is why the player keeps the compass.
+
+**The controls.** On the gamepad the combos are on X: held, it is a modifier of the camera, with L and R turning the view left and right and UP and DOWN switching to the overhead and back to the isometric view. A tap of X still opens the build menu. That is the same tap-versus-hold problem as B (chapter 4), and it is solved the same way, deciding on the release:
+
+```lua
+-- src/ui.lua
+    if IN_X == 1 then x_used = false end
+    local xh = IN_X > 0
+    if xh then
+        if pr(IN_L) then
+            x_used = true
+            cam_turn(-1)
+        end
+...
+    elseif IN_X == -1 and not x_used then
+        menu_open(MENU_BUILD)
+        menu_sel = tool
+        return
+    end
+```
+
+While X is held the D-pad does not move the cursor and L and R do not change the tool; the keyboard has the same combos (X with Q, E, W and S, since the keys act as the buttons) and, since a key has no need of a modifier, `Z` and `C` as direct keys for the rotation (`kb_hotkey`). Closing the build menu with X must not open it again on its release, so `menu_input` also sets `x_used`. The rotation is saved in header word 34 (chapter 13). The overhead view cannot turn: X with L or R there says so and does nothing.
+
 ## Switching views
 
-`view_mode` is `VM_TOP` or `VM_ISO`, and the START menu's VIEW row (or `V` on the keyboard) switches it. Both views read the same arrays; the code that differs (the cursor's movement, the picking of chapter 10, `w2s`) branches on `view_mode`. The mode is saved with the colony (chapter 13). The pictures show the same colony in both:
+`view_mode` is `VM_TOP` or `VM_ISO`, and the START menu's VIEW row, `V` on the keyboard, or X with UP (overhead) and X with DOWN (isometric) on the gamepad switches it. Both views read the same arrays; the code that differs (the cursor's movement, the picking of chapter 10, `w2s`) branches on `view_mode`. The mode is saved with the colony (chapter 13). The pictures show the same colony in both:
 
 ![The same colony, top-down](images/top-colony.png)
 
@@ -210,19 +346,19 @@ The last two lines stop the glide when it is within 3 pixels. Integer division b
 
 ## Try it: ch15-iso
 
-`examples/ch15-iso/iso.lua` is a 12 by 12 map in a 5-sprite atlas generated by `make_tiles.py` (two floor diamonds, a block, a tower and a cursor). It has the projection, the row-major drawing order, the game's D-pad scheme with the pending-direction logic, and a self-test of the picking formula from chapter 10: at start it picks the centre of every tile's diamond and counts how many give the right tile.
+`examples/ch15-iso/iso.lua` is a 12 by 12 map in a 5-sprite atlas generated by `make_tiles.py` (two floor diamonds, a block, a tower and a cursor). It has the projection, the row-major drawing order, the four rotations (L and R), the game's D-pad scheme with the pending-direction logic, and a self-test of the picking formula from chapter 10: at start it picks the centre of every tile's diamond, in all four rotations, and counts how many give the right tile.
 
 ```
 sh tools/build_example.sh examples/ch15-iso iso
 v32sim -r examples/ch15-iso/bin/iso.v32
 ```
 
-The first line of the screen ends with `pick self-test 144 / 144`. D-pad moves the cursor, A cycles the tile through floor, block and tower, and the towers are drawn behind or in front of one another as the draw order dictates. Put a tower at the back and another in front of it to see the order at work; change the loops to `x` outer and `y` inner, and the towers overlap the wrong way.
+The first line of the screen ends with `pick self-test 576 / 576` (144 tiles, four rotations). D-pad moves the cursor one grid line per button, L and R turn the view, A cycles the tile through floor, block and tower, and the towers are drawn behind or in front of one another as the draw order dictates. Put a tower at the back and another in front of it to see the order at work; change the loops to `x` outer and `y` inner, and the towers overlap the wrong way.
 
 ![The example](images/ex-iso.png)
 
 ## What you have now
 
-A second view of the same game, with no change to the rules: a projection with no multiplications, a draw order that is also the sort, a window that draws only what can be seen, floor plates baked into the buildings, a dome made from strips, a cursor that zigzags and a camera that glides. The next chapter is about how all of this, which is hard to see on a console, was tested without one.
+A second view of the same game, with no change to the rules: a projection with no multiplications, a draw order that is also the sort, a window that draws only what can be seen, floor plates baked into the buildings, a dome made from strips, a cursor that walks straight rows, a camera that glides and a view that turns. The next chapter is about how all of this, which is hard to see on a console, was tested without one.
 
 Previous: [14. Performance](14-performance.md). Next: [16. Testing headless](16-testing-headless.md).

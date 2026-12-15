@@ -31,13 +31,11 @@ def wait(n):
 def mark(name):
     marks[name] = f
 
-# One tile step of the cursor. Top-down: the d-pad. Isometric: a d-pad diagonal
-# steps along one grid axis (DOWN+RIGHT x+1, UP+LEFT x-1, UP+RIGHT y-1,
-# DOWN+LEFT y+1); the first move happens on the second frame of a press, so a
-# step is held two frames.
+# One tile step of the cursor. Both views: the d-pad, one direction per grid step (isometric: the d-pad is turned
+# onto the diamonds, RIGHT = x+1, LEFT = x-1, DOWN = y+1, UP = y-1 in the default rotation, so a direction always walks
+# a straight grid row). Isometric: the first move happens on the second frame of a press (or on release after one
+# frame), so a step is held two frames.
 def step_buttons(dx, dy):
-    if ISO:
-        return {(1, 0): 'DOWN+RIGHT', (-1, 0): 'UP+LEFT', (0, -1): 'UP+RIGHT', (0, 1): 'DOWN+LEFT'}[(dx, dy)]
     return {(1, 0): 'RIGHT', (-1, 0): 'LEFT', (0, -1): 'UP', (0, 1): 'DOWN'}[(dx, dy)]
 
 def steps_to(x, y):

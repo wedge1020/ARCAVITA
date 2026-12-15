@@ -12,6 +12,7 @@ One limit first, stated plainly because the rest depends on it: **every run in t
 - [Reading variables from outside](#reading-variables-from-outside)
 - [A colony on demand](#a-colony-on-demand)
 - [Testing the keyboard and the mouse](#testing-the-keyboard-and-the-mouse)
+- [Testing the controls](#testing-the-controls)
 - [Testing the examples of this tutorial](#testing-the-examples-of-this-tutorial)
 - [What testing found](#what-testing-found)
 - [What it cannot tell you](#what-it-cannot-tell-you)
@@ -46,7 +47,7 @@ A game needs a script of thousands of frames, so it is written by a program. `to
            --input="$(python3 tools/playscript.py)" bin/arcavita.v32
 ```
 
-Inside, the script keeps a model of the game's state, the cursor's position and the selected tool, and writes the *buttons* that would get from one to the next. To build a street it calls `line(18, 21, 30, 21)`, which steps the cursor to the start (a few frames per step), holds A, and steps to the end. The spacing between presses, three frames in the top-down view and four in the isometric one, comes straight from the input code of chapters 4 and 15: a button must be held for the frame the game reads it, and the isometric view needs one more frame to decide whether two directions are a diagonal.
+Inside, the script keeps a model of the game's state, the cursor's position and the selected tool, and writes the *buttons* that would get from one to the next. To build a street it calls `line(18, 21, 30, 21)`, which steps the cursor to the start (a few frames per step), holds A, and steps to the end. The spacing between presses, three frames in the top-down view and four in the isometric one, comes straight from the input code of chapters 4 and 15: a button must be held for the frame the game reads it, and the isometric view needs one more frame to decide whether two directions together are one move (chapter 15). The d-pad goes the same way in both views, one direction per grid step, so the script needs no table for the isometric one.
 
 A model like this has one danger: it can drift from the game. If the cursor does not move where the script thinks, every later press lands somewhere else. The defence is to end the script with a check that the game can answer (the next two sections), such as the number of tiles built.
 
@@ -81,10 +82,10 @@ Some states take too long to reach. A maxed colony, with the whole dome built, w
 
 ```python
 # tools/make_bigsave.py
-    python3 tools/make_bigsave.py card.memc [biome 1..4 [view iso|top]]"""
+    python3 tools/make_bigsave.py card.memc [biome 1..4 [view iso|top [rotation 0..3]]]"""
 ```
 
-It lays out corridors on every third row, turrets near the rim, a hub in the centre and random zones and plants between, computes the checksum the way `save.lua` does, and writes slot 1. The game loads it from the title screen with a CONTINUE; the README gives the input that does it: `DOWN@30,A@40,A@60` (CONTINUE, then slot 1). It is both a test of the save format (a bad checksum would be refused) and the source of the worst-case numbers in chapter 14. The card file layout is the one of chapter 13: the 8-byte `V32-MEMC` header, then the words, with data position 0 at word 24, which the script handles with `words[24 + pos]`.
+The rotation goes into header word 34 (chapter 15). It lays out corridors on every third row, turrets near the rim, a hub in the centre and random zones and plants between, computes the checksum the way `save.lua` does, and writes slot 1. The game loads it from the title screen with a CONTINUE; the README gives the input that does it: `DOWN@30,A@40,A@60` (CONTINUE, then slot 1). It is both a test of the save format (a bad checksum would be refused) and the source of the worst-case numbers in chapter 14. The card file layout is the one of chapter 13: the 8-byte `V32-MEMC` header, then the words, with data position 0 at word 24, which the script handles with `words[24 + pos]`.
 
 A caution that came from using it: a loaded colony runs the simulation, and so random events. Two runs with different cartridges drifted apart, for reasons that had nothing to do with the cartridges (chapter 14). For measurements, a save written with speed 0 gives a colony that does not change.
 
@@ -98,13 +99,18 @@ The script reads the game's state between commands, using the addresses from the
 # tools/mousekbd_test.py
     def tile_px(self, tx, ty):
         cx, cy, vm = self.g('cam_x'), self.g('cam_y'), self.g('view_mode')
-        if vm == 1: return ((tx - ty) * 16 + 576 - cx, (tx + ty) * 8 + 8 - cy + 24)
+        if vm == 1:
+            # the tile's place (u, v) in the view's rotated frame (src/iso.lua, iso_uv)
+            rot = self.g('iso_rot')
+            u, v = [(tx, ty), (35 - ty, tx), (47 - tx, 35 - ty), (ty, 47 - tx)][rot]
+            ox = 16 * (48 if rot & 1 else 36)
+            return ((u - v) * 16 + ox - cx, (u + v) * 8 + 8 - cy + 24)
         return (tx * 20 + 10 - cx, ty * 20 + 10 - cy + 24)
 ```
 
-(The 24 is the height of the HUD bar above the world. The test duplicates the projection in Python on purpose: if the game's picking were wrong in a way that matched the game's drawing, a test that used the game's own formulas would agree with it. This one is written from the picture.)
+(The 24 is the height of the HUD bar above the world, and the four `(u, v)` pairs are the rotations of chapter 15, written out again. The test duplicates the projection in Python on purpose: if the game's picking were wrong in a way that matched the game's drawing, a test that used the game's own formulas would agree with it. This one is written from the picture.)
 
-One session per view: click NEW COLONY, click the site, click the tool strip, hover over a tile and check that the cursor is on it, click to build a corridor and check the credits fell by $10, drag to paint eight corridors, build a zone by hotkey, right-click for info, middle-click to pick a tool, right-drag the camera, press Escape for the menu and click VIEW, press Ctrl+S, and move the cursor with the gamepad at the same time to check that the devices do not fight. It prints a line per check:
+One session per view: click NEW COLONY, click the site, click the tool strip, hover over a tile and check that the cursor is on it, click to build a corridor and check the credits fell by $10, drag to paint eight corridors, build a zone by hotkey, right-click for info, middle-click to pick a tool, right-drag the camera, press Escape for the menu and click VIEW, press Ctrl+S, and move the cursor with the gamepad at the same time to check that the devices do not fight. The isometric session also turns the view with `C` and `Z` and, in each rotation, hovers over a tile, checks that the cursor is on it and clicks to build there: that is the check that the picking and the drawing agree after a rotation. It prints a line per check:
 
 ```
   hover moves the tile cursor to (20,22)                           ok (20, 22)
@@ -112,13 +118,25 @@ One session per view: click NEW COLONY, click the site, click the tool strip, ho
   ... and costs $10                                                ok 
 ```
 
-It ran 68 checks in both views at the time of writing, all passing, in about six seconds, and exits 0 only if every check passes.
+It ran 81 checks in both views at the time of writing, all passing, in about seven seconds, and exits 0 only if every check passes.
+
+## Testing the controls
+
+The mouse test uses a pipe and a live simulator. Gamepad timing is easier to test with plain `--input` scripts, because a script says exactly which frames a button is down. `tools/movetest.py` has 38 small checks of that kind. Each one starts a new colony, plays a script (`RIGHT@100-169` holds RIGHT for 70 frames, `X@100-110,R@102-102` is X held with R tapped inside it), and reads `cur_x`, `cur_y`, `iso_rot`, `view_mode` and `menu` from the globals at the end, the way `peek.py` does. It checks:
+
+- every direction held for 70 frames, in all four rotations, moves the cursor exactly the number of tiles the timing rules give (ten: one on the second frame, six slow repeats, then three fast ones) along one grid axis, the one of the table in chapter 15;
+- a tap of 1, 2, 3, 10 or 19 frames moves one tile, and 20 frames moves two (the repeat), 27 frames three;
+- two directions together move both axes, also when the second arrives a frame late; B held makes the step four tiles;
+- X tapped opens the build menu, also after a long hold; X with L or R turns the view and opens no menu; X with UP gives the overhead view and with DOWN the isometric one, and the cursor does not move; L and R alone still change the tool;
+- a colony saved in rotation 2 (or in rotation 3 in the overhead view) and loaded again after the view was changed comes back as it was saved.
+
+The expected numbers are computed in the script from the rules, not copied from a run, so a change to the timing constants fails the test until the script is told about it on purpose. That is the point: the feel of the cursor was changed once on a player's report, and the numbers that define it are now written down in two places that must agree.
 
 ## Testing the examples of this tutorial
 
 The same ideas are used for the tutorial's own programs. `tools/run_examples.py` runs each example headless with a short input script, writes the screenshot that appears in the chapter, and fails (exit 1) if the simulator reports a CPU error. `make run` runs it. The save example gets three runs in a row on one memory card file: save, load, and load again after the script flipped a bit in the file (chapter 13). That is a test of an *interface between runs*, which a single run cannot give.
 
-The check in `run_examples.py` is weak: it checks that the program ran without a crash, not that it showed the right thing. The right thing was checked by looking at the pictures, and the programs that print their own result (ch04's counts, ch08's reached cells, ch15's 144 of 144) put it on the screen for exactly that reason.
+The check in `run_examples.py` is weak: it checks that the program ran without a crash, not that it showed the right thing. The right thing was checked by looking at the pictures, and the programs that print their own result (ch04's counts, ch08's reached cells, ch15's 576 of 576) put it on the screen for exactly that reason.
 
 ## What testing found
 

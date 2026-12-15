@@ -89,6 +89,7 @@ function save_game(s)
     memcard[b + 31] = disaster_penalty
     memcard[b + 32] = pop_peak
     memcard[b + 33] = 1 + view_mode       -- 1 top-down, 2 isometric (0, in older saves: isometric)
+    memcard[b + 34] = iso_rot             -- the isometric view's rotation 0..3 (0 in older saves)
     local sum = 0
     local p = b + SAVE_HDR
     for i = 1, MAP_N do
@@ -127,6 +128,7 @@ function load_game(s)
     end
     sim_new(clamp(memcard[b + 1], 1, BIOME_COUNT))
     map_clear()
+    iso_set_rot(clamp(memcard[b + 34], 0, 3), true)      -- before the tiles: the corridors' sprites depend on it
     dome_set(clamp(memcard[b + 5], DOME_START, DOME_MAX))
     p = b + SAVE_HDR
     for y = 0, MAP_H - 1 do

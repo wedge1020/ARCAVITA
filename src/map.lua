@@ -18,7 +18,8 @@ rim_py = {}
 edge_n = 0
 rim_isx = {}     -- the same edge tiles' diamond top vertices in the isometric map plane
 rim_isy = {}
-dome_x0 = {}     -- per map row (index y + 1): first and last tile inside the dome (x0 > x1: none)
+dome_x0 = {}     -- per row of the isometric view's rotated frame (index v + 1, iso_dome_rows): first and last u inside the
+                 -- dome (x0 > x1: none)
 dome_x1 = {}
 BLK_W = MAP_W // 4
 BLK_H = MAP_H // 4
@@ -71,7 +72,7 @@ function map_alloc()
         blk_cnt[b] = 0
         blk_draw[b] = 0
     end
-    for y = 1, MAP_H do
+    for y = 1, MAP_W do
         dome_x0[y] = MAP_W
         dome_x1[y] = -1
     end
@@ -153,22 +154,10 @@ function dome_set(r)
             local ey = (i - 1) // MAP_W
             rim_px[edge_n] = ex * TILE
             rim_py[edge_n] = ey * TILE
-            rim_isx[edge_n] = (ex - ey) * 16 + ISO_OX
-            rim_isy[edge_n] = (ex + ey) * 8 + ISO_OY
         end
     end
-    for y = 0, MAP_H - 1 do
-        local lo = MAP_W
-        local hi = -1
-        for x = 0, MAP_W - 1 do
-            if m_d2[y * MAP_W + x + 1] <= dome_r2 then
-                if x < lo then lo = x end
-                hi = x
-            end
-        end
-        dome_x0[y + 1] = lo
-        dome_x1[y + 1] = hi
-    end
+    iso_rim_rebuild()
+    iso_dome_rows()
     for by = 0, BLK_H - 1 do
         for bx = 0, BLK_W - 1 do
             local full = true
@@ -298,7 +287,7 @@ function tile_reg(x, y)
     if t == T_CORR then
         local m = corr_mask(x, y)
         reg = R_CORR_0 + m
-        ir = ib + RIO_CORR_0 + m
+        ir = ib + RIO_CORR_0 + ISO_ROTM[iso_rot * 16 + m + 1]
     elseif t == T_HAB then reg = R_HAB_0 + m_lvl[i] ir = ib + RIO_HAB_0 + m_lvl[i]
     elseif t == T_WORK then reg = R_WORK_0 + m_lvl[i] ir = ib + RIO_WORK_0 + m_lvl[i]
     elseif t == T_MKT then reg = R_MKT_0 + m_lvl[i] ir = ib + RIO_MKT_0 + m_lvl[i]

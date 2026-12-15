@@ -313,6 +313,25 @@ def cursor():
 add('CURSOR', 32, 16, cursor, 16, 0, centre=(16, 8))
 add('NOCONN', 6, 6, lambda: (circ(3, 3, 3, '#3a0000'), circ(3, 3, 2.2, '#ff4a4a')), 0, 0, centre=(3, 3))
 
+# The glow of the cursor tile (additive, white: the game tints it): a soft diamond a little wider than the tile (the
+# hotspot is the tile's own top vertex) and a faint column of light rising from the tile's centre.
+def tile_glow():
+    # layers of shrinking diamonds: the alpha builds up toward the middle
+    for k in range(7):
+        hw, hh = 20 - k * 2.2, 10 - k * 1.1
+        poly([(20, 10 - hh), (20 + hw, 10), (20, 10 + hh), (20 - hw, 10)], '#ffffff', 0.11)
+add('TGLOW', 40, 20, tile_glow, 20, 2)
+
+def light_column():
+    g = cairo.LinearGradient(0, 0, 0, 64)
+    g.add_color_stop_rgba(0.0, 1, 1, 1, 0.0); g.add_color_stop_rgba(0.55, 1, 1, 1, 0.16)
+    g.add_color_stop_rgba(1.0, 1, 1, 1, 0.42)
+    m = cairo.LinearGradient(0, 0, 24, 0)
+    m.add_color_stop_rgba(0, 0, 0, 0, 0); m.add_color_stop_rgba(0.5, 0, 0, 0, 1); m.add_color_stop_rgba(1, 0, 0, 0, 0)
+    cx.set_source(g); cx.mask(m)
+add('LCOL', 24, 64, light_column, 12, 62)
+
+
 # ---------------------------------------------------------------- corridors (glass tubes along the diagonals)
 def corridor(mask):
     def f():

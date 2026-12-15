@@ -141,7 +141,7 @@ A value of `-1` means nothing to draw, and most tiles are that. For the rest, a 
     if t == T_CORR then
         local m = corr_mask(x, y)
         reg = R_CORR_0 + m
-        ir = ib + RIO_CORR_0 + m
+        ir = ib + RIO_CORR_0 + ISO_ROTM[iso_rot * 16 + m + 1]
     elseif t == T_HAB then reg = R_HAB_0 + m_lvl[i] ir = ib + RIO_HAB_0 + m_lvl[i]
 ```
 

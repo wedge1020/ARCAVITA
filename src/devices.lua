@@ -104,8 +104,8 @@ DEV_LABEL = { "KBD/MOUSE    < AUTO >", "KBD/MOUSE    < AUTO > KBD", "KBD/MOUSE  
 -- the keys that pick a tool, in the order of the tools: 1-9, 0, -, =, \
 HOTKEY_LABEL = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "\\" }
 
-HINT_PAD = "A build  B info  hold B fast  X build menu  Y overlay  L/R tool  START"
-HINT_KBD = "Arrows/WASD move  Enter build  I info  X menu  O overlay  1-9 tool  Esc options"
+HINT_PAD = "A build  B info  hold B fast  X menu  X+L/R turn  X+UP/DOWN view  Y overlay  L/R tool"
+HINT_KBD = "Arrows/WASD move  Enter build  I info  X menu  Z/C turn  V view  O overlay  1-9 tool  Esc"
 HINT_MOUSE = "Click build  Right-click info  Right-drag or edges scroll  Middle pick tool"
 
 function dev_hint()
@@ -219,6 +219,8 @@ function kb_hotkey(code, ctrl)
     elseif code == 46 then                                    -- .  faster
         speed = clamp(speed + 1, 0, 3)
         snd(snd_click)
+    elseif code == 122 and not ctrl then cam_turn(-1)         -- Z  rotate left
+    elseif code == 99 and not ctrl then cam_turn(1)           -- C  rotate right
     elseif code == 112 and not ctrl then dev_pause()          -- P
     elseif code == 118 and not ctrl then toggle_view()        -- V
     elseif code == 115 and ctrl then save_game(quick_slot)    -- Ctrl+S
@@ -267,13 +269,14 @@ end
 -- The tile under screen point (mx, my) in mo_tx, mo_ty (the floor diamond: the height of buildings is ignored).
 function mo_pick(mx, my)
     if view_mode == VM_ISO then
-        -- the tile's diamond has its centre at (x - y) * 16 + ISO_OX, (x + y) * 8 + ISO_OY + 8 on the map plane and is
-        -- |dx| / 16 + |dy| / 8 <= 1 wide: with a = px / 16 = x - y and b = py / 8 = x + y the tile is the one whose
-        -- (x, y) is within half a tile of ((a + b) / 2, (b - a) / 2)
-        local px = mx + cam_x - ISO_OX
+        -- the tile's diamond has its centre at (u - v) * 16 + iso_ox, (u + v) * 8 + ISO_OY + 8 on the map plane ((u, v):
+        -- the tile in the view's rotated frame, iso_uv) and is |dx| / 16 + |dy| / 8 <= 1 wide: with a = px / 16 = u - v
+        -- and b = py / 8 = u + v the tile is the one whose (u, v) is within half a tile of ((a + b) / 2, (b - a) / 2)
+        local px = mx + cam_x - iso_ox
         local py = my + cam_y - VIEW_Y0 - ISO_OY - 8
-        mo_tx = (px + 2 * py + 16) // 32
-        mo_ty = (2 * py - px + 16) // 32
+        iso_xy((px + 2 * py + 16) // 32, (2 * py - px + 16) // 32)     -- (u, v) of the rotated frame -> the tile
+        mo_tx = iso_x
+        mo_ty = iso_y
     else
         mo_tx = (mx + cam_x) // TILE
         mo_ty = (my + cam_y - VIEW_Y0) // TILE

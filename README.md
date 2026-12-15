@@ -22,14 +22,16 @@ the memory card (3 slots).
 
 | Action | Gamepad (port 0) | Keyboard | Mouse |
 |---|---|---|---|
-| Move the cursor | D-pad (hold **B**: 4 tiles at a time); see *Views* | arrows or WASD (**Shift**: 4 tiles) | move the pointer: the cursor follows it in both views |
+| Move the cursor | D-pad: one tile per press, slow repeat when held (hold **B**: 4 tiles at a time); see *Views* | arrows or WASD (**Shift**: 4 tiles; same timing) | move the pointer: the cursor follows it in both views |
 | Build with the tool | **A**; hold A and move to paint corridors and zones | Enter or Space | left click; drag to paint |
 | Info panels | **B** (tap): the tile under the cursor and a colony report | B or I | right click (toggles) |
 | Previous / next tool | **L / R** | Q / E (Shift+Tab / Tab) | click the tool strip; middle click picks the tool of the building under the pointer (corridor, a building type, rubble = bulldoze) |
 | Pick a tool directly | | 1 2 3 4 5 6 7 8 9 0 - = \ (tools 1 to 13, shown in the build menu) | |
-| Build menu | **X** | X | BUILD button |
+| Build menu | **X** (tap; opens on release) | X | BUILD button |
+| Turn the isometric view (4 orientations) | hold **X** + **L / R** | Z / C (or X + Q / E) | |
+| Switch view ISO / TOP | hold **X** + **UP** (top) / **DOWN** (iso) | V (or X + W / S) | |
 | Overlay: network, services, pollution, land value, defense | **Y** | O | OVERLAY button |
-| Switch view ISO / TOP | START menu | V | VIEW button |
+| Switch view ISO / TOP (alternative) | START menu | V | VIEW button |
 | Speed | START menu | `,` slower, `.` faster | click the speed arrows (top right) |
 | Pause | START menu (speed) | P | PAUSE button |
 | Options menu (speed, tax rate, expand the dome, disasters, save, load, **view (ISO / TOP)**, quit) | **START** | Escape | MENU button |
@@ -106,19 +108,34 @@ a translucent glass cap over the ground ellipse (see *The dome* below). **TOP** 
 START > VIEW (left/right or A) switches at any time; the choice is saved with the
 colony (older saves open in ISO).
 
-D-pad in the isometric view (the cursor still reaches every tile, and painting
-with A held works):
+D-pad in the isometric view: the pad is turned 45 degrees onto the diamonds, so
+every direction moves the cursor exactly one tile along ONE grid axis, in a
+straight line on the screen:
 
-* **UP / DOWN / LEFT / RIGHT** alone move the cursor straight up, down, left or
-  right *on the screen*: it zigzags over the grid, one grid step per press
-  (UP alternates x-1 and y-1, DOWN y+1 and x+1, LEFT x-1 and y+1, RIGHT y-1 and x+1).
-* **Two directions together** step along one grid axis, which is how you paint
-  a straight corridor or a row of zones: **DOWN+RIGHT** x+1, **UP+LEFT** x-1,
-  **UP+RIGHT** y-1, **DOWN+LEFT** y+1 (the diagonals of the grid are the edges of
-  the diamonds).
-* Hold **B** to repeat the move 4 times. The first move of a press happens on
-  its second frame (so a diagonal pressed a frame apart is still one step), then
-  it auto-repeats.
+```
+        UP (up-right)
+  LEFT (up-left)  .  RIGHT (down-right)
+        DOWN (down-left)
+```
+
+* In the default orientation RIGHT is x+1, DOWN y+1, LEFT x-1, UP y-1. After
+  turning the view the mapping stays the same *on the screen*, so the HUD
+  compass (lower left) never changes except for its **N** mark, which shows
+  where the original north corner went.
+* **Two directions together** add both moves (RIGHT+DOWN is straight down the
+  screen), which is how you paint a straight corridor or a row of zones.
+* Resistance: the first move happens on the second frame of a press (a one-frame
+  tap moves on release), a held direction repeats from frame 20 every 7 frames and
+  from frame 62 every 4, and a tap never moves two tiles. Hold **B** to move 4 tiles per step.
+  The keyboard uses the same timing.
+* **X** alone (tap, opens the build menu on release). Hold **X** and press
+  **L / R** to turn the view by 90 degrees (all four orientations are saved with
+  the colony, in header word 34), or **UP / DOWN** to switch to the overhead
+  view and back. The cursor does not move and the tool does not change
+  while X is held. The overhead view cannot be turned.
+* The tile under the cursor has a soft glow in both views (and a light column
+  in ISO), cool when the tool can be used there and red when it cannot, over the
+  outline cursor.
 
 Overlays are translucent diamonds over every tile, the turret ranges (DEFENSE)
 are ellipses, attackers keep their ground positions (falling meteors, rocks and
@@ -237,7 +254,7 @@ screen-sized ring sprite.
 * Save format (memory card): slots of 2,048 words from word 32; a 64-word
   header (magic `ARV1`, the colony's numbers, a checksum of the tiles, and in
   header word 33 the view: 1 top-down, 2 isometric; 0 in older saves, which open
-  in ISO) and one word per tile (`type | level << 5 | damage << 7 | floor << 11`).
+  in ISO; in word 34 the isometric orientation 0..3, 0 in older saves) and one word per tile (`type | level << 5 | damage << 7 | floor << 11`).
 
 ## Testing tools
 
@@ -245,16 +262,25 @@ screen-sized ring sprite.
   VIEW `iso` (default) or `top`) writes a v32sim `--input` script
   that plays a whole session: builds a town, speeds up, summons a disaster,
   saves to slot 1, quits and loads it back. In `top` it first switches the view in
-  the START menu; in `iso` it steps the cursor with the d-pad diagonals.
+  the START menu; in `iso` it steps the cursor with the same d-pad directions as `top`.
 * `tools/make_bigsave.py card.memc [biome [iso|top]]` writes a card with a maxed
   colony in slot 1 (the worst case for drawing): run it with the input
-  `DOWN@30,A@40,A@60` (CONTINUE, slot 1).
+  `DOWN@30,A@40,A@60` (CONTINUE, slot 1). A fourth argument sets the rotation (0..3).
+* `tools/movetest.py` runs 38 headless input scripts: every direction held N
+  repeats moves exactly N tiles on one axis in all four rotations, taps move one
+  tile, X tap opens the menu, X + L/R rotates, X + UP/DOWN switches the view,
+  and save/load restores rotation and view.
 * `tools/mousekbd_test.py [--rom ROM] [--out DIR] [--view iso|top|both]` drives v32sim (`--batch`, with
   `--v32kbd=2 --v32mouse=3`) with a pointer and keys: title and site clicks, the tool
   strip, hover picking the tile in both views, painting corridors and zones, hotkeys,
   right click, middle pick, pan and edge scroll, Escape menu, Ctrl+S, and the gamepad
   working alongside. Screenshots go to the output folder; exit status 0 when all
   checks pass. Needs a built cartridge.
+* Rotation in the code: the isometric view works in a rotated frame (u,v)
+  (`iso_uv`/`iso_xy`); the assembly passes read the start index and strides
+  (`iso_i0/su/sv`, block strides `iso_bi0/bsu/bsv`) and `iso_ox` from globals,
+  `iso_dome_rows` and `iso_rim_rebuild` recompute the dome on a turn, corridor
+  masks are rotated through `ISO_ROTM`, and `w2s` rotates world points.
 * `tools/peek.py FRAMES INPUT var...` runs it headless and prints globals.
 * `tools/profsum.py` sums a `v32sim --profile-by=function` report by Lua
   function.

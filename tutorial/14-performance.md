@@ -60,6 +60,8 @@ A **maxed colony** is the harder case: full dome, 1,728 tiles, every kind of bui
 
 A note on honesty: the first comparison of the two cartridges on a maxed colony *running at speed 3* gave different numbers for reasons that had nothing to do with the optimizer. The two builds draw from the same random generator, but a frame's worth of difference in timing shifted the random stream, and one run got a leviathan event that the other did not. The turret loop alone was 16% of that run. The lesson is to compare builds on a state that cannot diverge: paused, or with the random generator seeded and no events.
 
+These figures predate the rotation work in chapter 15. Re-measured the same way, the optimized isometric view on the maxed colony costs 28.7% CPU and 64.1% GPU in the default orientation (27.9% and 63.9% before), and 29.0% to 29.8% CPU in the other three, where different parts of the map are on screen. The top-down view stayed at 25.6%.
+
 Before the dome and the keyboard and mouse code were added, the same script measured 20.05% (plain) and 17.64% (optimized) in an earlier measurement that is not repeated here. The README says the dome costs "about 2 to 3 points of CPU"; the rest of the difference is the devices' per-frame code and other changes since.
 
 ## Where the cycles go

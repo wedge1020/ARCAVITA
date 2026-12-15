@@ -28,8 +28,8 @@ Each chapter has an introduction, a contents list, step sections and an ending c
 | 12 | [Biomes as data](12-biomes-as-data.md) | one table row per place, the Chasm as a worked example | |
 | 13 | [Saving on the memory card](13-saving.md) | slot layout, zero first and magic last, checksums | `ch13-save` |
 | 14 | [Performance](14-performance.md) | measuring, where the cycles go, inline assembly, the optimizer | `ch14-asmpass` |
-| 15 | [The isometric view](15-isometric.md) | projection, draw order, GPU budget, the dome, a diamond-grid cursor | `ch15-iso` |
-| 16 | [Testing headless](16-testing-headless.md) | scripted input, screenshots, reading variables, 68 pointer checks | |
+| 15 | [The isometric view](15-isometric.md) | projection, draw order, GPU budget, the dome, a diamond-grid cursor, turning the view | `ch15-iso` |
+| 16 | [Testing headless](16-testing-headless.md) | scripted input, screenshots, reading variables, 81 pointer checks, the controls' timing | |
 | 17 | [Wrap-up](17-wrap-up.md) | the release build, loose ends, ideas | |
 
 The examples are in `examples/chNN-name/`. Each is one Lua file (plus a small script that makes its picture, where it has one) and is complete: it compiles and runs on its own.

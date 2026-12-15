@@ -21,7 +21,7 @@ A colony builder is mostly interface: pick a tool, put it down, read what happen
 
 ## Tools
 
-There are thirteen: tool 1 is the bulldozer, and tools 2 to 13 each build one tile type (`tool - 1` is the type). The player picks one with L and R, from the build menu (X), by number on the keyboard, or by clicking the strip. The current tool, and what it costs, are shown at the bottom of the screen:
+There are thirteen: tool 1 is the bulldozer, and tools 2 to 13 each build one tile type (`tool - 1` is the type). The player picks one with L and R, from the build menu (a tap of X), by number on the keyboard, or by clicking the strip. The current tool, and what it costs, are shown at the bottom of the screen:
 
 ```lua
 -- src/const.lua
@@ -285,7 +285,7 @@ Arrows and WASD both move, Enter and Space build, Shift moves 4 tiles at a time 
         snd(snd_click)
 ```
 
-Number keys 1 to 9, 0, `-`, `=` and `\` pick tools 1 to 13, in the order of the strip; `,` and `.` change the speed (the plus and minus keys would collide with WASD's neighbours in the player's mind); `P` pauses, `V` switches view, Ctrl+S saves to the slot last used. Escape does what the situation needs: START in the colony, back inside a menu, nothing on the title (START would pick the highlighted item).
+Number keys 1 to 9, 0, `-`, `=` and `\` pick tools 1 to 13, in the order of the strip; `,` and `.` change the speed (the plus and minus keys would collide with WASD's neighbours in the player's mind); `P` pauses, `V` switches view, `Z` and `C` turn the isometric view (chapter 15), Ctrl+S saves to the slot last used. Escape does what the situation needs: START in the colony, back inside a menu, nothing on the title (START would pick the highlighted item).
 
 ## The mouse and picking the tile under the pointer
 
@@ -301,23 +301,24 @@ The interesting part is turning a pixel into a tile. In the top-down view it is 
     end
 ```
 
-In the isometric view the screen position of a tile is `sx = (x - y) * 16 + ISO_OX`, `sy = (x + y) * 8 + ISO_OY`: a rotation and a squash of the grid. Picking inverts it. With `a = px / 16 = x - y` and `b = py / 8 = x + y` (after taking out the camera and the offset of the diamond's centre), the tile is `((a + b) / 2, (b - a) / 2)`, rounded to the nearest. Written with integers and a half-tile bias so that the rounding is `//` on a number already shifted by half a unit:
+In the isometric view the screen position of a tile is `sx = (u - v) * 16 + iso_ox`, `sy = (u + v) * 8 + ISO_OY`, where `(u, v)` is the tile `(x, y)` itself in the default rotation and a turned copy of it in the others (chapter 15): a rotation and a squash of the grid. Picking inverts it. With `a = px / 16 = u - v` and `b = py / 8 = u + v` (after taking out the camera and the offset of the diamond's centre), the tile is `((a + b) / 2, (b - a) / 2)`, rounded to the nearest, and `iso_xy` turns that `(u, v)` back into the grid tile. Written with integers and a half-tile bias so that the rounding is `//` on a number already shifted by half a unit:
 
 ```lua
 -- src/devices.lua
 function mo_pick(mx, my)
     if view_mode == VM_ISO then
-        -- the tile's diamond has its centre at (x - y) * 16 + ISO_OX, (x + y) * 8 + ISO_OY + 8 on the map plane and is
-        -- |dx| / 16 + |dy| / 8 <= 1 wide: with a = px / 16 = x - y and b = py / 8 = x + y the tile is the one whose
-        -- (x, y) is within half a tile of ((a + b) / 2, (b - a) / 2)
-        local px = mx + cam_x - ISO_OX
+        -- the tile's diamond has its centre at (u - v) * 16 + iso_ox, (u + v) * 8 + ISO_OY + 8 on the map plane ((u, v):
+        -- the tile in the view's rotated frame, iso_uv) and is |dx| / 16 + |dy| / 8 <= 1 wide: with a = px / 16 = u - v
+        -- and b = py / 8 = u + v the tile is the one whose (u, v) is within half a tile of ((a + b) / 2, (b - a) / 2)
+        local px = mx + cam_x - iso_ox
         local py = my + cam_y - VIEW_Y0 - ISO_OY - 8
-        mo_tx = (px + 2 * py + 16) // 32
-        mo_ty = (2 * py - px + 16) // 32
+        iso_xy((px + 2 * py + 16) // 32, (2 * py - px + 16) // 32)     -- (u, v) of the rotated frame -> the tile
+        mo_tx = iso_x
+        mo_ty = iso_y
     else
 ```
 
-`(px + 2*py + 16) // 32` is `((a + b) / 2)` rounded: `px + 2*py = 16a + 16b`, divided by 32 is `(a + b) / 2`, and the `+ 16` is the half. The example of chapter 15 runs the same formula on a self-test over every tile of a small map and picks all of them back (144 of 144). One limit is documented in the code: it picks the **floor diamond** under the pointer, and the height of buildings is ignored, so clicking the top of a tall building picks the tile behind it.
+`(px + 2*py + 16) // 32` is `((a + b) / 2)` rounded: `px + 2*py = 16a + 16b`, divided by 32 is `(a + b) / 2`, and the `+ 16` is the half. The example of chapter 15 runs the same formula on a self-test over every tile of a small map, in all four rotations, and picks all of them back (576 of 576). One limit is documented in the code: it picks the **floor diamond** under the pointer, and the height of buildings is ignored, so clicking the top of a tall building picks the tile behind it.
 
 The mouse buttons follow the table of the README. Left held is a virtual A (it paints), a right click shows the info, a right drag of more than 3 pixels pans the camera (`cam_pan`, which also sets `cam_free` so the cursor stops dragging the camera back), and a middle click picks the tool of the building under the pointer (an eyedropper). The cursor follows the pointer until the gamepad or keyboard moves it again (`cur_by_mouse`).
 
@@ -343,6 +344,6 @@ A right click is B (back). The menus themselves were not touched: they read `IN_
 
 ## What you have now
 
-A game you can play with a gamepad, a keyboard, a mouse, or any mix, with no change to the game rules, and which behaves as it did when none of those is plugged in. `tools/mousekbd_test.py` drives it in v32sim and checks 68 things (chapter 16).
+A game you can play with a gamepad, a keyboard, a mouse, or any mix, with no change to the game rules, and which behaves as it did when none of those is plugged in. `tools/mousekbd_test.py` drives it in v32sim and checks 81 things (chapter 16).
 
 Previous: [9. The simulation](09-the-simulation.md). Next: [11. Disasters and defence](11-disasters-and-defence.md).
