@@ -34,6 +34,7 @@ function camera_update_top(snap)
     if sx > SCREEN_W - 140 then nx = cur_x * zt - (SCREEN_W - 140) end
     if sy < 60 then ny = cur_y * zt - 60 end
     if sy > VIEW_H - 80 then ny = cur_y * zt - (VIEW_H - 80) end
+    if tu_on and sy > VIEW_H - TU_MARGIN then ny = cur_y * zt - (VIEW_H - TU_MARGIN) end     -- (above the tutorial's panel)
     if snap then
         nx = tx
         ny = ty

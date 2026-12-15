@@ -278,7 +278,7 @@ function lang_load_en()
 
     -- -------------------------------------------------------- title, site and game over screens
     TXT_TAGLINE = "A COLONY UNDER GLASS"
-    TXT_T_ITEMS = { "NEW COLONY", "CONTINUE", "HOW TO PLAY" }            -- the title menu (BIOS font: 20 characters)
+    TXT_T_ITEMS = { "NEW COLONY", "CONTINUE", "TUTORIAL", "HOW TO PLAY" }            -- the title menu (BIOS font: 20 characters)
     TXT_S_CHOOSE = "CHOOSE A SITE"
     TXT_S_KEYS = "A start   B back   LEFT/RIGHT choose"
     TXT_L_TITLE = "COLONY LOST"
@@ -288,6 +288,120 @@ function lang_load_en()
     TXT_L_SURV_C = " months."
     TXT_L_PEAK = "Peak population "
     TXT_L_PRESS = "Press A"
+
+    -- -------------------------------------------------------- the interactive tutorial (tutorial.lua)
+    -- One entry a lesson (TU_N): the title, the goal (at the right of the title, with its progress), what it is about
+    -- (three lines of 70 characters at most) and what to press (two lines), for the gamepad, the keyboard and the mouse.
+    TXT_T_NEW = "New here? Start with the TUTORIAL."                  -- on the title, until somebody has played
+    TXT_M_TUTOR = "TUTORIAL..."                          -- the options menu's row, and its menu
+    TXT_TU_MTITLE = "TUTORIAL"
+    TXT_TU_SKIP = "SKIP THIS LESSON"
+    TXT_TU_END = "END THE TUTORIAL, KEEP THE COLONY"
+    TXT_TU_NEXT = { "A: go on", "Enter: go on", "Click here: go on" }       -- gamepad, keyboard, mouse
+    TXT_TU_DONE = "DONE!"
+    TXT_TU_PAUSED = "PAUSED: raise the speed"
+    TXT_TU_GRANT = "The colony fund sends you more credits."
+    TXT_TU_BYE = "The tutorial is over: the colony is yours."
+    -- on the message line while the build menu is open (88 characters)
+    TXT_TU_PICK = { "UP / DOWN to the framed tool, then A. B closes the menu.",
+                    "Up / Down to the framed tool, then Enter (or press its key). Backspace closes the menu.",
+                    "Click the framed tool. A right click closes the menu." }
+    -- on the message line while the options menu is open (88 characters)
+    TXT_TU_ROW = { "UP / DOWN to the framed row, LEFT / RIGHT change it. B closes the menu.",
+                   "Up / Down to the framed row, Left / Right change it. Backspace closes the menu.",
+                   "Click the right or left half of the framed row. A right click closes the menu." }
+    TU_TITLE = { "WELCOME", "THE CURSOR", "CORRIDORS", "POWER", "AIR",
+                 "HOMES", "WORK", "SHOPS", "TIME", "GROWTH",
+                 "INFORMATION", "LAYERS", "THE VIEW", "SERVICES", "UPGRADES",
+                 "MONEY", "DEFENSE", "UNDER ATTACK", "CLEANING UP", "WELL DONE" }
+    TU_GOAL  = { "", "On the green tile", "New corridors", "Linked power plants", "Linked air plants",
+                 "Linked habitat lots", "Linked workshop lots", "Linked market lots", "Speed NORMAL", "Colonists",
+                 "Opened and closed", "Layers seen", "Turned and zoomed", "Linked clinics", "Upgraded air plants",
+                 "Tax rate changed", "Linked turrets", "Threat over", "Rubble cleared", "" }
+    TU_TEXT = {
+        "This is your colony: a hub under a glass dome on the sea floor. The framed bar at the top shows the date, credits, colonists, mood, power, air and the dome's shield.",
+        "Everything happens on the tile under the glowing cursor. The directions follow the diamonds: the compass at the lower left shows where each one goes.",
+        "Corridors carry power, air and people from the hub. A building works only when it touches a corridor that is linked to the hub. Make the street longer, on the green tiles.",
+        "Almost everything needs power, and a THERMAL TAP makes plenty. Build it on the green tile, or on any free tile that touches a linked corridor.",
+        "People need air: a NODULE FIELD makes enough for 120 of them. The build menu lists every tool with its price and its monthly upkeep.",
+        "You do not build houses. You mark zones, and people build there by themselves when there is demand, power, air and a good place. Zone homes along the street.",
+        "Colonists need jobs. WORKSHOPS give them, but pollute the tiles around them: keep them away from the homes, at the other end of the street.",
+        "MARKETS are shops and offices: more jobs, and colonists want them. Homes, work and shops need each other, so a balanced colony grows fastest.",
+        "Time stands still while a menu is open. Outside, the speed is yours: PAUSED, SLOW, NORMAL or FAST. The framed arrows show it. Set it to NORMAL or faster.",
+        "Now watch the lots fill up. The framed bars show the demand for homes, work and markets: up is wanted, down is too many. Zone more of what stands high.",
+        "The info panels explain the tile under the cursor (is it linked? what is the land worth?) and report on the whole colony: jobs, power, air, income, demand.",
+        "Layers colour the map: the network (what is linked to the hub), services, pollution, land value and defense (the range of your guns).",
+        "Tall buildings hide what stands behind them, so turn the view. Zoom out to see the whole colony and in to see the detail. There is an overhead view too.",
+        "Clinics, guard posts and gardens raise the land value and the mood around them, and only good land grows tall buildings. Each costs upkeep every month.",
+        "More colonists need more air. Most buildings have three tiers with more output or reach: Tier 2 makes 50% more air. It comes with 500 colonists, but here you have it now.",
+        "Taxes pay for the upkeep. The thin line under the credits is last month's balance: green to the right is a gain, red to the left a loss. High taxes drive people away.",
+        "The sea is not empty. A TURRET shoots by itself at what comes within its range; it needs power and a corridor. SHIELD PYLONS strengthen the dome's shield.",
+        "A young leviathan has seen the lights. The shield (framed) takes the blows while it holds. ALERT blinks at the top, and red arrows point at what is off the screen.",
+        "Attacks, fires and floods leave rubble. BULLDOZE clears it, or any building, for 5 cr. A REPAIR BAY puts out fires and floods before they get that far.",
+        "That is all you need. The colony is yours to keep: save it and expand the dome from the options menu. HOW TO PLAY, on the title, has the rest.",
+    }
+    TU_DO = {
+        { "START > TUTORIAL... skips a lesson or ends the tutorial.",
+          "M > TUTORIAL... skips a lesson or ends the tutorial.",
+          "MENU > TUTORIAL... skips a lesson or ends the tutorial." },
+        { "D-pad: move to the green tile. Hold B as well to move 4 tiles at a time.",
+          "Arrows or WASD: move to the green tile. With Shift, 4 tiles at a time.",
+          "Point at the green tile: the cursor follows the pointer." },
+        { "With the CORRIDOR tool (framed below), hold A and press RIGHT to paint, all along the street.",
+          "With the CORRIDOR tool (framed below), hold Enter and the right arrow to paint, all along the street.",
+          "With the CORRIDOR tool (framed below), hold the left button and drag, all along the street." },
+        { "L / R: previous and next tool. Choose the framed one, then A builds.",
+          "Q / E: previous and next tool (or press 6). Choose the framed one, then Enter builds.",
+          "Click the framed tool in the bar below, then click the tile." },
+        { "Tap X for the build menu, pick the NODULE FIELD, then build it.",
+          "X opens the build menu: pick the NODULE FIELD, then build it.",
+          "BUILD at the right opens the build menu: pick the NODULE FIELD, then build it." },
+        { "Choose HABITAT ZONE (L / R or X), then hold A and move to paint.",
+          "Choose HABITAT ZONE (key 3), then hold Enter and move to paint.",
+          "Click the HABITAT ZONE tool, then hold the left button and drag." },
+        { "Choose WORKSHOP ZONE (L / R or X) and paint the green tiles.",
+          "Choose WORKSHOP ZONE (key 4) and paint the green tiles.",
+          "Click the WORKSHOP ZONE tool and paint the green tiles." },
+        { "Choose MARKET ZONE (L / R or X) and paint the green tiles.",
+          "Choose MARKET ZONE (key 5) and paint the green tiles.",
+          "Click the MARKET ZONE tool and paint the green tiles." },
+        { "START opens the options. On SPEED press RIGHT, then B closes the menu.",
+          "The full stop key is faster, the comma slower, and P pauses. (SPEED is in the options menu, M, as well.)",
+          "Click the framed arrows: every click is a step faster." },
+        { "You can go on building while you wait.",
+          "You can go on building while you wait.",
+          "You can go on building while you wait." },
+        { "Tap B to open them, look around, and tap B again to close them.",
+          "Press I to open them, look around, and press I again to close them.",
+          "Right click to open them, look around, and right click again to close them." },
+        { "Tap Y to go through all of them, back to the plain map.",
+          "Press O to go through all of them, back to the plain map.",
+          "Click LAYER at the right to go through all of them, back to the plain map." },
+        { "Hold X and press L / R to turn (UP: overhead, DOWN: back). Hold Y and press UP / DOWN to zoom.",
+          "Z / C turn, R / F zoom, and V switches to the overhead view and back.",
+          "TURN < >, ZOOM + - and VIEW are at the right. Drag with the right button to scroll the map." },
+        { "Build a CLINIC near the homes (L / R or X to choose it).",
+          "Build a CLINIC near the homes (key 8).",
+          "Build a CLINIC near the homes." },
+        { "Choose the NODULE FIELD tool, go to your plant (it glows yellow) and press A.",
+          "Go to your NODULE FIELD (it glows yellow) and press U: that works with any tool.",
+          "Click the NODULE FIELD tool, then click your plant (it glows yellow)." },
+        { "START opens the options. On TAX RATE press LEFT or RIGHT, then B.",
+          "M opens the options. On TAX RATE press left or right, then Backspace.",
+          "MENU opens the options. Click the left or right half of TAX RATE, then right click to close." },
+        { "Build a TURRET (L / R or X to choose it).",
+          "Build a TURRET (the key = chooses it).",
+          "Build a TURRET." },
+        { "Go on when you are ready, then watch your turret.",
+          "Go on when you are ready, then watch your turret.",
+          "Go on when you are ready, then watch your turret." },
+        { "Choose BULLDOZE, the first tool, and press A on the green tile.",
+          "Choose BULLDOZE (key 1) and press Enter on the green tile.",
+          "Click BULLDOZE, the first tool, then click the green tile." },
+        { "When a bar at the top runs low, build more plants. From now on disasters come by themselves. Good luck!",
+          "When a bar at the top runs low, build more plants. From now on disasters come by themselves. Good luck!",
+          "When a bar at the top runs low, build more plants. From now on disasters come by themselves. Good luck!" },
+    }
 
     -- -------------------------------------------------------- help
     -- Each page is a list of lines; the first character says what a line is:

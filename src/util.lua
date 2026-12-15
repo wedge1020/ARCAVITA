@@ -302,6 +302,7 @@ set_music = 10
 set_sfx = 10
 set_click = 0            -- the mouse's plain left click: 0 builds, 1 only selects the tile (Ctrl + click builds)
 set_lang = 0             -- the language: 0 English, 1 Spanish, 2 French (lang_set)
+set_tut = 0              -- 1: the tutorial has been finished (or ended): the title stops suggesting it
 set_dirty = false        -- a setting changed and is not on the card yet
 
 function snd(id)
@@ -338,6 +339,8 @@ function lang_refresh()
     TCP = {}
     uh_key = -1
     info_t = 0
+    tu_key = -1
+    tu_gkey = -1
     hs_help = {}
     for k = 1, HELP_N do help_built[k] = false end
 end

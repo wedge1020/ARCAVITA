@@ -1,5 +1,9 @@
 -- Arcavita: title, biome choice, load screen, help and game over.
 
+-- The title's menu: 1 new colony, 2 continue, 3 tutorial, 4 how to play (devices.lua has the clicks)
+TITLE_N = 4
+TITLE_Y = 182
+TITLE_DY = 26
 title_sel = 1
 title_biome = B_ABYSS
 biome_sel = B_ABYSS
@@ -18,6 +22,7 @@ function go_title()
     gs = GS_TITLE
     title_sel = 1
     menu = MENU_NONE
+    tu_on = false
     has_save = any_save()
     play_music(mus_title)
 end
@@ -32,6 +37,7 @@ end
 function start_play(fresh)
     gs = GS_PLAY
     menu = MENU_NONE
+    tu_on = false
     info_on = false
     overlay = OV_NONE
     if fresh then
@@ -71,7 +77,7 @@ end
 
 function title_update()
     if anim % 480 == 0 then title_biome = title_biome % BIOME_COUNT + 1 end
-    local n = 3
+    local n = TITLE_N
     if pr(IN_LEFT) then lang_step(-1) end                 -- the language: LEFT / RIGHT anywhere on the title
     if pr(IN_RIGHT) then lang_step(1) end
     if rep(IN_UP) then
@@ -98,6 +104,10 @@ function title_update()
             else
                 snd(snd_error)
             end
+        elseif title_sel == 3 then
+            snd(snd_select)
+            tutorial_start()
+            return
         else
             gs = GS_HELP
             help_page = 1
@@ -110,8 +120,13 @@ function title_update()
     draw(R_LOGO, 120, 46)
     col(190, 230, 255, 255)
     txtc(320, 136, TXT_TAGLINE)
-    for k = 1, 3 do
-        local y = 190 + (k - 1) * 26
+    if set_tut == 0 and not has_save then
+        -- nobody has played here yet
+        col(255, 220, 110, 255)
+        txtc(320, 158, TXT_T_NEW)
+    end
+    for k = 1, TITLE_N do
+        local y = TITLE_Y + (k - 1) * TITLE_DY
         local s = TXT_T_ITEMS[k]
         if k == title_sel then
             col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 110)

@@ -246,7 +246,7 @@ function lang_load_fr()
 
     -- -------------------------------------------------------- title, site and game over screens
     TXT_TAGLINE = "UNE COLONIE SOUS VERRE"
-    TXT_T_ITEMS = { "NOUVELLE COLONIE", "CONTINUER", "COMMENT JOUER" }
+    TXT_T_ITEMS = { "NOUVELLE COLONIE", "CONTINUER", "TUTORIEL", "COMMENT JOUER" }
     TXT_S_CHOOSE = "CHOISISSEZ UN SITE"
     TXT_S_KEYS = "A démarrer   B retour   GAUCHE/DROITE choisir"
     TXT_L_TITLE = "COLONIE PERDUE"
@@ -256,6 +256,116 @@ function lang_load_fr()
     TXT_L_SURV_C = " mois."
     TXT_L_PEAK = "Population maximale "
     TXT_L_PRESS = "Appuyez sur A"
+
+    -- -------------------------------------------------------- the interactive tutorial (tutorial.lua)
+    TXT_T_NEW = "Première visite\194\160? Commencez par le TUTORIEL."
+    TXT_M_TUTOR = "TUTORIEL..."
+    TXT_TU_MTITLE = "TUTORIEL"
+    TXT_TU_SKIP = "PASSER CETTE LEÇON"
+    TXT_TU_END = "TERMINER ET GARDER LA COLONIE"
+    TXT_TU_NEXT = { "A\194\160: continuer", "Entrée\194\160: continuer", "Cliquez ici\194\160: continuer" }
+    TXT_TU_DONE = "C'EST FAIT\194\160!"
+    TXT_TU_PAUSED = "EN PAUSE\194\160: augmentez la vitesse"
+    TXT_TU_GRANT = "Le fonds de la colonie vous envoie des crédits."
+    TXT_TU_BYE = "Le tutoriel est terminé\194\160: la colonie est à vous."
+    TXT_TU_PICK = { "HAUT / BAS jusqu'à l'outil encadré, puis A. B ferme le menu.",
+                    "Haut / Bas jusqu'à l'outil encadré, puis Entrée (ou sa touche). Retour arrière ferme.",
+                    "Cliquez l'outil encadré. Un clic droit ferme le menu." }
+    TXT_TU_ROW = { "HAUT / BAS jusqu'à la ligne encadrée, GAUCHE / DROITE la changent. B ferme le menu.",
+                   "Haut / Bas jusqu'à la ligne encadrée, Gauche / Droite la changent. Retour arrière ferme.",
+                   "Cliquez la moitié droite ou gauche de la ligne encadrée. Un clic droit ferme le menu." }
+    TU_TITLE = { "BIENVENUE", "LE CURSEUR", "COULOIRS", "ÉNERGIE", "AIR",
+                 "LOGEMENTS", "TRAVAIL", "COMMERCES", "LE TEMPS", "CROISSANCE",
+                 "INFORMATIONS", "LES CALQUES", "LA VUE", "LES SERVICES", "AMÉLIORATIONS",
+                 "L'ARGENT", "LA DÉFENSE", "L'ATTAQUE", "LE NETTOYAGE", "BRAVO" }
+    TU_GOAL  = { "", "Sur la case verte", "Couloirs neufs", "Centrales reliées", "Champs reliés",
+                 "Lots reliés", "Lots reliés", "Lots reliés", "Vitesse NORMAL", "Colons",
+                 "Ouverts et fermés", "Calques vus", "Tournée et zoomée", "Cliniques reliées", "Champs améliorés",
+                 "Taxes changées", "Tourelles reliées", "Menace écartée", "Gravats enlevés", "" }
+    TU_TEXT = {
+        "Voici votre colonie\194\160: un noyau sous un dôme de verre au fond de la mer. La barre encadrée en haut montre date, crédits, colons, moral, énergie, air et bouclier du dôme.",
+        "Tout se passe sur la case sous le curseur lumineux. Les directions suivent les losanges\194\160: la boussole, en bas à gauche, indique où va chacune.",
+        "Les couloirs portent énergie, air et gens depuis le noyau. Un bâtiment ne marche que s'il touche un couloir relié au noyau. Prolongez la rue sur les cases vertes.",
+        "Presque tout demande de l'énergie, et une PRISE THERMIQUE en donne beaucoup. Posez-la sur la case verte ou sur une case libre qui touche un couloir relié.",
+        "Il faut de l'air\194\160: un CHAMP NODULES suffit à 120 personnes. Le menu de construction liste chaque outil avec son prix et son entretien mensuel.",
+        "Vous ne bâtissez pas les maisons\194\160: vous tracez des zones, et les gens y bâtissent s'il y a demande, énergie, air et bon terrain. Zonez le long de la rue.",
+        "Il faut des emplois aux colons. Les ATELIERS en donnent mais polluent autour d'eux\194\160: gardez-les loin des logements, à l'autre bout de la rue.",
+        "Les MARCHÉS sont des boutiques et des bureaux\194\160: des emplois en plus, et les colons en veulent. Habitat, ateliers et marchés vont ensemble\194\160: équilibrez-les.",
+        "Le temps s'arrête quand un menu est ouvert. Sinon, à vous de choisir\194\160: PAUSE, LENT, NORMAL ou RAPIDE (les flèches encadrées). Passez à NORMAL ou plus.",
+        "Regardez les lots se remplir. Les barres encadrées montrent la demande en habitat, ateliers et marchés\194\160: en haut il en faut, en bas il y en a trop.",
+        "Les panneaux d'infos décrivent la case du curseur (reliée\194\160? quelle valeur\194\160?) et font le rapport de la colonie\194\160: emplois, énergie, air, revenus, demande.",
+        "Les calques colorent la carte\194\160: le réseau (ce qui est relié au noyau), services, pollution, valeur du terrain et défense (la portée de vos armes).",
+        "Les hauts bâtiments cachent ce qui est derrière\194\160: tournez la vue. Reculez pour voir toute la colonie, approchez pour le détail. Il y a aussi une vue de dessus.",
+        "Cliniques, postes de garde et jardins font monter valeur du terrain et moral\194\160; seul un bon terrain porte de hauts bâtiments. Chacun coûte un entretien.",
+        "Plus de colons, plus d'air\194\160! Presque tout bâtiment a trois niveaux, avec plus de production ou de portée\194\160: le 2 donne 50% d'air en plus. Il vient à 500 colons\194\160; ici, vous l'avez déjà.",
+        "Les taxes paient l'entretien. La fine ligne sous les crédits est le bilan du mois\194\160: verte à droite, un gain\194\160; rouge à gauche, une perte. Trop de taxes font fuir les gens.",
+        "La mer n'est pas vide. Une TOURELLE tire seule sur ce qui passe à sa portée\194\160; il lui faut énergie et couloir. Les PYLÔNES BOUCLIER renforcent le dôme.",
+        "Un jeune léviathan a vu les lumières. Le bouclier (encadré) prend les coups tant qu'il tient. ALERTE clignote en haut et des flèches rouges montrent ce qui est hors de l'écran.",
+        "Attaques, feux et inondations laissent des gravats. DÉMOLIR les enlève, ou tout bâtiment, pour 5 cr. Une BAIE RÉPARATION éteint et colmate avant cela.",
+        "Vous savez l'essentiel. La colonie est à vous\194\160: sauvegardez-la et agrandissez le dôme depuis le menu des options. COMMENT JOUER, sur le titre, dit le reste.",
+    }
+    TU_DO = {
+        { "START > TUTORIEL... passe une leçon ou termine le tutoriel.",
+          "M > TUTORIEL... passe une leçon ou termine le tutoriel.",
+          "MENU > TUTORIEL... passe une leçon ou termine le tutoriel." },
+        { "Croix\194\160: allez sur la case verte. Avec B maintenu, 4 cases à la fois.",
+          "Flèches ou WASD\194\160: allez sur la case verte. Avec Maj, 4 cases à la fois.",
+          "Pointez la case verte\194\160: le curseur suit le pointeur." },
+        { "Avec l'outil COULOIR (encadré en bas), maintenez A et appuyez sur DROITE pour tracer, tout le long de la rue.",
+          "Avec l'outil COULOIR (encadré en bas), maintenez Entrée et la flèche droite pour tracer, tout le long de la rue.",
+          "Avec l'outil COULOIR (encadré en bas), maintenez le bouton gauche et glissez, tout le long de la rue." },
+        { "L / R\194\160: outil précédent et suivant. Prenez l'outil encadré, puis A construit.",
+          "Q / E\194\160: outil précédent et suivant (ou la touche 6). Prenez l'outil encadré, puis Entrée construit.",
+          "Cliquez l'outil encadré dans la barre du bas, puis la case." },
+        { "Appuyez sur X pour ouvrir le menu, prenez CHAMP NODULES et posez-le.",
+          "X ouvre le menu\194\160: prenez CHAMP NODULES et posez-le.",
+          "BÂTIR, à droite, ouvre le menu\194\160: prenez CHAMP NODULES et posez-le." },
+        { "Prenez ZONE HABITAT (L / R ou X), maintenez A et bougez pour tracer.",
+          "Prenez ZONE HABITAT (touche 3), maintenez Entrée et bougez pour tracer.",
+          "Cliquez ZONE HABITAT, maintenez le bouton gauche et glissez." },
+        { "Prenez ZONE ATELIERS (L / R ou X) et tracez sur les cases vertes.",
+          "Prenez ZONE ATELIERS (touche 4) et tracez sur les cases vertes.",
+          "Cliquez ZONE ATELIERS et tracez sur les cases vertes." },
+        { "Prenez ZONE MARCHÉ (L / R ou X) et tracez sur les cases vertes.",
+          "Prenez ZONE MARCHÉ (touche 5) et tracez sur les cases vertes.",
+          "Cliquez ZONE MARCHÉ et tracez sur les cases vertes." },
+        { "START ouvre les options. Sur VITESSE, appuyez sur DROITE, puis B.",
+          "Le point accélère, la virgule ralentit et P met en pause. (VITESSE est aussi dans les options, M.)",
+          "Cliquez les flèches encadrées\194\160: chaque clic accélère d'un cran." },
+        { "Vous pouvez continuer à construire en attendant.",
+          "Vous pouvez continuer à construire en attendant.",
+          "Vous pouvez continuer à construire en attendant." },
+        { "Appuyez sur B pour les ouvrir, regardez, puis encore B pour les fermer.",
+          "Appuyez sur I pour les ouvrir, regardez, puis encore I pour les fermer.",
+          "Clic droit pour les ouvrir, regardez, puis encore un clic droit pour les fermer." },
+        { "Appuyez sur Y pour les voir tous, jusqu'à la carte normale.",
+          "Appuyez sur O pour les voir tous, jusqu'à la carte normale.",
+          "Cliquez CALQUE, à droite, pour les voir tous, jusqu'à la carte normale." },
+        { "Maintenez X et appuyez sur L / R pour tourner (HAUT\194\160: dessus, BAS\194\160: retour). Maintenez Y et HAUT / BAS pour zoomer.",
+          "Z / C tournent, R / F zooment, et V passe à la vue de dessus et revient.",
+          "ROT. < >, ZOOM + - et VUE sont à droite. Glissez avec le bouton droit pour faire défiler la carte." },
+        { "Posez une CLINIQUE près des logements (L / R ou X).",
+          "Posez une CLINIQUE près des logements (touche 8).",
+          "Posez une CLINIQUE près des logements." },
+        { "Prenez CHAMP NODULES, allez sur le vôtre (il brille en jaune) et appuyez sur A.",
+          "Allez sur votre CHAMP NODULES (il brille en jaune) et appuyez sur U\194\160: cela marche avec tout outil.",
+          "Cliquez l'outil CHAMP NODULES, puis le vôtre (il brille en jaune)." },
+        { "START ouvre les options. Sur TAXES, GAUCHE ou DROITE, puis B.",
+          "M ouvre les options. Sur TAXES, gauche ou droite, puis Retour arrière.",
+          "MENU ouvre les options. Cliquez la moitié gauche ou droite de TAXES, puis clic droit pour fermer." },
+        { "Posez une TOURELLE (L / R ou X pour la prendre).",
+          "Posez une TOURELLE (la touche = la prend).",
+          "Posez une TOURELLE." },
+        { "Continuez quand vous êtes prêt, puis regardez votre tourelle.",
+          "Continuez quand vous êtes prêt, puis regardez votre tourelle.",
+          "Continuez quand vous êtes prêt, puis regardez votre tourelle." },
+        { "Prenez DÉMOLIR, le premier outil, et appuyez sur A sur la case verte.",
+          "Prenez DÉMOLIR (touche 1) et appuyez sur Entrée sur la case verte.",
+          "Cliquez DÉMOLIR, le premier outil, puis la case verte." },
+        { "Quand une barre du haut baisse, ajoutez des centrales. Désormais les catastrophes viennent seules. Bonne chance\194\160!",
+          "Quand une barre du haut baisse, ajoutez des centrales. Désormais les catastrophes viennent seules. Bonne chance\194\160!",
+          "Quand une barre du haut baisse, ajoutez des centrales. Désormais les catastrophes viennent seules. Bonne chance\194\160!" },
+    }
 
     -- -------------------------------------------------------- help
     HELP_TITLE = { "COMMENT JOUER", "LIRE L'ÉCRAN", "L'ARBRE DE CONSTRUCTION", "MANETTE", "CLAVIER", "SOURIS" }

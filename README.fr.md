@@ -17,6 +17,10 @@ de dessus est à un élément de menu.
 
 ## Comment jouer
 
+**TUTORIEL**, sur l'écran titre, est le meilleur début : vingt courtes leçons dans une vraie colonie, avec les touches du périphérique
+utilisé (manette, clavier ou souris) et des cases vertes qui montrent où. START > **TUTORIEL...** passe une leçon ou y met fin ; la
+colonie est à vous ensuite.
+
 La manette suffit ; clavier et souris sont possibles. La progression est sauvegardée sur la carte mémoire (3 emplacements).
 
 * **Croix directionnelle** : déplace le curseur d'une case. **A** : construit avec l'outil ou améliore un bâtiment de son type.

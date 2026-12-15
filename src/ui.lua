@@ -15,6 +15,7 @@ MENU_BUILD = 2
 MENU_DISASTER = 3
 MENU_SAVE = 4
 MENU_LOAD = 5
+MENU_TUTOR = 6           -- the tutorial's: skip a lesson, end it (tutorial.lua)
 menu = MENU_NONE
 menu_sel = 1
 
@@ -391,7 +392,7 @@ function menu_close()
 end
 
 -- The options menu's rows: 1 resume, 2 speed, 3 tax, 4 expand the dome, 5 disasters, 6 save, 7 load, 8 view, 9 music,
--- 10 sound effects, 11 mouse click, 12 keyboard / mouse, 13 language, 14 quit. The adjustable ones take LEFT / RIGHT (a
+-- 10 sound effects, 11 mouse click, 12 keyboard / mouse, 13 language, 14 quit (15, in the tutorial only: TUTORIAL...). The adjustable ones take LEFT / RIGHT (a
 -- click on the left or the right half of the row, with the mouse) and A.
 PAUSE_ROWS = 14
 PAUSE_X = 180                         -- the panel: 280 pixels wide, rows of 272 (38 characters)
@@ -407,8 +408,14 @@ function menu_adjustable(row)
     return row == 2 or row == 3 or (row >= 9 and row <= 11) or row == 13
 end
 
+function pause_rows()
+    if tu_on then return PAUSE_ROWS + 1 end
+    return PAUSE_ROWS
+end
+
 function menu_count()
-    if menu == MENU_PAUSE then return PAUSE_ROWS end
+    if menu == MENU_PAUSE then return pause_rows() end
+    if menu == MENU_TUTOR then return 3 end
     if menu == MENU_BUILD then return TOOL_COUNT end
     if menu == MENU_DISASTER then return BIOME_EV_N[biome] + 1 end
     return SAVE_SLOTS + 1
@@ -428,7 +435,7 @@ function menu_input()
     end
     if menu == MENU_BUILD and pr(IN_X) then x_used = true end        -- its release must not open the menu again
     if pr(IN_B) or (menu == MENU_BUILD and pr(IN_X)) or (menu == MENU_PAUSE and pr(IN_START)) then
-        if menu == MENU_DISASTER or menu == MENU_SAVE or menu == MENU_LOAD then
+        if menu == MENU_DISASTER or menu == MENU_SAVE or menu == MENU_LOAD or menu == MENU_TUTOR then
             menu = MENU_PAUSE
             menu_sel = 1
             snd(snd_click)
@@ -487,6 +494,7 @@ function menu_input()
             elseif menu_sel == 14 then
                 menu = MENU_NONE
                 go_title()
+            elseif menu_sel == 15 then menu_open(MENU_TUTOR)
             end
         end
     elseif menu == MENU_BUILD then
@@ -506,6 +514,8 @@ function menu_input()
                 menu = MENU_NONE
             end
         end
+    elseif menu == MENU_TUTOR then
+        if a then tu_menu_pick(menu_sel) end
     elseif menu == MENU_SAVE then
         if a then
             if menu_sel > SAVE_SLOTS then
@@ -1102,7 +1112,7 @@ function draw_menu()
         local x = PAUSE_X
         local y = 28
         local w = PAUSE_W - 8
-        panel(x, y, PAUSE_W, 40 + PAUSE_ROWS * 16)
+        panel(x, y, PAUSE_W, 40 + pause_rows() * 16)
         col(255, 255, 255, 255)
         txtc(320, y + 6, TXT_M_TITLE)
         local yy = y + 26
@@ -1122,6 +1132,7 @@ function draw_menu()
         menu_item(x + 4, yy + 176, w, 12, dev_label())
         menu_item(x + 4, yy + 192, w, 13, TXT_M_LANG .. "< " .. LANG_NAME[set_lang + 1] .. " >")
         menu_item(x + 4, yy + 208, w, 14, TXT_M_QUIT)
+        if tu_on then menu_item(x + 4, yy + 224, w, 15, TXT_M_TUTOR) end
     elseif menu == MENU_BUILD then
         local x = 130
         local y = 6
@@ -1175,6 +1186,13 @@ function draw_menu()
             menu_item(x + 4, y + 26 + (k - 1) * 16, 192, k, EV_NAME[biome_event(biome, k)])
         end
         menu_item(x + 4, y + 26 + n * 16, 192, n + 1, TXT_M_BACK)
+    elseif menu == MENU_TUTOR then
+        panel(170, 110, 300, 88)
+        col(255, 255, 255, 255)
+        txtc(320, 116, TXT_TU_MTITLE)
+        menu_item(174, 136, 292, 1, TXT_TU_SKIP)
+        menu_item(174, 152, 292, 2, TXT_TU_END)
+        menu_item(174, 168, 292, 3, TXT_M_BACK)
     else
         draw_slots_menu(150, 90, menu == MENU_SAVE)
     end

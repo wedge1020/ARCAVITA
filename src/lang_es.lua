@@ -244,7 +244,7 @@ function lang_load_es()
 
     -- -------------------------------------------------------- title, site and game over screens
     TXT_TAGLINE = "UNA COLONIA BAJO EL CRISTAL"
-    TXT_T_ITEMS = { "NUEVA COLONIA", "CONTINUAR", "CÓMO JUGAR" }
+    TXT_T_ITEMS = { "NUEVA COLONIA", "CONTINUAR", "TUTORIAL", "CÓMO JUGAR" }
     TXT_S_CHOOSE = "ELIGE UN LUGAR"
     TXT_S_KEYS = "A iniciar   B volver   IZQ/DER elegir"
     TXT_L_TITLE = "COLONIA PERDIDA"
@@ -254,6 +254,116 @@ function lang_load_es()
     TXT_L_SURV_C = " meses."
     TXT_L_PEAK = "Población máxima "
     TXT_L_PRESS = "Pulsa A"
+
+    -- -------------------------------------------------------- the interactive tutorial (tutorial.lua)
+    TXT_T_NEW = "¿Es tu primera vez? Empieza por el TUTORIAL."
+    TXT_M_TUTOR = "TUTORIAL..."
+    TXT_TU_MTITLE = "TUTORIAL"
+    TXT_TU_SKIP = "SALTAR ESTA LECCIÓN"
+    TXT_TU_END = "TERMINAR Y CONSERVAR LA COLONIA"
+    TXT_TU_NEXT = { "A: seguir", "Enter: seguir", "Clic aquí: seguir" }
+    TXT_TU_DONE = "¡HECHO!"
+    TXT_TU_PAUSED = "EN PAUSA: sube la velocidad"
+    TXT_TU_GRANT = "El fondo de la colonia te envía más créditos."
+    TXT_TU_BYE = "El tutorial ha terminado: la colonia es tuya."
+    TXT_TU_PICK = { "ARRIBA / ABAJO hasta la herramienta marcada y A. B cierra el menú.",
+                    "Arriba / Abajo hasta la herramienta marcada y Enter (o su tecla). Retroceso cierra.",
+                    "Haz clic en la herramienta marcada. Un clic derecho cierra el menú." }
+    TXT_TU_ROW = { "ARRIBA / ABAJO hasta la fila marcada, IZQ / DER la cambian. B cierra el menú.",
+                   "Arriba / Abajo hasta la fila marcada, Izq / Der la cambian. Retroceso cierra el menú.",
+                   "Clic en la mitad derecha o izquierda de la fila marcada. Un clic derecho cierra el menú." }
+    TU_TITLE = { "BIENVENIDA", "EL CURSOR", "PASILLOS", "ENERGÍA", "AIRE",
+                 "VIVIENDAS", "TRABAJO", "COMERCIO", "TIEMPO", "CRECIMIENTO",
+                 "INFORMACIÓN", "CAPAS", "LA VISTA", "SERVICIOS", "MEJORAS",
+                 "DINERO", "DEFENSA", "BAJO ATAQUE", "LIMPIEZA", "¡BIEN HECHO!" }
+    TU_GOAL  = { "", "En la casilla verde", "Pasillos nuevos", "Plantas de energía", "Plantas de aire",
+                 "Parcelas enlazadas", "Parcelas enlazadas", "Parcelas enlazadas", "Velocidad NORMAL", "Colonos",
+                 "Abiertos y cerrados", "Capas vistas", "Girada y ampliada", "Clínicas enlazadas", "Plantas mejoradas",
+                 "Impuestos cambiados", "Torretas enlazadas", "Amenaza superada", "Escombros quitados", "" }
+    TU_TEXT = {
+        "Esta es tu colonia: un núcleo bajo una cúpula en el fondo del mar. La barra marcada arriba muestra fecha, créditos, colonos, ánimo, energía, aire y el escudo de la cúpula.",
+        "Todo ocurre en la casilla bajo el cursor brillante. Las direcciones siguen los rombos: la brújula, abajo a la izquierda, indica adónde va cada una.",
+        "Los pasillos llevan energía, aire y gente desde el núcleo. Un edificio solo funciona si toca un pasillo enlazado con él. Alarga la calle por las casillas verdes.",
+        "Casi todo necesita energía, y una TOMA TÉRMICA da de sobra. Ponla en la casilla verde o en otra libre que toque un pasillo enlazado.",
+        "La gente necesita aire: un CAMPO NÓDULOS basta para 120 personas. El menú de construcción lista cada herramienta con su precio y su mantenimiento mensual.",
+        "Tú no construyes casas: marcas zonas, y la gente edifica sola si hay demanda, energía, aire y un buen lugar. Zonifica viviendas a lo largo de la calle.",
+        "Los colonos necesitan empleo. Los TALLERES lo dan, pero contaminan a su alrededor: ponlos lejos de las viviendas, en el otro extremo de la calle.",
+        "Los MERCADOS son tiendas y oficinas: dan más empleo y los colonos los piden. Viviendas, talleres y mercados se necesitan: el equilibrio hace crecer.",
+        "El tiempo se detiene con un menú abierto. Fuera de él tú mandas: PAUSA, LENTA, NORMAL o RÁPIDA. Lo indican las flechas marcadas. Ponla en NORMAL o más.",
+        "Mira cómo se llenan las parcelas. Las barras marcadas son la demanda de hábitat, talleres y mercados: arriba falta, abajo sobra. Zonifica lo que esté alto.",
+        "Los paneles de info explican la casilla del cursor (¿está enlazada?, ¿cuánto vale el suelo?) y dan el informe de la colonia: empleo, energía, aire, ingresos.",
+        "Las capas colorean el mapa: la red (lo enlazado al núcleo), servicios, contaminación, valor del suelo y defensa (el alcance de tus armas).",
+        "Los edificios altos tapan lo que hay detrás: gira la vista. Aléjate para ver toda la colonia y acércate para ver el detalle. También hay una vista cenital.",
+        "Clínicas, puestos de guardia y jardines suben el valor del suelo y el ánimo cercanos, y solo el buen suelo da edificios altos. Cuestan mantenimiento.",
+        "Más colonos necesitan más aire. Casi todo edificio tiene tres niveles, con más producción o alcance: el 2 da un 50% más de aire. Llega con 500 colonos; aquí ya lo tienes.",
+        "Los impuestos pagan el mantenimiento. La línea fina bajo los créditos es el balance del mes: verde a la derecha, ganas; roja a la izquierda, pierdes. Muchos impuestos ahuyentan.",
+        "El mar no está vacío. Una TORRETA dispara sola a lo que entra en su alcance; necesita energía y un pasillo. Los PILONES DE ESCUDO refuerzan la cúpula.",
+        "Un leviatán joven ha visto las luces. El escudo (marcado) recibe los golpes mientras aguanta. ALERTA parpadea arriba y flechas rojas señalan lo que queda fuera.",
+        "Ataques, fuegos e inundaciones dejan escombros. DEMOLER los quita, o cualquier edificio, por 5 cr. Una BASE REPARACIÓN apaga fuegos y achica agua antes.",
+        "Ya sabes lo necesario. La colonia es tuya: guárdala y amplía la cúpula desde el menú de opciones. CÓMO JUGAR, en el título, cuenta el resto.",
+    }
+    TU_DO = {
+        { "START > TUTORIAL... salta una lección o termina el tutorial.",
+          "M > TUTORIAL... salta una lección o termina el tutorial.",
+          "MENÚ > TUTORIAL... salta una lección o termina el tutorial." },
+        { "Cruceta: ve a la casilla verde. Con B pulsada avanzas de 4 en 4.",
+          "Flechas o WASD: ve a la casilla verde. Con Mayús avanzas de 4 en 4.",
+          "Apunta a la casilla verde: el cursor sigue al puntero." },
+        { "Con la herramienta PASILLO (marcada abajo), mantén A y pulsa DERECHA para pintar, a lo largo de la calle.",
+          "Con la herramienta PASILLO (marcada abajo), mantén Enter y la flecha derecha para pintar, a lo largo de la calle.",
+          "Con la herramienta PASILLO (marcada abajo), mantén el botón izquierdo y arrastra, a lo largo de la calle." },
+        { "L / R: herramienta anterior y siguiente. Elige la marcada y construye con A.",
+          "Q / E: herramienta anterior y siguiente (o la tecla 6). Elige la marcada y construye con Enter.",
+          "Haz clic en la herramienta marcada de la barra inferior y luego en la casilla." },
+        { "Toca X para abrir el menú, elige CAMPO NÓDULOS y constrúyelo.",
+          "X abre el menú: elige CAMPO NÓDULOS y constrúyelo.",
+          "OBRAS, a la derecha, abre el menú: elige CAMPO NÓDULOS y constrúyelo." },
+        { "Elige ZONA HÁBITAT (L / R o X), mantén A y muévete para pintar.",
+          "Elige ZONA HÁBITAT (tecla 3), mantén Enter y muévete para pintar.",
+          "Haz clic en ZONA HÁBITAT, mantén el botón izquierdo y arrastra." },
+        { "Elige ZONA TALLERES (L / R o X) y pinta las casillas verdes.",
+          "Elige ZONA TALLERES (tecla 4) y pinta las casillas verdes.",
+          "Haz clic en ZONA TALLERES y pinta las casillas verdes." },
+        { "Elige ZONA MERCADO (L / R o X) y pinta las casillas verdes.",
+          "Elige ZONA MERCADO (tecla 5) y pinta las casillas verdes.",
+          "Haz clic en ZONA MERCADO y pinta las casillas verdes." },
+        { "START abre las opciones. En VELOCIDAD pulsa DERECHA; B cierra el menú.",
+          "La tecla del punto acelera, la coma frena y P pausa. (VELOCIDAD está también en las opciones, M.)",
+          "Haz clic en las flechas marcadas: cada clic sube un paso." },
+        { "Puedes seguir construyendo mientras esperas.",
+          "Puedes seguir construyendo mientras esperas.",
+          "Puedes seguir construyendo mientras esperas." },
+        { "Toca B para abrirlos, mira a tu alrededor y toca B para cerrarlos.",
+          "Pulsa I para abrirlos, mira a tu alrededor y pulsa I para cerrarlos.",
+          "Clic derecho para abrirlos, mira a tu alrededor y clic derecho para cerrarlos." },
+        { "Toca Y para recorrerlas todas hasta volver al mapa normal.",
+          "Pulsa O para recorrerlas todas hasta volver al mapa normal.",
+          "Haz clic en CAPAS, a la derecha, para recorrerlas todas hasta volver al mapa normal." },
+        { "Mantén X y pulsa L / R para girar (ARRIBA: cenital, ABAJO: volver). Mantén Y y pulsa ARRIBA / ABAJO para el zoom.",
+          "Z / C giran, R / F acercan y alejan, y V cambia a la vista cenital y vuelve.",
+          "GIRO < >, ZOOM + - y VISTA están a la derecha. Arrastra con el botón derecho para desplazar el mapa." },
+        { "Construye una CLÍNICA cerca de las viviendas (L / R o X).",
+          "Construye una CLÍNICA cerca de las viviendas (tecla 8).",
+          "Construye una CLÍNICA cerca de las viviendas." },
+        { "Elige CAMPO NÓDULOS, ve al tuyo (brilla en amarillo) y pulsa A.",
+          "Ve a tu CAMPO NÓDULOS (brilla en amarillo) y pulsa U: vale con cualquier herramienta.",
+          "Haz clic en la herramienta CAMPO NÓDULOS y luego en el tuyo (brilla en amarillo)." },
+        { "START abre las opciones. En IMPUESTOS pulsa IZQUIERDA o DERECHA; luego B.",
+          "M abre las opciones. En IMPUESTOS pulsa izquierda o derecha; luego Retroceso.",
+          "MENÚ abre las opciones. Clic en la mitad izquierda o derecha de IMPUESTOS; clic derecho para cerrar." },
+        { "Construye una TORRETA (L / R o X para elegirla).",
+          "Construye una TORRETA (la tecla = la elige).",
+          "Construye una TORRETA." },
+        { "Sigue cuando quieras y observa tu torreta.",
+          "Sigue cuando quieras y observa tu torreta.",
+          "Sigue cuando quieras y observa tu torreta." },
+        { "Elige DEMOLER, la primera herramienta, y pulsa A en la casilla verde.",
+          "Elige DEMOLER (tecla 1) y pulsa Enter en la casilla verde.",
+          "Haz clic en DEMOLER, la primera herramienta, y luego en la casilla verde." },
+        { "Si una barra de arriba baja, construye más plantas. Desde ahora los desastres llegan solos. ¡Buena suerte!",
+          "Si una barra de arriba baja, construye más plantas. Desde ahora los desastres llegan solos. ¡Buena suerte!",
+          "Si una barra de arriba baja, construye más plantas. Desde ahora los desastres llegan solos. ¡Buena suerte!" },
+    }
 
     -- -------------------------------------------------------- help
     HELP_TITLE = { "CÓMO JUGAR", "LEER LA PANTALLA", "EL ÁRBOL DE CONSTRUCCIÓN", "MANDO", "TECLADO", "RATÓN" }

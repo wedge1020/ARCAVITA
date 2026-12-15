@@ -391,7 +391,8 @@ end
 -- The mouse in the colony with no menu open.
 function mo_play(ml, mm, mr, pl, pm, pr_)
     mo_btn = mo_button_at(mo_x, mo_y)
-    local on_map = mo_y >= VIEW_Y0 and mo_y < PANEL_Y and mo_btn == 0
+    local on_panel = tu_over(mo_x, mo_y)                  -- the tutorial's panel lies over the map
+    local on_map = mo_y >= VIEW_Y0 and mo_y < PANEL_Y and mo_btn == 0 and not on_panel
     mo_tool = 0
     if mo_y >= PANEL_Y then mo_tool = mo_tool_at(mo_x, mo_y) end
     -- Tab held: moving the pointer pans the view (the map follows it, as when it is dragged); the cursor, the clicks and
@@ -419,6 +420,8 @@ function mo_play(ml, mm, mr, pl, pm, pr_)
         elseif mo_y < 22 and mo_x >= 590 then
             speed = (speed + 1) % 4
             snd(snd_click)
+        elseif on_panel then
+            if tu_wait then mv_h[VB_A] = true end            -- (a click on it goes on)
         elseif on_map and not panning then
             if kb_shift and not kb_ctrl then
                 mo_upgrade_click()
@@ -521,8 +524,8 @@ end
 function mo_screen(ml, mr, pl, pr_)
     if gs == GS_TITLE then
         mo_row = 0
-        for k = 1, 3 do
-            local y = 190 + (k - 1) * 26
+        for k = 1, TITLE_N do
+            local y = TITLE_Y + (k - 1) * TITLE_DY
             if mo_x >= 220 and mo_x < 420 and mo_y >= y - 4 and mo_y < y + 22 then mo_row = k end
         end
         if mo_row > 0 and (mo_dx ~= 0 or mo_dy ~= 0 or (ml and not pl)) then title_sel = mo_row end

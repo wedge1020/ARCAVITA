@@ -167,11 +167,12 @@ function settings_load()
     set_music = clamp(w & 15, 0, 10)
     set_sfx = clamp((w >> 4) & 15, 0, 10)
     set_click = (w >> 8) & 1
+    set_tut = (w >> 9) & 1
     set_lang = (w >> 12) & 15
 end
 ```
 
-Word 0 is a magic number (`ARS1`), word 1 packs the fields (bits 0 to 3 music, 4 to 7 effects, 8 click mode, 12 to 15 a language that nothing uses yet), and words 2 to 7 are reserved. A new setting takes a few spare bits and never a word of its own, and a card without the magic gives the defaults. As everywhere, `card_ok()` is called right before the access. The record is saved when the options menu is closed (`set_dirty`), not at every step of a volume bar.
+Word 0 is a magic number (`ARS1`), word 1 packs the fields (bits 0 to 3 music, 4 to 7 effects, 8 click mode, 9 whether the in-game tutorial has been finished, 12 to 15 the language, chapter 18), and words 2 to 7 are reserved. A new setting takes a few spare bits and never a word of its own, and a card without the magic gives the defaults. As everywhere, `card_ok()` is called right before the access. The record is saved when the options menu is closed (`set_dirty`), not at every step of a volume bar.
 
 ## The menus
 

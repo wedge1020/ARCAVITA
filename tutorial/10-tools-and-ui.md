@@ -19,6 +19,7 @@ A colony builder is mostly interface: pick a tool, put it down, read what happen
 - [Clickable menus](#clickable-menus)
 - [The side strip and the combos](#the-side-strip-and-the-combos)
 - [Settings: volume and the click mode](#settings-volume-and-the-click-mode)
+- [A tutorial inside the game](#a-tutorial-inside-the-game)
 - [What you have now](#what-you-have-now)
 
 ## Tools
@@ -452,6 +453,48 @@ end
 `sfx.play(id, nil, vol)` takes the volume as its third argument (the second, the channel, stays `nil` so the effects keep rotating over channels 1 to 15) and `music.volume(vol, 0)` sets channel 0, which the music owns; `play_music` passes the same value as the fourth argument of `music.play`, so a track that starts later starts at the right volume. The float expression is one of the few floats of the program: the sound functions of integer mode take integers, and a fraction has to come from `float()`. Level 0 does not play the effect at all.
 
 The settings (the two volumes, the click mode, and a reserved field for a language) are saved on the memory card, in a **record of their own at words 0 to 7, before the slots**, which is the subject of chapter 13.
+
+## A tutorial inside the game
+
+Six pages of help do not teach a game. The title's TUTORIAL starts an ordinary colony with a teacher on top: a panel that explains one thing, names the buttons, and waits until it has been done.
+
+![Lesson 6: the panel, the marked tiles and the framed tool](images/tutorial-homes.png)
+
+The temptation is to write it as a script: a list of functions, each with its own checks and drawing. It is a table instead, for the same reason the biomes are (chapter 12). A lesson is one column:
+
+```lua
+-- src/tutorial.lua
+TU_KIND = { TK_INFO, TK_MOVE, TK_BUILD, TK_BUILD, TK_BUILD, TK_BUILD, TK_BUILD, TK_BUILD, TK_SPEED, TK_POP,
+-- ...
+TU_TYPE = { 0, 0, T_CORR, T_POWER, T_AIR, T_HAB, T_WORK, T_MKT, 0, 0,
+-- ...
+TU_NEED = { 0, 1, 5, 1, 1, 5, 4, 2, 2, 60,
+```
+
+Lesson 6 is "five connected tiles of type habitat". Twelve kinds of goal cover the twenty lessons, and eight of them are one kind. The words are in the language files, one string for the gamepad, one for the keyboard and one for the mouse, and the panel picks by `dev_last`, the variable the hint on the bottom bar already used.
+
+**It reads the game and does not replace it.** `tu_check` looks at the map, the speed, the overlay, the tax rate: the variables that the game has anyway. No tool knows that a tutorial exists, so it cannot get out of step with the rules, and a player who does things another way, or ahead of time, is right too. The marked tiles are only a suggestion.
+
+**One press must not do two things.** In a lesson that only explains, A goes on. The same A would build a corridor, so `tu_input` runs before `play_input` and takes the press away, and keeps taking it until the button is up, because a held A paints:
+
+```lua
+-- src/tutorial.lua
+function tu_input()
+    if not tu_on then return end
+    if tu_eat then
+        if IN_A > 0 then
+            IN_A = 0
+            return
+        end
+        tu_eat = false
+    end
+```
+
+The keyboard and the mouse need nothing more, because they are merged into `IN_A` before this (above).
+
+**What the game has to do for it** is little: no random disasters, no monthly advice that contradicts the panel, and no month at all before there is a power plant, or a slow reader would find a colony in a bad mood. Each is a test of `tu_on` in the function concerned.
+
+Chapter 16 has the test that plays it.
 
 ## What you have now
 

@@ -500,7 +500,7 @@ end
 
 function events_monthly()
     if ev_cooldown > 0 then ev_cooldown = ev_cooldown - 1 end
-    if event_active or ev_cooldown > 0 or month_total < 14 then return end
+    if event_active or ev_cooldown > 0 or month_total < 14 or tu_on then return end
     local chance = 3 + pop // 500
     if chance > 15 then chance = 15 end
     if math.random(100) <= chance then

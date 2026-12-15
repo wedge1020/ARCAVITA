@@ -36,7 +36,7 @@ the memory card (3 slots).
 | Switch view ISO / TOP (alternative) | START menu | V | VIEW button |
 | Speed | START menu (speed) | `,` slower, `.` faster | click the speed arrows (top right) |
 | Pause | START menu (speed) | P | PAUSE button |
-| Options menu (speed, tax rate, expand the dome, disasters, save, load, **view (ISO / TOP)**, **music and sound effects volume**, mouse click, keyboard / mouse, **language**, quit) | **START** | **M** | MENU button |
+| Options menu (speed, tax rate, expand the dome, disasters, save, load, **view (ISO / TOP)**, **music and sound effects volume**, mouse click, keyboard / mouse, **language**, quit; in the tutorial also **TUTORIAL...**) | **START** | **M** | MENU button |
 | Back out of a menu, cancel | **B** | **Backspace** | right click |
 | Quick save | | Ctrl+S (to the slot last saved or loaded; slot 1 at first) | |
 | Scroll the map | the cursor pushes the camera | (same); hold **Tab** and move the mouse to pan | right-drag, hold **Tab** and move the pointer, or push the pointer against a screen edge |
@@ -45,6 +45,25 @@ the memory card (3 slots).
 Escape still works as it did (it opens the options menu, and backs out of a menu), but on some systems it
 opens the *emulator's own* menu, so nothing in the game asks for it: **M** opens the options menu and **Backspace**
 goes back.
+
+### The tutorial
+
+**TUTORIAL** on the title is the place to start: twenty short lessons in a real colony on the Abyssal Trench (about ten
+minutes). A panel at the foot of the map says what a thing is for and which button does it, *for the device used last* (gamepad,
+keyboard or mouse, switching as you do), **green tiles** and **green frames** show where, and the next lesson comes when it is done.
+
+| Lessons | What they teach |
+|---|---|
+| 1 to 5 | the HUD, the cursor, corridors, power, air (the tool strip, the build menu, painting) |
+| 6 to 10 | homes, workshops, markets, the speed, the demand bars |
+| 11 to 16 | the info panels, the layers, turning and zooming, services, upgrades, taxes |
+| 17 to 20 | a turret, a leviathan to try it on, clearing rubble, what next |
+
+* Nothing is scripted: anywhere will do as long as the goal is met (the marks are a suggestion), and building ahead is fine.
+* START > **TUTORIAL...** skips a lesson, or ends the tutorial and keeps the colony. Quitting or loading leaves it as well.
+* While it runs no disaster comes by itself, no month passes before there is a power plant, and a colony short of credits is given
+  some. Afterwards it is an ordinary colony (save it as any other; a save does not remember the lesson).
+* Until the tutorial has been finished or there is a saved colony, the title suggests it.
 
 How a colony works:
 
@@ -311,7 +330,7 @@ screen-sized ring sprite.
   simulation, one map row at a time), `events` (disasters, attackers,
   turrets, effects), `render` (the top-down view and the drawing both views
   share: enemies, effects, threat arrows), `iso` (the isometric view), `ui`
-  (HUD, menus, tools), `dome` (the glass dome), `devices` (keyboard and mouse), `save` (memory
+  (HUD, menus, tools), `tutorial` (the interactive tutorial), `dome` (the glass dome), `devices` (keyboard and mouse), `save` (memory
   card), `terrain` (the land around the dome in the isometric view), `screens` (title, site choice, help, game over).
   `atlas.lua`, `iso_atlas.lua` and `terrain_atlas.lua` are generated.
 * Every number is an integer; floats appear only for the GPU's scale and
@@ -384,10 +403,20 @@ screen-sized ring sprite.
   | Word | Content |
   |---|---|
   | 0 | `SET_MAGIC` 0x41525331 (`ARS1`); a card without it has no settings |
-  | 1 | bits 0-3 music volume (0..10), bits 4-7 sound effects volume (0..10), bit 8 mouse click (0 builds, 1 selects), bits 12-15 **language** (0 = English, 1 = Spanish, 2 = French; the field is `set_lang`; a value this version does not know reads as English), the other bits 0 |
+  | 1 | bits 0-3 music volume (0..10), bits 4-7 sound effects volume (0..10), bit 8 mouse click (0 builds, 1 selects), bit 9 the tutorial has been finished (`set_tut`), bits 12-15 **language** (0 = English, 1 = Spanish, 2 = French; the field is `set_lang`; a value this version does not know reads as English), the other bits 0 |
   | 2-7 | reserved, 0 |
 
   A new setting takes a few bits of word 1 (or a reserved word) and never a record of its own.
+* **The tutorial** (`src/tutorial.lua`; not the folder `tutorial/`, which is the book about the code). A lesson is one column of the
+  tables `TU_KIND` (what is checked, `TK_*`), `TU_TYPE`, `TU_NEED`, `TU_TOOL` and `TU_ROW` (what is framed in the strip and the
+  menus), `TU_SPOT` (what is framed on the HUD) and `TU_MARK` (the green tiles), and one entry of `TU_TITLE`, `TU_GOAL`, `TU_TEXT` and
+  `TU_DO` (one string a device) in each language; to add one, add a column everywhere and raise `TU_N`. It only *reads* the game's
+  state (`tu_check`, once a frame; the map is counted every 8th), so there is no second set of rules to keep in step. Its hooks in
+  the rest: `tu_input` before `play_input` (the A that goes on must not build), `tu_update` after the simulation, `tu_draw_marks`,
+  `tu_draw` and `tu_draw_menu` in `game_loop`; `tu_on` in `events_monthly`, `sim_warnings`, `sim_step`, the two camera functions
+  (the cursor stays above the panel) and the 15th row of the options menu; `tu_over` in `devices.lua` (a click on the panel does not
+  reach the map). It costs about 5 points of CPU while it runs and about 0.1 otherwise. The garbage collector is run at lessons that
+  have nothing to press: a collection takes 8 frames, and a tap of the d-pad can be lost in it.
 * HUD and info-panel strings are rebuilt only when their values change, so
   the collector runs rarely (no stalls in play).
 * Save format (memory card): slots of 2,048 words from word 32; a 64-word
@@ -519,6 +548,11 @@ ARCAVITA speaks English (the default), Spanish and French. Everything the player
   three language functions and checks that they have the same names and shapes, that every string fits its box (tool and
   message widths, narrow mouse-strip labels, menu rows, info panels) and that each of the six help pages, laid out like
   `help_layout` does, fits above its footer (`-v` prints the heights).
+* `tools/tutorial_test.py [--dev pad|kbd|mouse|menu|all] [--lang 0|1|2] [--out DIR]` (about 3 minutes) plays the whole interactive
+  tutorial three times, with the gamepad, the keyboard and the mouse alone, doing what the panel asks: every lesson must wait for its
+  goal and then end by itself. `menu` checks the TUTORIAL... row (skip, end), goals met ahead of their lesson, the pause notice, the
+  fund, a change of language in the middle, and saving, loading and quitting. A screenshot of every lesson goes to the folder.
+  `tools/langcheck.py` checks that the texts fit the panel (three lines and two, for every device).
 * `tools/make_bigsave.py card.memc [biome [iso|top]]` writes a card with a maxed
   colony in slot 1 (the worst case for drawing): run it with the input
   `DOWN@30,A@40,A@60` (CONTINUE, slot 1). A fourth argument sets the rotation (0..3), a fifth the speed and a sixth the

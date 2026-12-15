@@ -7,7 +7,8 @@
 2. every string fits its box: the boxes are those of the screens (see the notes at the top of src/text.lua), a
    string of n characters is n * 7 pixels (an accented letter is one character; a no-break space too);
 3. the help pages: the same layout as help_layout in src/screens.lua is simulated, and each page must end above the
-   footer (a page that does not fit at HELP_LH[page] pixels a line is reported with the height it would need).
+   footer (a page that does not fit at HELP_LH[page] pixels a line is reported with the height it would need);
+4. the tutorial: a title, a goal, a text of at most 3 lines and 2 lines of what to press for every lesson and device.
 Exit status 1 when something is wrong. The parser reads the subset of Lua those files use: NAME = value lines with
 strings (UTF-8 or \\ddd escapes), numbers, false and nested {...} tables, inside one function per language."""
 import os, re, sys
@@ -281,6 +282,28 @@ for lang, T in L.items():
         if h > FOOT_TOP - 8: bad(lang, 'help page %d at %d px a line ends at y=%d, footer at %d' % (pg + 1, lh, h, FOOT_TOP), status)
         if VERBOSE or h > FOOT_TOP - 8:
             print('  %s help page %d: bottom y at 14/13/12 px a line: %d / %d / %d (limit %d)' % (lang, pg + 1, page_height(page, 14), page_height(page, 13), page_height(page, 12), FOOT_TOP - 8))
+
+# ------------------------------------------------------------------ 4. the tutorial (src/tutorial.lua)
+def tut_const(name):
+    s = open(os.path.join(ROOT, 'src/tutorial.lua'), encoding='utf-8').read()
+    return int(re.search(r'^%s\s*=\s*(\d+)' % name, s, re.M).group(1))
+TU_N, TU_COLS = tut_const('TU_N'), tut_const('TU_COLS')
+for lang, T in L.items():
+    fit(lang, 'title hint', T['TXT_T_NEW'], 62)
+    fit(lang, 'TXT_M_TUTOR', T['TXT_M_TUTOR'], 38)
+    for k in ('TXT_TU_MTITLE', 'TXT_TU_SKIP', 'TXT_TU_END'): fit(lang, k, T[k], 40)
+    for s in T['TXT_TU_PICK'] + T['TXT_TU_ROW'] + [T['TXT_TU_GRANT'], T['TXT_TU_BYE']]: fit(lang, 'message line', s, 88)
+    for k in ('TU_TITLE', 'TU_GOAL', 'TU_TEXT', 'TU_DO'):
+        if len(T[k]) != TU_N: bad(lang, k, 'has %d entries, TU_N is %d' % (len(T[k]), TU_N))
+    for k in range(TU_N):
+        head = '%d/%d  %s' % (k + 1, TU_N, T['TU_TITLE'][k])
+        for right in [T['TU_GOAL'][k] + '  40/40', T['TXT_TU_PAUSED']] + [T['TXT_TU_DONE'] + '  ' + s for s in T['TXT_TU_NEXT']]:
+            fit(lang, 'lesson %d: title and goal' % (k + 1), head + '  ' + right, TU_COLS)
+        n = len(wrap(T['TU_TEXT'][k], TU_COLS))
+        if n > 3: bad(lang, 'lesson %d: the text takes %d lines, at most 3' % (k + 1, n))
+        for d, s in enumerate(T['TU_DO'][k]):
+            n = len(wrap(s, TU_COLS))
+            if n > 2: bad(lang, 'lesson %d, device %d: what to press takes %d lines, at most 2' % (k + 1, d + 1, n))
 
 print('langcheck: %d problems' % problems)
 sys.exit(1 if problems else 0)

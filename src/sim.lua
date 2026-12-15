@@ -294,6 +294,7 @@ end
 
 function sim_warnings()
     if month_total % 3 ~= 0 then return end
+    if tu_on and TU_KIND[tu_step] ~= TK_POP then return end
     if air_ratio < 100 and pop > 0 then say(TXT_AIR_SHORT .. AIR_NAME[biome] .. ".", 3)
     elseif power_ratio < 100 then say(TXT_BROWNOUT, 2)
     elseif credits < 0 then say(TXT_IN_DEBT, 3)
@@ -363,6 +364,7 @@ function sim_step()
     if ups_dirty then ups_rebuild() end
     if speed == 0 then return end
     if net_dirty then net_update() end
+    if tu_on and tu_step < TU_CLOCK then return end               -- (the tutorial's first lessons: no month passes yet)
     scan_tick = scan_tick + 1
     if scan_tick < SPEED_FRAMES[speed + 1] then return end
     scan_tick = 0

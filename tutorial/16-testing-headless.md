@@ -14,6 +14,7 @@ One limit first, stated plainly because the rest depends on it: **every run in t
 - [Testing the keyboard and the mouse](#testing-the-keyboard-and-the-mouse)
 - [Testing the controls](#testing-the-controls)
 - [Testing the build tree](#testing-the-build-tree)
+- [Testing the in-game tutorial](#testing-the-in-game-tutorial)
 - [Testing the examples of this tutorial](#testing-the-examples-of-this-tutorial)
 - [What testing found](#what-testing-found)
 - [What it cannot tell you](#what-it-cannot-tell-you)
@@ -138,6 +139,10 @@ The expected numbers are computed in the script from the rules, not copied from 
 ## Testing the build tree
 
 `tools/upgrade_test.py` uses the keyboard pipe of the mouse test, and cards that it writes itself in the game's save format (like `make_bigsave.py`), to reach states a player needs hours for. It checks that a locked tool is refused with a message that says why; that an upgrade costs what the info panel says (300 cr for a Tier 2 turret) and that `U` and the tool key both do it; that a hospital opens Tier 3, and that a colony with 600 colonists is refused one; that the missile battery unlocks at the milestone a month after it is reached; that a saved colony with upgraded buildings loads with the same levels; and that each new defence kills what it is meant to (flak against meteors and rocks, tesla against crawlers, missiles against worms and leviathans) in each of the four biomes. The last group of checks is about the memory card (chapter 13): a boot with no card, every save and load key pressed with no card, and a card removed in the middle of play must give no CPU error and no crash (also while the volume rows are changed). Before that, a block of checks reads `cur_state` for a tile the tool can build on, one it can upgrade (yellow) and one it cannot use (red), and checks that Shift + click upgrades for 200 cr. The run takes about four minutes, and it prints `ok` or `FAIL` for each check like the others.
+
+## Testing the in-game tutorial
+
+`tools/tutorial_test.py` plays the twenty lessons of chapter 10's in-game tutorial from the title to the end, three times: with the gamepad, with the keyboard and with the mouse alone. Each device is a small class with the same verbs (`move`, `choose`, `build`, `paint`), written to do *what the panel tells the player to do with that device*, so a lesson whose instructions are wrong for one of them fails. It found three things that reading the code had not: a goal that was met before its lesson began, a camera left off the colony after the side buttons turned the view, and a tap of the d-pad lost in a garbage collection, which takes eight frames. The last one showed up as a test that failed on one build and passed on the next, and was found by printing the input counters frame by frame until one of them stood still.
 
 ## Testing the examples of this tutorial
 

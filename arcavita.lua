@@ -71,6 +71,7 @@
 --#include "src/terrain.lua"
 --#include "src/devices.lua"
 --#include "src/ui.lua"
+--#include "src/tutorial.lua"
 --#include "src/save.lua"
 --#include "src/screens.lua"
 
@@ -100,21 +101,26 @@ function game_loop()
     if set_dirty and (gs ~= GS_PLAY or menu == MENU_NONE) then settings_save() end
     ioports.gpu.texture = atlas
     if gs == GS_PLAY then
+        tu_input()
         play_input()
         if menu == MENU_NONE and gs == GS_PLAY then
             sim_step()
             if speed > 0 then events_update() end
         end
+        if gs == GS_PLAY then tu_update() end
         if gs == GS_PLAY then
             camera_update(false)
             cur_state = cursor_state()
             zm_reserve()
             draw_world()
             draw_flare()
+            tu_draw_marks()
             draw_zoom_label()
             draw_hud()
             draw_info()
+            tu_draw()
             draw_menu()
+            tu_draw_menu()
         end
     elseif gs == GS_LOST then
         lost_update()

@@ -17,6 +17,10 @@ cenital está a un elemento del menú.
 
 ## Cómo se juega
 
+**TUTORIAL**, en el título, es el mejor comienzo: veinte lecciones cortas en una colonia de verdad, con las teclas del dispositivo
+que uses (mando, teclado o ratón) y casillas verdes que marcan dónde. START > **TUTORIAL...** salta una lección o lo termina; la
+colonia es tuya al acabar.
+
 Basta el mando; también se pueden usar teclado y ratón. El progreso se guarda en la tarjeta de memoria (3 ranuras).
 
 * **Cruceta**: mueve el cursor una casilla. **A**: construye con la herramienta, o mejora un edificio de su tipo.

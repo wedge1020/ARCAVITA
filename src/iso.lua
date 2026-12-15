@@ -213,6 +213,7 @@ function camera_update_iso(snap)
     if sx > SCREEN_W - 150 then nx = csx - (SCREEN_W - 150) end
     if sy < 80 then ny = csy - 80 end
     if sy > VIEW_H - 90 then ny = csy - (VIEW_H - 90) end
+    if tu_on and sy > VIEW_H - TU_MARGIN then ny = csy - (VIEW_H - TU_MARGIN) end      -- (above the tutorial's panel)
     if snap then
         nx = tx
         ny = ty

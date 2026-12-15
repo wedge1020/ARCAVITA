@@ -103,6 +103,7 @@ Every state has an update function that reads its own input, changes `gs` when i
 GS_TITLE --A on NEW COLONY--> GS_BIOME --A--> GS_PLAY --bankrupt--> GS_LOST --A--> GS_TITLE
     |                            ^ B                |  START > QUIT
     +--CONTINUE--> GS_SLOTS --A (a saved slot)------+
+    +--TUTORIAL--> GS_PLAY (with tu_on, chapter 10)
     +--HOW TO PLAY--> GS_HELP --B--> GS_TITLE
 ```
 
