@@ -160,6 +160,7 @@ function iso_set_rot(r, quick)
         iso_lfx = 1 iso_lfy = -1
     end
     iso_ox = iso_nv * 16
+    tr_set_rot()
     if quick then return end                -- the caller is about to call dome_set and to set the tiles
     iso_rim_rebuild()
     iso_dome_rows()
@@ -819,8 +820,9 @@ function draw_world_iso()
     end
     view_x = cam_x + shx
     view_y = cam_y - VIEW_Y0 + shy
+    tr_draw_ground()
+    tr_draw_back()
     ioports.gpu.texture = atlas
-    draw_background(biome, cam_x + 60, cam_y + 40)
     draw_ambient(biome)
     ioports.gpu.texture = isotex
     dm_draw_back()
@@ -830,6 +832,7 @@ function draw_world_iso()
     iso_draw_cursor(can_apply(tool))
     iso_draw_guns()
     dm_draw_front()
+    tr_draw_front()
     ioports.gpu.texture = atlas
     iso_draw_defense()
     draw_pips()

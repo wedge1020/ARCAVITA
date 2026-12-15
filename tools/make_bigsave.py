@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Write a memory card with a maxed-out colony in slot 1 (dome radius 16, every
 tile built): the worst case for drawing, the simulation and loading.
-    python3 tools/make_bigsave.py card.memc [biome 1..4 [view iso|top [rotation 0..3 [speed 0..3]]]]"""
+    python3 tools/make_bigsave.py card.memc [biome 1..4 [view iso|top [rotation 0..3 [speed 0..3 [radius 7..16]]]]]]"""
 import struct, sys, random
 card, biome = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 1
 view = 1 if len(sys.argv) > 3 and sys.argv[3] == 'top' else 2     # header word 33: 1 top-down, 2 isometric
 rot = int(sys.argv[4]) if len(sys.argv) > 4 else 0              # header word 34: the isometric view's rotation
 speed = int(sys.argv[5]) if len(sys.argv) > 5 else 3            # header word 11: 0 paused (for measuring), 1..3
-W, H, CX, CY, R = 48, 36, 24, 18, 16
+W, H, CX, CY = 48, 36, 24, 18
+R = int(sys.argv[6]) if len(sys.argv) > 6 else 16               # the dome's radius (header word 5): a smaller colony with the same density
 words = [0] * 262144
 def put(pos, v): words[24 + pos] = v & 0xFFFFFFFF
 rnd = random.Random(5)

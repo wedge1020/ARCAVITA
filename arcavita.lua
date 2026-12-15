@@ -18,6 +18,8 @@
 --#texture atlas "assets/atlas.png"
 -- The isometric sprites (tools/make_iso.py): appended after the atlas, texture ids follow the order.
 --#texture isotex "assets/iso.png"
+-- The land around the dome in the isometric view (tools/make_terrain.py): appended after the isometric sprites.
+--#texture terrtex "assets/terrain.png"
 
 -- Sounds: append new ones at the end (ids follow the order).
 --#sound snd_click    "assets/sfx/click.wav"
@@ -39,6 +41,7 @@
 
 --#include "src/atlas.lua"
 --#include "src/iso_atlas.lua"
+--#include "src/terrain_atlas.lua"
 --#include "src/const.lua"
 --#include "src/biome.lua"
 --#include "src/text.lua"
@@ -49,6 +52,7 @@
 --#include "src/render.lua"
 --#include "src/iso.lua"
 --#include "src/dome.lua"
+--#include "src/terrain.lua"
 --#include "src/devices.lua"
 --#include "src/ui.lua"
 --#include "src/save.lua"
@@ -59,6 +63,7 @@ gs = GS_TITLE
 function init()
     atlas_define()
     iso_define()
+    terr_define()
     trig_init()
     iso_init()
     map_alloc()

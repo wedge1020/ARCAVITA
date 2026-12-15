@@ -82,7 +82,7 @@ This gave the game a regression test with no test code in the game: build a colo
 Some states take too long to reach. A maxed colony, with the whole dome built, would need half an hour of scripted play. `tools/make_bigsave.py` writes one directly onto a memory card file in the game's own save format (chapter 13):
 
 ```python
-# tools/make_bigsave.py
+    python3 tools/make_bigsave.py card.memc [biome 1..4 [view iso|top [rotation 0..3 [speed 0..3 [radius 7..16]]]]]]"""
     python3 tools/make_bigsave.py card.memc [biome 1..4 [view iso|top [rotation 0..3 [speed 0..3]]]]"""
 ```
 

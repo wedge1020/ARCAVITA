@@ -146,7 +146,12 @@ emulator's own *Keyboard* gamepad device is not one.
 
 **ISO** (the default for a new colony): 2:1 diamond tiles (32x16 pixels), buildings
 that rise with their zone level, glass corridors along the two diagonals, the dome
-a translucent glass cap over the ground ellipse (see *The dome* below). **TOP** is the original flat 20x20 tile view, unchanged.
+a translucent glass cap over the ground ellipse (see *The dome* below), standing on a foundation ring in a landscape that
+goes on to the edge of the screen in every orientation: sea floor with kelp, rocks and coral (abyss), a station deck with
+antennas, tanks and solar panels whose edges drop into space (orbit), a basalt plain with lava rivers and volcano cones
+(ember), a cave floor with crystals, stalagmites, fungus and glowing cracks (chasm). The landscape sits on the same diamond
+grid as the colony and turns with it. **TOP** is the original flat 20x20 tile view, unchanged (its parallax background is
+as before).
 START > VIEW (left/right or A) switches at any time; the choice is saved with the
 colony (older saves open in ISO).
 
@@ -230,6 +235,11 @@ screen-sized ring sprite.
   (`--#texture isotex`, appended after `atlas`: texture ids follow the order of the
   hints). `python3 tools/iso_preview.py out.png [BIOME [ZOOM]]` renders a sample
   town and a contact sheet of it (needs PIL).
+* `assets/terrain.png` and `src/terrain_atlas.lua` (terrain region ids `RT_*`, the per-biome data and the four maps) come
+  from `python3 tools/make_terrain.py` (needs `cairocffi`): edit the script, not the files. It is the third texture
+  (`--#texture terrtex`, appended after `isotex`). Adding a texture means regenerating the build scripts
+  (`v32lua --build-scripts=sh,bat,make -o obj/arcavita.asm arcavita.lua`) and putting the `archive:` rule back at the end
+  of the `Makefile`.
 * The mouse pointer is the `MOUSE` sprite in `tools/make_atlas.py` (hotspot 1,1).
 * `assets/sfx/*.wav` and the placeholder music `assets/music/*.wav` come
   from `python3 tools/make_sounds.py` (needs `numpy`).
@@ -253,7 +263,8 @@ screen-sized ring sprite.
   turrets, effects), `render` (the top-down view and the drawing both views
   share: enemies, effects, threat arrows), `iso` (the isometric view), `ui`
   (HUD, menus, tools), `dome` (the glass dome), `devices` (keyboard and mouse), `save` (memory
-  card), `screens` (title, site choice, help, game over). `atlas.lua` and `iso_atlas.lua` are generated.
+  card), `terrain` (the land around the dome in the isometric view), `screens` (title, site choice, help, game over).
+  `atlas.lua`, `iso_atlas.lua` and `terrain_atlas.lua` are generated.
 * Every number is an integer; floats appear only for the GPU's scale and
   angle ports. Positions of moving things are pixels x 16.
 * Per-tile state lives in one array per property (`m_type`, `m_lvl`,
@@ -294,6 +305,24 @@ screen-sized ring sprite.
   * The corridor autotile, zone lots and levels, plants, services, the hub (a
     landmark), rubble, fire / flood / gas frames and the guns are all in
     `make_iso.py`; floors are the top-down plates drawn through the isometric matrix.
+  * *The land around the dome* (`terrain.lua`, art and maps from `tools/make_terrain.py`, texture `terrtex`; the isometric
+    view does not draw the parallax background any more, which saves about 13 points of GPU). Layers, back to front:
+    ground rectangles of 128x64 (four variants a biome, one rectangle is exactly 4 x 4 tiles and its corners are tile
+    vertices, so they join without seams; a rectangle wholly under the dome's floor is skipped); features of 4 x 4 tile
+    chunks (ember rivers and chasm cracks as pieces that join by a side mask, orbit deck edges and open space), turned with
+    the view through the same `ISO_ROTM` as corridors; the dome's foundation ring (strips in the dome's own arrays,
+    `dm_ring0` to `dm_ring1`); decorations behind the dome's centre; then the dome, the colony and the guns as before; then
+    the decorations in front. Decorations are sorted by tile depth (u + v of the rotated frame) and are only drawn a few
+    tiles outside the dome, so they never meet a building. Glow spots (additive) mark vents, crystals, fungus, antenna
+    lights and the cones' craters; kelp has two frames, lava breathes.
+  * *Terrain cost:* the map is one packed word per chunk (28 x 29 chunks, enough for every position of the camera in every
+    rotation). `tr_scan()` walks the chunks on the screen and builds the draw lists (already culled, sorted and with the
+    kelp's regions) only when the camera, the rotation or the dome's size changes; a frame draws the lists with a short
+    assembly loop (`tr_blit`, Lua fallback in the same function). The data is code (`terr_define`, `tr_data`, `tr_map_of`)
+    and the map of a biome is built on its first isometric frame, because table constructors cost about 160 cycles an
+    element and the tests assume the title is up by cartridge frame 30. On the optimized cart: a maxed colony costs about
+    1.2 points of CPU more than before and 58 to 65% of the GPU (64 to 67% before; the removed background pays for the
+    ground), and the medium colony of `playscript.py` about 2 points of CPU and 2.5 of GPU more.
 * HUD and info-panel strings are rebuilt only when their values change, so
   the collector runs rarely (no stalls in play).
 * Save format (memory card): slots of 2,048 words from word 32; a 64-word
@@ -315,7 +344,8 @@ screen-sized ring sprite.
   the START menu; in `iso` it steps the cursor with the same d-pad directions as `top`.
 * `tools/make_bigsave.py card.memc [biome [iso|top]]` writes a card with a maxed
   colony in slot 1 (the worst case for drawing): run it with the input
-  `DOWN@30,A@40,A@60` (CONTINUE, slot 1). A fourth argument sets the rotation (0..3).
+  `DOWN@30,A@40,A@60` (CONTINUE, slot 1). A fourth argument sets the rotation (0..3), a fifth the speed and a sixth the
+  dome's radius (7 to 16, default 16; a smaller colony leaves ground to see).
 * `tools/upgrade_test.py` (about 4 minutes) writes crafted cards and drives the keyboard in v32sim: locked items and
   locked upgrades are refused, an upgrade raises `m_lvl` and costs the scaled price, Mk III waits for the hospital and the
   colonists, the missile battery unlocks a month after the colonists are there, a save keeps upgrades and unlocks,

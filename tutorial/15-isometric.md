@@ -11,6 +11,7 @@ The first view of ARCAVITA is flat: a grid seen from above, 20-pixel tiles, simp
 - [The GPU budget: baked floor plates and blocks](#the-gpu-budget-baked-floor-plates-and-blocks)
 - [Flying things](#flying-things)
 - [The glass dome](#the-glass-dome)
+- [The land around the dome](#the-land-around-the-dome)
 - [Moving a cursor on a diamond grid](#moving-a-cursor-on-a-diamond-grid)
 - [The camera](#the-camera)
 - [Turning the view](#turning-the-view)
@@ -148,6 +149,29 @@ The dome is a half ellipsoid over the colony. A full-screen translucent sprite w
 The strips' positions are built once by `dm_build` (and again when the dome grows or the view changes), stored in arrays (`dm_x`, `dm_y`, angle, brightness, phase), and drawn by a short assembly loop, `dm_draw_group`, culled to the screen. The angle port of the GPU takes a *float*; in integer mode the angle is stored as "the bits of a float" (the comment of `dm_a` says so) and written as it is, one of the few places where integer mode meets a float. The strips' brightness follows the shield: full when it is full, dimmer as it drops, blinking under 25%, and a flicker of strips in turn when it is down. A hit sets `dm_flash` (chapter 11), which makes the whole dome flash and a ripple appear at the point of impact. The README gives the cost: about 2 to 3 points of CPU and about 10 points of GPU saved on a maxed colony compared with the screen-sized ring the dome replaced.
 
 ![The dome over a colony, being attacked](images/iso-disaster.png)
+
+## The land around the dome
+
+A dome on a plain background looks as if it floats, because nothing in the picture shares its grid. The fix is a landscape drawn on the same diamond grid and turned with the same rotation, so that the colony stands on something wherever the camera looks. The parallax background of the overhead view is not drawn in the isometric view any more: the ground covers the whole screen, and the old background (a sprite zoomed to twice its size, charged for its whole rectangle) cost about 13 points of GPU by itself, more than the ground costs.
+
+The ground is built from four layers, back to front, all in `src/terrain.lua`, with the art and the maps made by `tools/make_terrain.py` into a third texture, `terrtex`:
+
+1. **Rectangles of ground**, 128 by 64 pixels, four variants for each biome. A rectangle is exactly 4 by 4 tiles and its top-left corner is a tile's top vertex, so a rectangle costs only its own area on the GPU (a floor block is charged twice its diamond) and the rectangles lie side by side on the lattice. Only the tiles wholly inside a rectangle carry detail; the ones that straddle an edge are plain colour, which makes the joins invisible. Which variant goes where is a scramble of the rectangle's place, computed with a few integer operations. A rectangle wholly under the dome's floor is not drawn.
+2. **Features** of 4 by 4 tile chunks: lava rivers (ember), glowing cracks (chasm), the rim and wall of the station deck and the open space beyond it (orbit). A chunk's feature is a piece with a mask of the sides it touches, exactly like a corridor tile, and the mask is turned with the view by the same table, `ISO_ROTM` (chapter 8, and *Turning the view* below). The generator walks the rivers across the map so the pieces join.
+3. **The foundation ring**: grey strips along the ground ellipse, kept in the dome's own strip arrays and drawn with the same routine, before the floor so that the floor covers the inner half.
+4. **Decorations**: kelp, rocks, antennas, crystals. They are drawn like buildings: sorted by the depth of their tile, `u + v` of the rotated frame, those behind the dome's centre before the dome and the colony, those in front of it after. None is drawn within a few tiles of the dome, so a decoration never meets a building. Some have an additive glow spot (a vent, a crystal, an antenna's light that blinks); kelp has two frames.
+
+The map is one number for each chunk, a few fields packed in a word (the mask, the decoration's type and tile, its distance from the dome's centre). It is 28 by 29 chunks, which is every chunk that can be on the screen in any of the four rotations, so it also covers the camera at the very edge of the colony. Walking it for every frame would cost too much, so `tr_scan` walks only the chunks on the screen, and only when the camera, the rotation or the dome's size changes; it culls, sorts and resolves the regions, and leaves lists of packed words. A frame then draws the lists with a short assembly loop:
+
+```lua
+-- src/terrain.lua
+-- The lists of the window; an entry packs a screen position and a region or a decoration type in one word
+-- (x + 512, y + 512 in 11 bits each, the rest above): features, open space, decorations (and their depth).
+```
+
+The first version drew the same things with a plain Lua loop and a `draw()` call for each sprite, and cost 6.8 points of CPU more than the game without terrain; the lists and the loop brought it to 1.2 points on a maxed colony and about 2 on the playscript's medium one (optimized cart, README). Two more details come from the console: Vircon32 has no right-shift instruction, so the assembly unpacks the fields with `IDIV` and `AND`; and the data of the maps is not a table constructor in the source but straight-line code that fills the tables (`terr_define`, `tr_data`, `tr_map_of`), made by the generator, because a constructor costs about 160 cycles an element at start-up and the title must be up by cartridge frame 30 for the test scripts. The map of a biome is built when its first isometric frame is drawn.
+
+![Ember moon, rotated a quarter turn: rivers, rocks and a cone around the dome](images/iso-terrain.png)
 
 ## Moving a cursor on a diamond grid
 
@@ -359,6 +383,6 @@ The first line of the screen ends with `pick self-test 576 / 576` (144 tiles, fo
 
 ## What you have now
 
-A second view of the same game, with no change to the rules: a projection with no multiplications, a draw order that is also the sort, a window that draws only what can be seen, floor plates baked into the buildings, a dome made from strips, a cursor that walks straight rows, a camera that glides and a view that turns. The next chapter is about how all of this, which is hard to see on a console, was tested without one.
+A second view of the same game, with no change to the rules: a projection with no multiplications, a draw order that is also the sort, a window that draws only what can be seen, floor plates baked into the buildings, a landscape on the same grid, a dome made from strips, a cursor that walks straight rows, a camera that glides and a view that turns. The next chapter is about how all of this, which is hard to see on a console, was tested without one.
 
 Previous: [14. Performance](14-performance.md). Next: [16. Testing headless](16-testing-headless.md).

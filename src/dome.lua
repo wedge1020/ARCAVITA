@@ -18,6 +18,8 @@
 DM_HK = 70            -- height of the dome's outline above its centre, percent of its half width (isometric view)
 DM_STEP = 24          -- distance between strips (their length is 32, the ends fade over 8)
 DM_MAX = 420
+DM_RING_A = 5         -- the foundation ring lies this far outside the ground ellipse (pixels, across and along)
+DM_RING_B = 3
 
 dm_x = {}             -- strip centre relative to the dome's centre (screen pixels)
 dm_y = {}
@@ -39,6 +41,8 @@ dm_back0 = 1
 dm_spec0 = 1
 dm_grid0 = 1
 dm_end = 1
+dm_ring0 = 1          -- the foundation ring's strips (terrain.lua): dm_ring0 .. dm_ring1 - 1, after the groups above
+dm_ring1 = 1
 dm_gl = 0             -- the strip of the specular streak that carries the glint
 dm_h = 0              -- the dome's real height on the screen (isometric), for effects
 dm_aw = 0             -- half width of the dome's outline
@@ -151,6 +155,11 @@ function dm_build()
         for j = 1, 7 do
             if j & 1 == 1 then n = dm_meridian(n, ha, hb, dm_h, j * 32) end
         end
+        dm_end = n + 1
+        dm_ring0 = n + 1
+        n = dm_arc(n, ha + DM_RING_A, hb + DM_RING_B, 0, 0, 128, false)
+        n = dm_arc(n, ha + DM_RING_A, hb + DM_RING_B, 0, 128, 256, false)
+        dm_ring1 = n + 1
     else
         dm_h = r
         dm_crown0 = 1
@@ -161,7 +170,11 @@ function dm_build()
         n = dm_arc(n, r - 12, r - 12, 0, 148, 186, true)
         dm_grid0 = n + 1
     end
-    dm_end = n + 1
+    if view_mode ~= VM_ISO then
+        dm_end = n + 1
+        dm_ring0 = n + 1
+        dm_ring1 = n + 1
+    end
     dm_n = n
     dm_gl = (dm_spec0 + dm_grid0) // 2
 end
@@ -197,7 +210,7 @@ function dm_init()
     fast_ok = ok
 end
 
-function dm_draw_group(i0, i1, region, a, fl, fade, mg)
+function dm_draw_group(i0, i1, region, a, fl, fade, mg, ring)
     if a <= 0 or i0 >= i1 then return end
     dm_xlo = 0 - mg
     dm_xhi = SCREEN_W + mg
@@ -207,7 +220,7 @@ function dm_draw_group(i0, i1, region, a, fl, fade, mg)
     local gr = GLOW_R[biome]
     local gg = GLOW_G[biome]
     local gb = GLOW_B[biome]
-    if fade == 0 then col(gr, gg, gb, a) end
+    if fade == 0 and ring ~= 1 then col(gr, gg, gb, a) end        -- the ring (terrain.lua) keeps the caller's colour
     if fade == 0 and dm_fast == 1 then
         dm_qx = dm_px + i0 - 1
         dm_qy = dm_py + i0 - 1

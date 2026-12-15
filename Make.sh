@@ -86,6 +86,7 @@ echo Convert the textures and sounds
 echo --------------------------
 "$TEXCONV" assets/atlas.png -o obj/atlas.vtex || abort_build
 "$TEXCONV" assets/iso.png -o obj/iso.vtex || abort_build
+"$TEXCONV" assets/terrain.png -o obj/terrain.vtex || abort_build
 "$SNDCONV" assets/sfx/click.wav -o obj/click.vsnd || abort_build
 "$SNDCONV" assets/sfx/select.wav -o obj/select.vsnd || abort_build
 "$SNDCONV" assets/sfx/build.wav -o obj/build.vsnd || abort_build

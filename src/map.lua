@@ -162,6 +162,7 @@ function dome_set(r)
     end
     iso_rim_rebuild()
     iso_dome_rows()
+    tr_dome_changed()
     for by = 0, BLK_H - 1 do
         for bx = 0, BLK_W - 1 do
             local full = true

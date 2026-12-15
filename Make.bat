@@ -72,6 +72,7 @@ echo Convert the textures and sounds
 echo --------------------------
 "%TEXCONV%" assets\atlas.png -o obj\atlas.vtex || goto :failed
 "%TEXCONV%" assets\iso.png -o obj\iso.vtex || goto :failed
+"%TEXCONV%" assets\terrain.png -o obj\terrain.vtex || goto :failed
 "%SNDCONV%" assets\sfx\click.wav -o obj\click.vsnd || goto :failed
 "%SNDCONV%" assets\sfx\select.wav -o obj\select.vsnd || goto :failed
 "%SNDCONV%" assets\sfx\build.wav -o obj\build.vsnd || goto :failed
