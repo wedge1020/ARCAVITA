@@ -503,21 +503,57 @@ function draw_edges()
     col_white()
 end
 
--- Turret guns turn toward their targets.
+-- Level tint of a gun (multiply colour): Mk I as drawn, Mk II cool, Mk III gold.
+function gun_tint(l)
+    if l == 1 then col(170, 235, 255, 255)
+    elseif l == 2 then col(255, 220, 120, 255)
+    else col_white() end
+end
+
+-- The glow on a tesla coil's head (additive): a slow pulse, a bright flash for a few frames after a discharge.
+function tesla_glow(j, sx, sy, scale)
+    if tur_ang[j] > 0 then tur_ang[j] = tur_ang[j] - 1 end
+    local a = 80 + sinb(anim * 5 + j * 30) // 24 + tur_ang[j] * 12
+    ioports.gpu.blending("add")
+    col(120, 210, 255, clamp(a, 0, 255))
+    ioports.gpu.region = R_DGLOW
+    ioports.gpu.x = sx
+    ioports.gpu.y = sy
+    ioports.gpu.scaleX = scale
+    ioports.gpu.scaleY = scale
+    ioports.gpu.draw("zoom")
+    ioports.gpu.blending("alpha")
+    col_white()
+end
+
+-- Guns turn toward their targets (turrets, missile launchers, flak; the coil has a glowing head instead).
 function draw_tile_extras()
     for j = 1, tur_n do
         local sx = tur_x[j] - view_x
         local sy = tur_y[j] - view_y
         if sx > -20 and sx < SCREEN_W + 20 and sy > 0 and sy < PANEL_Y + 20 then
-            if enemy_n == 0 then tur_ang[j] = tur_ang[j] + 6 end
-            ioports.gpu.region = R_GUN
-            ioports.gpu.x = sx
-            ioports.gpu.y = sy
-            ioports.gpu.angle = float(tur_ang[j]) / 1000.0
-            ioports.gpu.draw("rotate")
+            local dk = tur_k[j]
+            if dk == 4 then
+                tesla_glow(j, sx, sy, 0.6 + 0.02 * tur_l[j])
+            else
+                if enemy_n == 0 then tur_ang[j] = tur_ang[j] + 6 end
+                if dk == 1 then ioports.gpu.region = R_GUN elseif dk == 2 then ioports.gpu.region = R_MGUN else ioports.gpu.region = R_FGUN end
+                local gl = tur_l[j]
+                if gl > 0 then gun_tint(gl) end
+                ioports.gpu.x = sx
+                ioports.gpu.y = sy
+                ioports.gpu.angle = float(tur_ang[j]) / 1000.0
+                ioports.gpu.draw("rotate")
+                if gl > 0 then col_white() end
+            end
         end
     end
 end
+
+-- The colour of a kind of defence's range ring
+DEF_COLR = { 255, 255, 255, 90 }
+DEF_COLG = { 80, 170, 240, 200 }
+DEF_COLB = { 80, 60, 90, 255 }
 
 -- Overlay colours, one translucent square per tile.
 function overlay_color(i)
@@ -553,13 +589,17 @@ end
 function draw_overlay()
     if overlay == OV_NONE then return end
     if overlay == OV_DEFENSE then
-        -- turret ranges as rings of tiles
-        col(255, 80, 80, 70)
+        -- the range of every defence as a ring of dots, in the colour of its kind
         for j = 1, tur_n do
+            local dk = tur_k[j]
+            col(DEF_COLR[dk], DEF_COLG[dk], DEF_COLB[dk], 80)
             local cx = tur_x[j] - view_x
             local cy = tur_y[j] - view_y
-            for a = 0, 255, 8 do
-                box(cx + cosb(a) * TURRET_RANGE // 1024 - 2, cy + sinb(a) * TURRET_RANGE // 1024 - 2, 4, 4)
+            local r = tur_r[j]
+            local st = 8
+            if r > 250 then st = 4 end
+            for a = 0, 255, st do
+                box(cx + cosb(a) * r // 1024 - 2, cy + sinb(a) * r // 1024 - 2, 4, 4)
             end
         end
         col_white()
@@ -650,6 +690,54 @@ function draw_enemies()
     end
 end
 
+-- A line of the beam sprite (additive) from (x1, y1) to (x2, y2).
+function draw_beam_seg(x1, y1, x2, y2, r, g, b, a)
+    local dx = x2 - x1
+    local dy = y2 - y1
+    local len = isqrt(dx * dx + dy * dy)
+    ioports.gpu.blending("add")
+    col(r, g, b, a)
+    ioports.gpu.region = R_BEAM
+    ioports.gpu.x = x1
+    ioports.gpu.y = y1
+    ioports.gpu.scaleX = float(len) / 4.0
+    ioports.gpu.scaleY = 1.0
+    ioports.gpu.angle = math.atan2(float(dy), float(dx))
+    ioports.gpu.draw("rotozoom")
+    ioports.gpu.blending("alpha")
+    col_white()
+end
+
+-- A level pip row on every upgraded building (Mk II: two silver pips, Mk III: three gold ones).
+function draw_pips()
+    for n = 1, up_n do
+        local i = up_i[n]
+        local x = (i - 1) % MAP_W
+        local y = (i - 1) // MAP_W
+        local sx = 0
+        local sy = 0
+        if view_mode == VM_ISO then
+            iso_uv(x, y)
+            sx = (iso_u - iso_v) * 16 + iso_ox - view_x
+            sy = (iso_u + iso_v) * 8 + ISO_OY - view_y + 11
+        else
+            sx = x * TILE - view_x + 10
+            sy = y * TILE - view_y + 17
+        end
+        if sx > -10 and sx < SCREEN_W + 10 and sy > 20 and sy < PANEL_Y + 6 then
+            local l = m_lvl[i]
+            local reg = R_PIP_0
+            if l >= 2 then reg = R_PIP_1 end
+            ioports.gpu.region = reg
+            ioports.gpu.y = sy
+            for j = 0, l do
+                ioports.gpu.x = sx - l * 3 + j * 6
+                ioports.gpu.draw()
+            end
+        end
+    end
+end
+
 function draw_fx()
     for k = 1, FX_MAX do
         if fx_on[k] then
@@ -688,20 +776,76 @@ function draw_fx()
             elseif kind == FX_BEAM then
                 w2s(fx_x2[k], fx_y2[k])
                 if view_mode == VM_ISO then sy = sy - 12 end        -- the muzzle is above the base
-                local dx = sc_x - sx
-                local dy = sc_y - sy
-                local len = isqrt(dx * dx + dy * dy)
+                draw_beam_seg(sx, sy, sc_x, sc_y, 255, 255, 255, t * 40)
+            elseif kind == FX_MISS then
+                -- a missile flies from the launcher to the target in 12 frames, with a smoke trail
+                w2s(fx_x2[k], fx_y2[k])
+                local ex = sc_x
+                local ey = sc_y
+                if view_mode == VM_ISO then sy = sy - 14 end
+                local p = 12 - t
+                local mx = sx + (ex - sx) * p // 12
+                local my = sy + (ey - sy) * p // 12
                 ioports.gpu.blending("add")
-                col(255, 255, 255, t * 40)
-                ioports.gpu.region = R_BEAM
-                ioports.gpu.x = sx
-                ioports.gpu.y = sy
-                ioports.gpu.scaleX = float(len) / 4.0
-                ioports.gpu.scaleY = 1.0
-                ioports.gpu.angle = math.atan2(float(dy), float(dx))
-                ioports.gpu.draw("rotozoom")
+                for j = 1, 4 do
+                    col(255, 190, 120, 160 - j * 36)
+                    draw(R_SPARK, sx + (ex - sx) * (p - j) // 12, sy + (ey - sy) * (p - j) // 12)
+                    if p - j < 0 then break end
+                end
                 ioports.gpu.blending("alpha")
                 col_white()
+                ioports.gpu.region = R_MSL
+                ioports.gpu.x = mx
+                ioports.gpu.y = my
+                ioports.gpu.angle = math.atan2(float(ey - sy), float(ex - sx))
+                ioports.gpu.draw("rotate")
+            elseif kind == FX_FLAK then
+                w2s(fx_x2[k], fx_y2[k])
+                if view_mode == VM_ISO then sy = sy - 10 end
+                draw_beam_seg(sx, sy, sc_x, sc_y, 255, 200, 90, t * 60)
+                ioports.gpu.blending("add")
+                col(255, 220, 140, t * 50)
+                draw(R_SPARK, sc_x, sc_y)
+                ioports.gpu.blending("alpha")
+                col_white()
+            elseif kind == FX_PULSE then
+                -- the coil's ring grows to its range (a circle of the world: an ellipse in the isometric view)
+                local rr = fx_x2[k] * (16 - t) // 16
+                ioports.gpu.blending("add")
+                col(120, 210, 255, t * 14)
+                ioports.gpu.region = R_SHIELDHIT
+                if view_mode == VM_ISO then sy = sy - 8 end
+                ioports.gpu.x = sx
+                ioports.gpu.y = sy
+                if view_mode == VM_ISO then
+                    ioports.gpu.scaleX = float(rr) * 1.13 / 9.0
+                    ioports.gpu.scaleY = float(rr) * 0.57 / 9.0
+                else
+                    ioports.gpu.scaleX = float(rr) / 9.0
+                    ioports.gpu.scaleY = float(rr) / 9.0
+                end
+                ioports.gpu.draw("zoom")
+                ioports.gpu.blending("alpha")
+                col_white()
+            elseif kind == FX_ARC then
+                -- a jagged arc from the coil's head to the victim
+                w2s(fx_x2[k], fx_y2[k])
+                local ex = sc_x
+                local ey = sc_y
+                if view_mode == VM_ISO then sy = sy - 24 end
+                local ax = sx
+                local ay = sy
+                for j = 1, 3 do
+                    local bx = sx + (ex - sx) * j // 3
+                    local by = sy + (ey - sy) * j // 3
+                    if j < 3 then
+                        bx = bx + math.random(-6, 6)
+                        by = by + math.random(-6, 6)
+                    end
+                    draw_beam_seg(ax, ay, bx, by, 160, 225, 255, t * 40)
+                    ax = bx
+                    ay = by
+                end
             else
                 ioports.gpu.blending("add")
                 col(255, 240, 180, t * 20)
@@ -776,6 +920,7 @@ function draw_world_top()
     ioports.gpu.texture = isotex
     dm_draw_front()
     ioports.gpu.texture = atlas
+    draw_pips()
     draw_enemies()
     draw_fx()
     draw_threat_arrows()

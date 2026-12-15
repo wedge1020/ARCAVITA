@@ -13,7 +13,7 @@ This chapter closes the book. It lists what you built and the order it was built
 
 ## What you built
 
-A colony builder for the Vircon32, in fifteen Lua files (6,380 lines, of which about 860 are the two generated atlas tables), with these parts, each the subject of a chapter:
+A colony builder for the Vircon32, in sixteen Lua files (7,750 lines, of which about 900 are the two generated atlas tables), with these parts, each the subject of a chapter:
 
 | Part | Chapters | The idea in one line |
 |---|---|---|
@@ -25,7 +25,7 @@ A colony builder for the Vircon32, in fifteen Lua files (6,380 lines, of which a
 | Drawing | 7, 15 | a glyph cache, two views of the same data, draw order as depth |
 | The simulation | 9 | one row per tick, demand and supply, approval |
 | Interface | 10 | tools, menus, cached strings, then a keyboard and a mouse merged into the gamepad's counters |
-| Disasters | 11, 12 | a pool of small state machines, a shield that absorbs, biomes as table rows |
+| Disasters and defence | 11, 12 | a pool of small state machines, a shield that absorbs, a build tree of levels and unlocks held in tables, biomes as table rows |
 | Saving | 13 | zero first, magic last, check before touching |
 | Speed | 14, 16 | measure, do nothing when there is nothing to do, hand-write two loops |
 

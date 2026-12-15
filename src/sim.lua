@@ -29,8 +29,9 @@ flare_months = 0
 disaster_penalty = 0
 ev_cooldown = 0
 milestones = 0
-n_pylon = 0
+n_pylon = 0           -- shield pylon points (PYLON_PTS: 2, 3 or 4 a pylon by level)
 pop_peak = 0
+unlocked = 0          -- the build tree: bits U_* of what has been unlocked (saved)
 
 scan_row = 0
 scan_tick = 0
@@ -38,8 +39,8 @@ acc_pop = 0
 acc_wj = 0
 acc_mj = 0
 acc_pdem = 0
-acc_power_n = 0
-acc_air_n = 0
+acc_power_pct = 0     -- percent of a Mk I plant's output, summed over the connected plants
+acc_air_pct = 0
 acc_pylon_n = 0
 acc_hab_n = 0
 acc_serv = 0
@@ -50,8 +51,8 @@ function sim_reset_acc()
     acc_wj = 0
     acc_mj = 0
     acc_pdem = 0
-    acc_power_n = 0
-    acc_air_n = 0
+    acc_power_pct = 0
+    acc_air_pct = 0
     acc_pylon_n = 0
     acc_hab_n = 0
     acc_serv = 0
@@ -89,6 +90,7 @@ function sim_new(b)
     milestones = 0
     n_pylon = 0
     pop_peak = 0
+    unlocked = 0
     scan_row = 0
     scan_tick = 0
     sim_reset_acc()
@@ -200,12 +202,13 @@ function sim_tile(i, x, y)
         acc_pdem = acc_pdem + POWER_USE[tp] * l
         return
     end
-    acc_upkeep = acc_upkeep + UPKEEP[tp]
-    acc_pdem = acc_pdem + POWER_USE[tp]
+    local l = m_lvl[i]             -- Mk I to III (0..2): upkeep and power use grow with it
+    acc_upkeep = acc_upkeep + (UPKEEP[tp] * UPG_UPK[l + 1] + 50) // 100
+    acc_pdem = acc_pdem + (POWER_USE[tp] * UPG_PWR[l + 1] + 50) // 100
     if conn then
-        if t == T_POWER then acc_power_n = acc_power_n + 1
-        elseif t == T_AIR then acc_air_n = acc_air_n + 1
-        elseif t == T_PYLON then acc_pylon_n = acc_pylon_n + 1 end
+        if t == T_POWER then acc_power_pct = acc_power_pct + UPG_OUT[l + 1]
+        elseif t == T_AIR then acc_air_pct = acc_air_pct + UPG_OUT[l + 1]
+        elseif t == T_PYLON then acc_pylon_n = acc_pylon_n + PYLON_PTS[l + 1] end
     end
 end
 
@@ -232,14 +235,14 @@ function sim_month()
     local jobs = jobs_work + jobs_mkt
     local out = POWER_OUT[biome]
     if flare_months > 0 then out = out // 2 end
-    power_sup = acc_power_n * out
+    power_sup = acc_power_pct * out // 100
     power_dem = acc_pdem
     power_ratio = ratio(power_sup, power_dem)
-    air_sup = acc_air_n * AIR_OUT[biome]
+    air_sup = acc_air_pct * AIR_OUT[biome] // 100
     air_dem = pop
     air_ratio = ratio(air_sup, air_dem)
     n_pylon = acc_pylon_n
-    shield_max = 40 + n_pylon * 40
+    shield_max = 40 + n_pylon * 20
     if shield > shield_max then shield = shield_max end
 
     -- demand
@@ -277,6 +280,7 @@ function sim_month()
     if month_total % 12 == 0 then snd(snd_month) end
     sim_warnings()
     sim_milestones()
+    unlock_check(true)
     events_monthly()
 
     if credits < 0 then
@@ -300,15 +304,13 @@ function sim_warnings()
 end
 
 MILESTONE_POP = { 500, 2000, 5000, WIN_POP }
-MILESTONE_MSG = { "Outpost grows: 500 colonists!", "Settlement: 2,000 colonists!",
-                  "Township: 5,000 colonists!", "ARCOLOGY! 10,000 colonists call it home." }
 function sim_milestones()
     if pop > pop_peak then pop_peak = pop end
     local bit = 1
     for k = 1, 4 do
         if milestones & bit == 0 and pop >= MILESTONE_POP[k] then
             milestones = milestones | bit
-            say(MILESTONE_MSG[k], 4)
+            say(MILESTONE_MSG[k] .. TXT_BONUS .. fmt_cr(1000 * k) .. ".", 4)
             credits = credits + 1000 * k
             snd(snd_select)
         end
@@ -316,10 +318,51 @@ function sim_milestones()
     end
 end
 
+-- ------------------------------------------------------------ the build tree
+-- Which unlocks (bits U_*) the colony qualifies for: a number of colonists (the peak) and, for most, a building that
+-- has to exist (the first Mk II clinic is the hospital; n_hosp). Once unlocked, always unlocked (the mask is saved).
+function unlock_wanted()
+    local pk = max_i(pop_peak, pop)
+    local w = 0
+    if pk >= UNL_POP[1] then w = w | U_MK2 end
+    if pk >= UNL_POP[2] and n_hosp > 0 then w = w | U_MK3 end
+    if pk >= UNL_POP[3] and type_count[T_REPAIR + 1] > 0 then w = w | U_MISSILE end
+    if pk >= UNL_POP[4] and type_count[T_TURRET + 1] > 0 then w = w | U_FLAK end
+    if pk >= UNL_POP[5] and type_count[T_PYLON + 1] > 0 then w = w | U_TESLA end
+    return w
+end
+
+-- Unlock what has become available; loud: announce it (the message line, queued behind a milestone's).
+function unlock_check(loud)
+    local w = unlock_wanted()
+    local new = w - (w & unlocked)
+    if new == 0 then return end
+    unlocked = unlocked | new
+    if not loud then return end
+    local s = ""
+    local bit = 1
+    for k = 1, 5 do
+        if new & bit ~= 0 then
+            if s ~= "" then s = s .. ", " end
+            s = s .. UNLOCK_NAME[k]
+        end
+        bit = bit * 2
+    end
+    say_later(TXT_UNLOCKED .. s, 4)
+    snd(snd_select)
+end
+
+function tool_locked(k)
+    local b = TOOL_LOCK[k]
+    return b ~= 0 and unlocked & b == 0
+end
+
 function sim_step()
+    -- the lists the guns and the level pips are drawn from follow the map even while the game is paused
+    if turrets_dirty then turrets_rebuild() end
+    if ups_dirty then ups_rebuild() end
     if speed == 0 then return end
     if net_dirty then net_update() end
-    if turrets_dirty then turrets_rebuild() end
     scan_tick = scan_tick + 1
     if scan_tick < SPEED_FRAMES[speed + 1] then return end
     scan_tick = 0

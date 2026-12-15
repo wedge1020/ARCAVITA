@@ -11,6 +11,7 @@ A colony takes hours to build, so it must survive switching the console off. The
 - [Loading: check, then touch](#loading-check-then-touch)
 - [What is not saved, and why](#what-is-not-saved-and-why)
 - [The menus](#the-menus)
+- [No card in the console](#no-card-in-the-console)
 - [Try it: the example](#try-it-the-example)
 - [Testing without a console](#testing-without-a-console)
 - [What you have now](#what-you-have-now)
@@ -44,9 +45,9 @@ function slot_base(s)
 end
 ```
 
-A slot is a **header** of 64 words (only 34 are used, which leaves room to add fields without moving the tiles) and then **one word per tile**: 64 + 1,728 = 1,792 words of 2,048. The three slots end at word 6,176, so the game uses about 2% of the card.
+A slot is a **header** of 64 words (only 35 are used, which leaves room to add fields without moving the tiles) and then **one word per tile**: 64 + 1,728 = 1,792 words of 2,048. The three slots end at word 6,176, so the game uses about 2% of the card.
 
-The header's word 0 is the magic number. The other fields, in the order the code writes them: biome, month, credits, population, dome radius, tax, shield, approval, cursor x and y, speed, months in debt, a checksum (word 13), event cooldown, milestones, flare months, workers, jobs, supply and demand of power and air, three zone demands, income and upkeep, shield maximum, pylon count, disaster penalty, peak population, and the view (word 33).
+The header's word 0 is the magic number. The other fields, in the order the code writes them: biome, month, credits, population, dome radius, tax, shield, approval, cursor x and y, speed, months in debt, a checksum (word 13), event cooldown, milestones, flare months, workers, jobs, supply and demand of power and air, three zone demands, income and upkeep, shield maximum, pylon count, disaster penalty, peak population, the view (word 33), the rotation (word 34) and the build tree's unlock mask (word 35).
 
 ## Packing a tile in one word
 
@@ -58,7 +59,7 @@ A tile has four fields, and they fit in one word. The comment at the top of the 
 --   type | level << 5 | damage << 7 | floor variant << 11
 ```
 
-Type takes 5 bits (up to 31 kinds, and there are 15), level 2 bits (0 to 3), damage 4 bits (0 to 15, the number of months a fire has burned) and the floor variant 1 bit. The bit operators `|`, `<<`, `>>` and `&` are plain Lua 5.3 operators in v32lua and compile to one instruction each. Writing and reading are mirror images:
+Type takes 5 bits (up to 31 kinds, and there are 17), level 2 bits (0 to 3), damage 4 bits (0 to 15, the number of months a fire has burned) and the floor variant 1 bit. The level is the build tree's Mk I, II and III (chapter 11). The bit operators `|`, `<<`, `>>` and `&` are plain Lua 5.3 operators in v32lua and compile to one instruction each. Writing and reading are mirror images:
 
 ```lua
 -- src/save.lua
@@ -71,7 +72,7 @@ Type takes 5 bits (up to 31 kinds, and there are 15), level 2 bits (0 to 3), dam
             if t >= T_COUNT then t = T_EMPTY end
             m_var[i] = (w >> 11) & 1
             if t ~= T_EMPTY then
-                tile_set(x, y, t, (w >> 5) & 3)
+                tile_set(x, y, t, lv)
                 m_dmg[i] = (w >> 7) & 15
             end
 ```
@@ -154,13 +155,26 @@ Reading the card costs little but is not free, so `slots_scan()` runs when a men
 
 Anything that can be derived is not saved: the connection map (`net_update()` rebuilds it), the list of turrets, the coverage arrays (`tile_set` fills them), the effects, the enemies, the camera. Anything transient is not saved either: an event that is happening is not stored, `events_reset()` clears it on load. A player who saves in the middle of a meteor shower and loads it again gets a calm colony. That is a deliberate simplification and a small exploit; the game accepts it, as a cheaper design than storing the 24 enemy slots.
 
-The format is written so that old saves keep loading. The view (word 33) is stored as `1 + view_mode`, and the comment in the code says what an old save has there: "0, in older saves: isometric". The rotation of the isometric view (word 34, `iso_rot`, 0 to 3) was added later in the next free word, and a save from before it has a 0 there, which is the default rotation. A word that old versions never wrote reads as 0 on a zeroed card, which is mapped to a default. (On loading, the rotation is set *before* the tiles are, because the corridors' cached sprites depend on it.) This is why the header has spare words: adding a field never moves the tiles, and a missing field has to have a sensible value as zero.
+The format is written so that old saves keep loading. The view (word 33) is stored as `1 + view_mode`, and the comment in the code says what an old save has there: "0, in older saves: isometric". The rotation of the isometric view (word 34, `iso_rot`, 0 to 3) was added later in the next free word, and a save from before it has a 0 there, which is the default rotation. The unlock mask (word 35, `unlocked`) came with the build tree. On loading, the game also runs `unlock_check`, so a save without that word gets whatever its population already earned, and a level read from the card is limited to what its tile type allows (`UPG_MAX * UPG_OK`), so a damaged word cannot make a Mk IX hospital. A word that old versions never wrote reads as 0 on a zeroed card, which is mapped to a default. (On loading, the rotation is set *before* the tiles are, because the corridors' cached sprites depend on it.) This is why the header has spare words: adding a field never moves the tiles, and a missing field has to have a sensible value as zero.
 
 The device settings (KBD/MOUSE off or auto) are not in the slot, since they are properties of the player's hardware and not of a colony.
 
 ## The menus
 
-The SAVE and LOAD menus show the three slots with `slot_label(k)`, which turns the cached header fields into a line like `SLOT 1   ABYSS  Y3 M5  pop 1,240`. An empty slot says `- empty -`, and a missing card is reported in the message bar (`No memory card: insert one to save.`) and nothing else happens. The title screen calls `any_save()` so that the CONTINUE entry appears only when there is something to continue. Ctrl+S on the keyboard saves to `quick_slot`, the slot last saved to or loaded from.
+The SAVE and LOAD menus show the three slots with `slot_label(k)`, which turns the cached header fields into a line like `SLOT 1   ABYSS  Y3 M5  pop 1,240`. An empty slot says `- empty -`, and a missing card is reported in the message bar (`No memory card: insert one to save.`) and nothing else happens. The title screen calls `any_save()` so that the CONTINUE entry appears only when there is something to continue, and dimmed when there is no card. Ctrl+S on the keyboard saves to `quick_slot`, the slot last saved to or loaded from.
+
+## No card in the console
+
+The desktop emulator puts a memory card in the console by itself, so on that emulator the question never comes up. Others do not, a card can be taken out while a game runs, and reading `memcard[n]` with no card is a memory access error. So every access in `src/save.lua` goes through one test, made right before the access and never kept from an earlier frame:
+
+```lua
+-- src/save.lua
+function card_ok()
+    return ioports.mem.connected
+end
+```
+
+`slots_scan` asks it once for each slot, `any_save` asks it first, and `save_game` and `load_game` start with it: with no card they say `No memory card: insert one to save.` (or `to load`), play the error sound, and return before any `memcard` access, including `memcard.title`. The title screen shows CONTINUE dimmed, and a line says that progress cannot be saved. The slots menu shows the same warning. Ctrl+S goes through `save_game`, so it is covered too. The rule for new code is the one in the comment above `card_ok`: no `memcard[...]` and no `memcard.title()` without it. The test for this, in `tools/upgrade_test.py`, boots v32sim without a card file, presses every save and load key, and starts a session on a card that is then removed with `unload memc` in the middle of play; none of them may produce a CPU error.
 
 ![The colony after a load](images/iso-colony.png)
 

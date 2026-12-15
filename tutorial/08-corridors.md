@@ -110,12 +110,14 @@ A walk costs one pass over all connected corridors, a few thousand operations. T
 ```lua
 -- src/sim.lua
 function sim_step()
+    -- the lists the guns and the level pips are drawn from follow the map even while the game is paused
+    if turrets_dirty then turrets_rebuild() end
+    if ups_dirty then ups_rebuild() end
     if speed == 0 then return end
     if net_dirty then net_update() end
-    if turrets_dirty then turrets_rebuild() end
 ```
 
-A drag of ten corridor pieces over ten frames costs ten walks in the worst case, and a burst of changes inside one frame costs one. The same flag pattern is used for the turret list. Note the first line: when the game is paused (`speed == 0`) nothing is rebuilt, so the "connected" markers shown while paused can be one change behind. The player does not see this, because the change is applied the moment the game resumes, but it is a place to look if a test about connectivity at speed 0 fails.
+A drag of ten corridor pieces over ten frames costs ten walks in the worst case, and a burst of changes inside one frame costs one. The same flag pattern is used for the turret list. Note the order: the turret and pip lists are rebuilt even while the game is paused (`speed == 0`), so a gun built on pause appears at once, but the network is not, so the "connected" markers shown while paused can be one change behind. The player does not see this, because the change is applied the moment the game resumes, but it is a place to look if a test about connectivity at speed 0 fails.
 
 ## Autotiling: a mask of four bits
 

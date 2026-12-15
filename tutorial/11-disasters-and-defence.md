@@ -1,6 +1,6 @@
 # 11. Disasters and defence
 
-A colony that only grows is not a game. Something must go wrong, the player must be able to do something about it, and the result must be fair: a loss should feel like a mistake the player can name. This chapter is the module `src/events.lua`: the monthly roll, attackers as small state machines, the shield, the turrets and the repair bays, and the numbers that were tuned until it played well. It ends with the lessons about balancing that the sources support, and a note on what they do not record.
+A colony that only grows is not a game. Something must go wrong, the player must be able to do something about it, and the result must be fair: a loss should feel like a mistake the player can name. This chapter is the module `src/events.lua`: the monthly roll, attackers as small state machines, the shield, the defences, the build tree and the repair bays, and the numbers that were tuned until it played well. It ends with the lessons about balancing that the sources support, and a note on what they do not record.
 
 ## Contents
 
@@ -10,7 +10,8 @@ A colony that only grows is not a game. Something must go wrong, the player must
 - [Enemies as state machines](#enemies-as-state-machines)
 - [The shield](#the-shield)
 - [Damage to tiles](#damage-to-tiles)
-- [Turrets](#turrets)
+- [Defences](#defences)
+- [The build tree](#the-build-tree)
 - [Repair bays and fire](#repair-bays-and-fire)
 - [Things that fly: the isometric lift](#things-that-fly-the-isometric-lift)
 - [Balancing](#balancing)
@@ -170,7 +171,7 @@ Two things make this cheap to write. First, **phases are integers that only incr
 
 ## The shield
 
-The dome has a shield, in points. The maximum is 40, plus 40 for each pylon. It regenerates `1 + pylons` points once every 60 frames (one second), only when the power ratio is at least 50:
+The dome has a shield, in points. The maximum is 40, plus 20 for each pylon point (`n_pylon`; a Mk I pylon is 2 points, Mk II 3, Mk III 4). It regenerates `1 + n_pylon // 2` points once every 60 frames (one second), only when the power ratio is at least 50:
 
 ```lua
 -- src/events.lua
@@ -178,7 +179,7 @@ The dome has a shield, in points. The maximum is 40, plus 40 for each pylon. It 
     if shield_regen_t >= 60 then
         shield_regen_t = 0
         if power_ratio >= 50 and shield < shield_max then
-            shield = min_i(shield_max, shield + 1 + n_pylon)
+            shield = min_i(shield_max, shield + 1 + n_pylon // 2)
         end
     end
 ```
@@ -223,9 +224,9 @@ An attack that gets through calls `damage_tile_at(px, py, sev)`. Severity 0 only
 
 The hub can be damaged (its flag is set, and it shows) but is never destroyed, and a corridor never catches fire. Without the first rule a lucky meteor ends the game on the spot, and without the second a single fire cuts the network in two and the player has to chase a failure that looks like a bug. A direct hit can still turn a corridor into rubble, and then the connectivity rules of chapter 8 explain the red tiles.
 
-## Turrets
+## Defences
 
-A turret is a tile; to be useful it must be on the network, so the same connectivity that supplies homes with air supplies a turret with its power. Every frame, if any enemy is alive and the power ratio is at least 25, each connected turret counts down its cooldown, and when it reaches 0 it looks for the nearest enemy in 200 pixels and fires:
+There are four kinds of defence, and one loop serves them all. A defence is a tile; to be useful it must be on the network, so the same connectivity that supplies homes with air supplies a defence with its power. The kind of a tile type is a table (`DEF_KIND`: 1 laser turret, 2 missile battery, 3 flak gun, 4 tesla coil), and range, reload and damage are tables indexed by kind and level, flattened into one array of twelve entries (`(kind - 1) * 3 + level + 1`). Every frame, if any enemy is alive and the power ratio is at least 25, each connected defence counts down its cooldown, and when it reaches 0 it tries to fire:
 
 ```lua
 -- src/events.lua
@@ -235,12 +236,22 @@ function turrets_update()
     if enemy_n <= 0 or power_ratio < 25 then return end
     for j = 1, tur_n do
         local i = tur_i[j]
-        if m_conn[i] == net_gen and m_type[i] == T_TURRET then
+        local dk = tur_k[j]
+        if m_conn[i] == net_gen and DEF_KIND[m_type[i] + 1] == dk then
 ```
 
-The line `m_conn[i] == net_gen` is the generation-counter trick of chapter 8, used a second time: "is this turret connected" costs one compare. The distance test compares **squared** distances, `d < bd` with `bd` starting at `TURRET_RANGE2` (200 times 200), so no square root appears in the inner loop, which runs for each turret over each of 24 slots.
+The line `m_conn[i] == net_gen` is the generation-counter trick of chapter 8, used a second time: "is this defence connected" costs one compare. The defence list (`tur_i`, `tur_k`, `tur_l`, `tur_r`) is rebuilt by `turrets_rebuild` whenever a defence is placed or removed, so the loop never walks the whole map. `defence_fire` returns the new cooldown, or 0 when nothing was in range, which makes an idle defence look again on the next frame. The distance test compares **squared** distances, so no square root appears in the inner loop, which runs for each defence over each of 24 enemy slots.
 
-A hit takes 2 hit points, the cooldown is 18 frames (so a turret does about 6.7 points a second), and a kill by a turret pays a bounty:
+The four kinds differ in what they hit and how:
+
+| Defence | Range (Mk I) | Reload | Hit | Targets |
+|---|---|---|---|---|
+| Laser turret | 200 px | 18 frames | 2 | nearest enemy of any kind |
+| Missile battery | 340 px | 140 frames | 14, and half of it as splash | the toughest heavy enemy: pirate, leviathan, worm, crawler |
+| Flak gun | 130 px | 6 frames | 1 | only the light ones: meteor, lava, bolt, rock, crawler |
+| Tesla coil | 130 px | 130 frames | 3, and a 80 frame slow | everything in range at once |
+
+Which enemy kinds a defence can hit is also data: `DEF_HIT` is a mask with one row of eight entries per kind, indexed by enemy kind. A slowed enemy is a counter, `e_slow`, per enemy: while it is above 0 the enemy is updated on every other frame only, which halves its speed with no change to the enemy code. A kill by any defence pays a bounty:
 
 ```lua
 -- src/events.lua
@@ -252,9 +263,57 @@ A hit takes 2 hit points, the cooldown is 18 frames (so a turret does about 6.7 
             credits = credits + bounty
 ```
 
-A leviathan with 60 to 100 hit points takes 30 to 50 hits, which is 9 to 15 seconds of one turret's fire; four turrets in range kill it in 2 to 4 seconds. A turret costs $600 with $12 a month upkeep (`BUILD_COST` and `UPKEEP` at index 12), and the leviathan's bounty is $600, so one kill pays for one turret. That is what makes turrets feel like an investment and not a tax.
+A leviathan with 60 to 100 hit points takes 30 to 50 laser hits, which is 9 to 15 seconds of one turret's fire; four turrets in range kill it in 2 to 4 seconds. A turret costs 600 cr with 12 cr a month upkeep (`BUILD_COST` and `UPKEEP` at index 12), and the leviathan's bounty is 600 cr, so one kill pays for one turret. That is what makes defences feel like an investment and not a tax.
 
-One more detail: the first line of the function is a **guard to do nothing**. With no enemy alive, no per-turret work happens, which is every frame of a quiet colony. The same shape, "return early when there is nothing to do", appears in most of the per-frame code and is the cheapest optimization in the game.
+One more detail: the first line of the function is a **guard to do nothing**. With no enemy alive, no per-defence work happens, which is every frame of a quiet colony. The same shape, "return early when there is nothing to do", appears in most of the per-frame code and is the cheapest optimization in the game.
+
+## The build tree
+
+The first twelve tools are the whole game for the first hour. The rest of the build tree is a way to spend a rich colony's money, and it is built from three plain tables and one monthly check, so that nothing in it touches the early game.
+
+**Levels.** A building that is not a zone has a level in `m_lvl`: 0 is Mk I, 1 is Mk II, 2 is Mk III. (Zones already used that array for density; the tree leaves them alone.) Using a tool on a building of the same kind upgrades it, instead of refusing. Four tables, indexed by level, say what a level changes:
+
+```lua
+-- src/const.lua
+UPG_COST_PCT = { 50, 90 }
+UPG_UPK = { 100, 140, 180 }
+UPG_PWR = { 100, 130, 160 }
+UPG_OUT = { 100, 150, 200 }
+```
+
+The first is the price of the step as a per cent of the base cost (Mk II costs half of a new building, Mk III nine tenths), the others are per cent multipliers of upkeep, power use and output. A plant that supplies 100 units at Mk I supplies 150 at Mk II; a clinic's radius, a repair bay's width and a defence's range, reload and damage are looked up in their own tables by the same index.
+
+**Unlocks.** Some tools and levels start locked. Each unlock is one bit of `unlocked`, and `UNL_POP` holds the number of colonists each needs. Three of them also need a building:
+
+```lua
+-- src/sim.lua
+function unlock_wanted()
+    local pk = max_i(pop_peak, pop)
+    local w = 0
+    if pk >= UNL_POP[1] then w = w | U_MK2 end
+    if pk >= UNL_POP[2] and n_hosp > 0 then w = w | U_MK3 end
+    if pk >= UNL_POP[3] and type_count[T_REPAIR + 1] > 0 then w = w | U_MISSILE end
+    if pk >= UNL_POP[4] and type_count[T_TURRET + 1] > 0 then w = w | U_FLAK end
+    if pk >= UNL_POP[5] and type_count[T_PYLON + 1] > 0 then w = w | U_TESLA end
+    return w
+end
+```
+
+It uses the **peak** population, so a colony that shrinks after a disaster does not lose what it earned, and `unlock_check` ORs the result into `unlocked`, so an unlock is never taken back. It runs once a month, and after every build and upgrade (the hospital, a Mk II clinic, is counted by `tile_set` in `n_hosp`). `unlocked` is saved in word 35 of the slot header and recomputed after a load, which means an old save that has no such word still gets what its colony has already earned.
+
+| Item | Cost | Upkeep a month | Unlocked by | Effect at Mk I / II / III |
+|---|---|---|---|---|
+| Mk II upgrades | 50% of the price | x1.4 | 500 colonists | see below |
+| Mk III upgrades | 90% of the price | x1.8 | 2,000 colonists and a hospital (a Mk II clinic) | see below |
+| Flak gun | 700 cr | 10 cr | 250 colonists and a turret | range 130 / 150 / 170 px, reload 6 / 5 / 4 frames, light targets |
+| Missile battery | 1,800 cr | 25 cr | 1,000 colonists and a repair bay | range 340 / 380 / 420 px, hit 14 / 20 / 28, splash 26 / 32 / 38 px |
+| Tesla coil | 1,500 cr | 20 cr | 3,000 colonists and a pylon | range 130 / 150 / 170 px, hit 3 / 5 / 8, slow 80 / 100 / 120 frames |
+
+For the older buildings the upgrade gives: power plant and air plant output 100 / 150 / 200 per cent; clinic, guard post and park radius larger (the clinic's Mk II is the hospital, the park's the plaza); repair bay width 1 / 1 / 2; turret range 200 / 230 / 260 px with hits 2 / 3 / 4 and reload 18 / 15 / 12 frames; pylon shield points 2 / 3 / 4. The player sees the level as pips under the building (two silver ones for Mk II, three gold for Mk III) in both views, and as a tinted gun head on the defences. `draw_pips` draws them from a short list of upgraded tiles, `up_i`, which is rebuilt only when an upgradeable tile changes, in the same way as the turret list.
+
+The names, costs and requirements shown to the player come from tables in `src/text.lua` (`TOOL_NAME`, `TYPE_LVL_NAME`, `TOOL_REQ`, `LVL_REQ`), and the build menu draws a locked row dimmed with its requirement on the right. Adding a fifth defence is therefore a matter of adding an entry to each table and a sprite to the atlas, and then one `if` to `unlock_wanted`.
+
+The balance was checked as the earlier section describes, by a scripted test and not by feel: `tools/upgrade_test.py` (chapter 16) places each defence against its enemies in every biome and checks that it kills them, and it also checks that a locked item refuses and that the unlock arrives at its milestone.
 
 ## Repair bays and fire
 
@@ -312,7 +371,7 @@ What the sources show about how the numbers were found, and what they do not:
 - **Make the chance depend on size, not on the calendar.** The cap of 15% and the +1% per 500 residents came from one thought: an early city should be mostly safe, and a big one should be tested often. A fixed rate was too gentle for a large colony and too cruel for a small one.
 - **Give every disaster an answer.** Each event has a defence that the player can buy before it starts: shields and pylons for meteors, bolts and crawlers; turrets for leviathans, pirates and worms; repair bays for fire and gas. If an event has no answer, it is a coin flip and not a game.
 - **Never kill the colony in one blow.** The hub and the corridors are protected from fire, the shield absorbs a hit at a time, and damage is a flag that spreads for months and can be reversed. A loss should be slow enough that the player sees it coming.
-- **Make losing explicit.** The colony is lost after 12 months in debt, or at once when the debt passes $8,000, with $20,000 at the start. The player gets a message when the credits go below zero and twelve months to react.
+- **Make losing explicit.** The colony is lost after 12 months in debt, or at once when the debt passes 8,000 cr, with 20,000 cr at the start. The player gets a message when the credits go below zero and twelve months to react.
 - **A colony nobody tends does die.** In the scripted play-through used for the profiles of chapter 14, where nobody reacts to events, the population peaks at 275 in month 49 and falls to 0 at about frame 4,300 once a flood has turned its only power plant (far from the one repair bay) into rubble and the brownout has emptied the homes. That is the intended difficulty at the other end: the game is not a toy that plays itself.
 - **Test by forcing.** The DISASTERS menu starts any event on demand. Balancing a rare event by waiting for it to happen is not practical, and it is also how the game's screenshots of disasters were taken.
 

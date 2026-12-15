@@ -62,7 +62,10 @@ T_TURRET = 11
 T_PYLON = 12
 T_HUB = 13
 T_RUBBLE = 14
-T_COUNT = 15
+T_MISSILE = 15           -- the build tree's defences (types 15 and up; the save word keeps the type in 5 bits)
+T_FLAK = 16
+T_TESLA = 17
+T_COUNT = 18
 ```
 
 Costs, upkeep and power use are then plain arrays indexed by `type + 1` (`BUILD_COST`, `UPKEEP`, `POWER_USE`), which is why a tile type has to be a small dense integer and not a name.
@@ -200,10 +203,10 @@ end
 -- src/map.lua
 -- What a tile type and level contribute to the coverage maps, times sign.
 function cov_tile(t, lvl, x, y, sign)
-    if t == T_CLINIC then cov_apply(cov_health, x, y, RAD_CLINIC, sign)
-    elseif t == T_GUARD then cov_apply(cov_safety, x, y, RAD_GUARD, sign)
-    elseif t == T_REPAIR then cov_apply(cov_repair, x, y, RAD_REPAIR, sign)
-    elseif t == T_PARK then cov_apply(cov_park, x, y, RAD_PARK, sign)
+    if t == T_CLINIC then cov_apply(cov_health, x, y, RAD_CLINIC[lvl + 1], sign)
+    elseif t == T_GUARD then cov_apply(cov_safety, x, y, RAD_GUARD[lvl + 1], sign)
+    elseif t == T_REPAIR then cov_apply(cov_repair, x, y, RAD_REPAIR[lvl + 1], sign * REPAIR_W[lvl + 1])
+    elseif t == T_PARK then cov_apply(cov_park, x, y, RAD_PARK[lvl + 1], sign)
     elseif t == T_HUB then
         cov_apply(cov_health, x, y, RAD_HUB, sign)
         cov_apply(cov_safety, x, y, RAD_HUB, sign)
@@ -248,7 +251,7 @@ function tile_set(x, y, t, lvl)
     tile_reg(x, y - 1)
     tile_reg(x, y + 1)
     net_dirty = true
-    if ot == T_TURRET or t == T_TURRET then turrets_dirty = true end
+    if DEF_KIND[ot + 1] > 0 or DEF_KIND[t + 1] > 0 then turrets_dirty = true end
 end
 ```
 

@@ -47,7 +47,8 @@ for b = 1, VB_N do
     mv_c[b] = 0
 end
 
-kb_esc = 0             -- what the held Escape key does: 0 not held, 1 START, 2 B, 3 nothing (chosen when it goes down)
+kb_esc = 0             -- what the held Backspace (or Escape, the fallback) key does: 0 not held, 1 START, 2 B, 3 nothing (chosen
+                       -- when it goes down)
 in_fast = false        -- Shift is held: the cursor moves 4 tiles at a time
 dev_pause_prev = 2     -- the speed to come back to after a pause
 quick_slot = 0         -- Ctrl+S saves here: the slot last saved to or loaded from
@@ -90,22 +91,22 @@ for k = 1, 16 do
 end
 
 -- the buttons beside the tool strip (shown with a mouse): rows of three
-MB_X = 420
-MB_W = 56
-MB_DX = 58
+MB_X = 468
+MB_W = 42
+MB_DX = 43
 MB_Y = PANEL_Y + 3
 MB_H = 12
 MB_DY = 13
-MB_LABEL = { "MENU", "BUILD", "INFO", "OVERLAY", "VIEW", "PAUSE" }
+MB_LABEL = { "MENU", "BUILD", "INFO", "LAYER", "VIEW", "PAUSE" }
 
 DEV_LABEL = { "KBD/MOUSE    < AUTO >", "KBD/MOUSE    < AUTO > KBD", "KBD/MOUSE    < AUTO > MOUSE",
               "KBD/MOUSE  < AUTO > KBD+MOUSE", "KBD/MOUSE    < OFF >" }
 
--- the keys that pick a tool, in the order of the tools: 1-9, 0, -, =, \
-HOTKEY_LABEL = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "\\" }
+-- the keys that pick a tool, in the order of the tools: 1-9, 0, -, =, \, [, ], ;
+HOTKEY_LABEL = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "\\", "[", "]", ";" }
 
 HINT_PAD = "A build  B info  hold B fast  X menu  X+L/R turn  X+UP/DOWN view  Y overlay  L/R tool"
-HINT_KBD = "Arrows/WASD move  Enter build  I info  X menu  Z/C turn  V view  O overlay  1-9 tool  Esc"
+HINT_KBD = "WASD move  Enter build  U upgrade  I info  M menu  X builds  Z/C turn  V view  Bksp back"
 HINT_MOUSE = "Click build  Right-click info  Right-drag or edges scroll  Middle pick tool"
 
 function dev_hint()
@@ -184,16 +185,23 @@ function dev_pause()
 end
 
 -- ------------------------------------------------------------ keyboard
--- What Escape does when it goes down: START in the colony without a menu and on the game over screen, nothing on
--- the title (START would pick its item), B (back) everywhere else.
-function kb_esc_target()
+-- What Backspace does when it goes down: back (the gamepad's B) in a menu and on the site, slot and help screens,
+-- START on the game over screen, nothing in the colony without a menu and on the title.
+function kb_back_target()
     if gs == GS_PLAY then
-        if menu == MENU_NONE then return 1 end
+        if menu == MENU_NONE then return 3 end
         return 2
     end
     if gs == GS_LOST then return 1 end
     if gs == GS_TITLE then return 3 end
     return 2
+end
+
+-- The fallback Escape (which opens the emulator's own menu on some systems, so nothing advertises it): as it always
+-- did, START in the colony without a menu and on the game over screen, nothing on the title, B elsewhere.
+function kb_esc_target()
+    if gs == GS_PLAY and menu == MENU_NONE then return 1 end
+    return kb_back_target()
 end
 
 -- A key that went down (an event of kbd.event(), the key code): the keys that are no buttons.
@@ -205,11 +213,12 @@ function kb_hotkey(code, ctrl)
     elseif code == 48 then k = 10                             -- 0
     elseif code == 45 then k = 11                             -- -
     elseif code == 61 then k = 12                             -- =
-    elseif code == 92 then k = 13 end                         -- \
+    elseif code == 92 then k = 13                             -- \
+    elseif code == 91 then k = 14                             -- [
+    elseif code == 93 then k = 15                             -- ]
+    elseif code == 59 then k = 16 end                         -- ;
     if k > 0 and not ctrl then
-        tool = k
-        snd(snd_click)
-        if menu == MENU_BUILD then menu_close() end
+        if select_tool(k) and menu == MENU_BUILD then menu_close() end
         return
     end
     if menu ~= MENU_NONE then return end
@@ -223,6 +232,8 @@ function kb_hotkey(code, ctrl)
     elseif code == 99 and not ctrl then cam_turn(1)           -- C  rotate right
     elseif code == 112 and not ctrl then dev_pause()          -- P
     elseif code == 118 and not ctrl then toggle_view()        -- V
+    elseif code == 117 and not ctrl then                      -- U  upgrade what is under the cursor
+        if inside(cur_x, cur_y) then upgrade_tile(idx(cur_x, cur_y), cur_x, cur_y) end
     elseif code == 115 and ctrl then save_game(quick_slot)    -- Ctrl+S
     end
 end
@@ -250,9 +261,13 @@ function kb_update()
     local tab = key("tab")
     kv_h[VB_L] = (not ctrl and key("q")) or (tab and shift)
     kv_h[VB_R] = (not ctrl and key("e")) or (tab and not shift)
-    kv_h[VB_START] = false
-    if key("escape") then
-        if kb_esc == 0 then kb_esc = kb_esc_target() end
+    kv_h[VB_START] = gs == GS_PLAY and not ctrl and key("m")          -- M: the colony options menu (START)
+    local bk = key("backspace")
+    local es = key("escape")
+    if bk or es then
+        if kb_esc == 0 then
+            if bk then kb_esc = kb_back_target() else kb_esc = kb_esc_target() end
+        end
         if kb_esc == 1 then kv_h[VB_START] = true
         elseif kb_esc == 2 then kv_h[VB_B] = true end
     else
@@ -308,7 +323,7 @@ end
 
 function mo_tool_at(x, y)
     if y < PANEL_Y or y >= PANEL_Y + 28 or x < 2 then return 0 end
-    local k = (x - 2) // 23 + 1
+    local k = (x - 2) // STRIP_DX + 1
     if k > TOOL_COUNT then return 0 end
     return k
 end
@@ -345,8 +360,7 @@ function mo_play(ml, mm, mr, pl, pm, pr_)
     -- left
     if ml and not pl then
         if mo_tool > 0 then
-            tool = mo_tool
-            snd(snd_click)
+            select_tool(mo_tool)
         elseif mo_btn > 0 then
             mo_press_button(mo_btn)
         elseif mo_y < 22 and mo_x >= 590 then
@@ -390,12 +404,9 @@ function mo_play(ml, mm, mr, pl, pm, pr_)
             local t = m_type[idx(mo_tx, mo_ty)]
             local k = 0
             if t == T_CORR then k = 2
-            elseif t >= T_HAB and t <= T_PYLON then k = t + 1
+            elseif t >= T_HAB and t <= T_TESLA and t ~= T_HUB and t ~= T_RUBBLE then k = TYPE_TOOL[t + 1]
             elseif t == T_RUBBLE then k = TOOL_BULLDOZE end
-            if k > 0 then
-                tool = k
-                snd(snd_click)
-            end
+            if k > 0 then select_tool(k) end
         end
     end
     -- the pointer at the edge of the screen scrolls the map

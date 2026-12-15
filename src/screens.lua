@@ -86,7 +86,7 @@ function title_update()
             biome_sel = title_biome
             snd(snd_select)
         elseif title_sel == 2 then
-            if has_save then
+            if card_ok() and has_save then
                 gs = GS_SLOTS
                 menu_sel = 1
                 slots_scan()
@@ -115,7 +115,7 @@ function title_update()
             col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 110)
             box(220, y - 4, 200, 26)
             col(255, 255, 255, 255)
-        elseif k == 2 and not has_save then
+        elseif k == 2 and not (has_save and card_ok()) then
             col(110, 120, 140, 255)
         else
             col(190, 210, 230, 255)
@@ -123,7 +123,7 @@ function title_update()
         bigtxtc(320, y, s, 1)
     end
     col(150, 170, 200, 255)
-    if not ioports.mem.connected then txtc(320, 290, "No memory card: progress cannot be saved.") end
+    if not card_ok() then txtc(320, 290, TXT_NO_CARD_TITLE) end
     txtc(320, 336, "v32lua  -  integer runtime  -  mark & sweep GC")
     col_white()
 end
@@ -205,60 +205,154 @@ function slots_update()
     col_white()
 end
 
-HELP_P1 = {
-    "Build a colony inside the dome and keep it alive.",
-    "1. Lay CORRIDORS out from the hub. Buildings only work",
-    "   when they touch a corridor linked to the hub.",
-    "2. Zone HABITAT (homes), WORKSHOPS (industry) and",
-    "   MARKETS (shops). Zones grow when there is demand:",
-    "   watch the H W M bars at the bottom right.",
-    "3. Build POWER and AIR plants. Homes without air empty.",
-    "4. Clinics, guard posts and gardens raise land value.",
-    "   Repair bays put out fires and seal breaches.",
-    "5. Turrets and shield pylons defend against attacks.",
-    "6. Expand the dome from the START menu as you grow.",
-    "",
-    "The dome's glow shows the shield: it flickers out when the",
-    "shield is down and buildings take the hits.",
-    "The cursor tile glows. In the ISO view the d-pad arrows follow the",
-    "diamonds (the little compass shows where each goes): hold one to walk",
-    "a straight row. Hold X: L R turn the view, UP overhead, DOWN ISO.",
-}
-
-HELP_P2 = {
-    "GAMEPAD  (port 1)",
-    "D-pad moves the cursor (ISO: RIGHT goes down-right, DOWN down-left,",
-    "LEFT up-left, UP up-right)  A build (hold to paint)  B info (hold: 4)",
-    "L R tool   Y overlay   START options, save and load",
-    "X tap build menu   X + L R rotate   X + UP overhead   X + DOWN iso",
-    "",
-    "KEYBOARD  (v32kbd, port 3 = the emulator's Gamepad 3)",
-    "Arrows or WASD move (Shift: 4 tiles)   Enter or Space build",
-    "I or B info   X menu   O overlay   Q E or Tab tool   V view",
-    "X + Q E or Z C rotate   X + W S overhead / iso   1-9 0 - = \\ tool",
-    "P pause   , . speed   Ctrl+S save   Esc options / back",
-    "",
-    "MOUSE  (v32mouse, port 4 = the emulator's Gamepad 4)",
-    "The tile cursor follows the pointer   Left click or drag build",
-    "Right click info   Right drag or screen edge scroll",
-    "Middle click picks the tool of the building under the pointer",
-    "Click the tool strip, the buttons beside it and the menus",
-}
-
-
+-- ------------------------------------------------------------ the help pages
+-- HELP_PAGE (text.lua) is laid out once per page, the first time it is shown: every paragraph is wrapped to
+-- HELP_COLS characters and justified (the extra width of a line is shared out between its words, the last line of a
+-- paragraph stays left aligned), table rows have their label in a first column and their text wrapped and justified in
+-- the second. The result is kept as one entry per word: hl_x, hl_y (pixels), hl_g (the word's glyphs, util.lua),
+-- hl_c (colour: 0 text, 1 heading, 2 label). Drawing a page is then a loop with no allocation.
+HELP_X0 = 61               -- the text box: HELP_COLS * FONT_W = 518 pixels wide, centred in the panel (40, 560 wide)
+HELP_Y0 = 46
+HELP_LINE = 14
 help_page = 1
+help_n = {}                -- per page: the number of words, and the arrays
+help_x = {}
+help_y = {}
+help_g = {}
+help_c = {}
+help_built = {}
+HELP_N = #HELP_PAGE
+for k = 1, HELP_N do help_built[k] = false end
+
+-- Words of s (a table of start and end positions), wrapped to `cols` characters; calls add(a, b, justify, last)
+-- through the arrays below. Returns the y after the paragraph.
+hw_a = {}
+hw_b = {}
+hw_n = 0
+
+function help_words(s)
+    hw_n = 0
+    local n = #s
+    local i = 1
+    while i <= n do
+        while i <= n and string.byte(s, i) == 32 do i = i + 1 end
+        if i > n then break end
+        local a = i
+        while i <= n and string.byte(s, i) ~= 32 do i = i + 1 end
+        hw_n = hw_n + 1
+        hw_a[hw_n] = a
+        hw_b[hw_n] = i - 1
+    end
+end
+
+-- Lay the words of s out from column x (pixels) over `cols` characters starting at y; colour c. Returns the new y.
+function help_para(pg, s, x, y, cols, c)
+    help_words(s)
+    local w = 1
+    local total = hw_n
+    while w <= total do
+        -- as many words as fit
+        local first = w
+        local chars = hw_b[w] - hw_a[w] + 1
+        local last = w
+        while last < total do
+            local nxt = hw_b[last + 1] - hw_a[last + 1] + 1
+            if chars + 1 + nxt > cols then break end
+            chars = chars + 1 + nxt
+            last = last + 1
+        end
+        local count = last - first + 1
+        local is_last = last >= total
+        local letters = 0
+        for j = first, last do letters = letters + hw_b[j] - hw_a[j] + 1 end
+        -- the gaps: even when justified (the remainder spread along the line), one space on the last line
+        local gaps = count - 1
+        local free = cols * FONT_W - letters * FONT_W
+        local each = FONT_W
+        local rem = 0
+        if not is_last and gaps > 0 then
+            each = free // gaps
+            rem = free - each * gaps
+        end
+        local px = x
+        for j = first, last do
+            local n = help_n[pg] + 1
+            help_n[pg] = n
+            help_x[pg][n] = px
+            help_y[pg][n] = y
+            help_g[pg][n] = glyphs_sub(s, hw_a[j], hw_b[j])
+            help_c[pg][n] = c
+            px = px + (hw_b[j] - hw_a[j] + 1) * FONT_W + each
+            -- the extra pixels go to the gaps evenly (gap g gets one when the running share crosses a whole number)
+            if rem > 0 and not is_last then
+                local g = j - first + 1
+                if (g * rem) // gaps > ((g - 1) * rem) // gaps then px = px + 1 end
+            end
+        end
+        y = y + HELP_LINE
+        w = last + 1
+    end
+    return y
+end
+
+function help_layout(pg)
+    help_n[pg] = 0
+    help_x[pg] = {}
+    help_y[pg] = {}
+    help_g[pg] = {}
+    help_c[pg] = {}
+    local y = HELP_Y0
+    local page = HELP_PAGE[pg]
+    for k = 1, #page do
+        local s = page[k]
+        local sep = nil
+        for q = 1, #s do
+            if string.byte(s, q) == 124 then
+                sep = q
+                break
+            end
+        end
+        if s == "" then
+            y = y + 7
+        elseif string.byte(s, 1) == 35 then
+            -- a heading
+            y = y + 2
+            local n = help_n[pg] + 1
+            help_n[pg] = n
+            help_x[pg][n] = HELP_X0
+            help_y[pg][n] = y
+            help_g[pg][n] = glyphs_sub(s, 2, #s)
+            help_c[pg][n] = 1
+            y = y + HELP_LINE
+        elseif sep then
+            local y0 = y
+            local n = help_n[pg] + 1
+            help_n[pg] = n
+            help_x[pg][n] = HELP_X0
+            help_y[pg][n] = y
+            help_g[pg][n] = glyphs_sub(s, 1, sep - 1)
+            help_c[pg][n] = 2
+            y = help_para(pg, string.sub(s, sep + 1), HELP_X0 + HELP_LABEL_COLS * FONT_W, y, HELP_COLS - HELP_LABEL_COLS, 0)
+            y = y + 3
+        else
+            y = help_para(pg, s, HELP_X0, y, HELP_COLS, 0)
+            y = y + 5
+        end
+    end
+    help_built[pg] = true
+end
 
 function help_update()
     local last = false
     if pr(IN_A) or pr(IN_START) then
-        if help_page == 2 then last = true else help_page = 2 snd(snd_click) end
+        if help_page == HELP_N then last = true else help_page = help_page + 1 snd(snd_click) end
     end
-    if pr(IN_RIGHT) and help_page == 1 then
-        help_page = 2
+    if pr(IN_RIGHT) and help_page < HELP_N then
+        help_page = help_page + 1
         snd(snd_click)
     end
-    if pr(IN_LEFT) and help_page == 2 then
-        help_page = 1
+    if pr(IN_LEFT) and help_page > 1 then
+        help_page = help_page - 1
         snd(snd_click)
     end
     if last or pr(IN_B) then
@@ -266,23 +360,34 @@ function help_update()
         snd(snd_click)
         return
     end
+    if not help_built[help_page] then help_layout(help_page) end
     backdrop(title_biome)
     biome = title_biome
     panel(40, 16, 560, 320)
     col(255, 255, 255, 255)
-    if help_page == 1 then txtc(320, 26, "HOW TO PLAY  1/2") else txtc(320, 26, "CONTROLS  2/2") end
-    col(200, 220, 240, 255)
-    if help_page == 1 then
-        for k = 1, 17 do txt(60, 48 + (k - 1) * 15 + (k > 11 and 4 or 0), HELP_P1[k]) end
-    else
-        for k = 1, 17 do
-            if k == 1 or k == 7 or k == 13 then col(255, 220, 110, 255) else col(200, 220, 240, 255) end
-            txt(60, 44 + (k - 1) * 15, HELP_P2[k])
-        end
+    txtc(320, 26, hs_help_title(help_page))
+    local pg = help_page
+    for n = 1, help_n[pg] do
+        local c = help_c[pg][n]
+        if c == 0 then col(200, 220, 240, 255)
+        elseif c == 1 then col(255, 220, 110, 255)
+        else col(255, 255, 255, 255) end
+        txt_g(help_x[pg][n], help_y[pg][n], help_g[pg][n])
     end
     col(150, 170, 200, 255)
-    if help_page == 1 then txtc(320, 318, "A next page   B back") else txtc(320, 318, "A or B back   LEFT previous page") end
+    if help_page < HELP_N then txtc(320, 318, HELP_FOOT_FIRST) else txtc(320, 318, HELP_FOOT_LAST) end
     col_white()
+end
+
+-- "HOW TO PLAY  1/5", made once per page
+hs_help = {}
+function hs_help_title(pg)
+    local s = hs_help[pg]
+    if s == nil then
+        s = HELP_TITLE[pg] .. "  " .. pg .. "/" .. HELP_N
+        hs_help[pg] = s
+    end
+    return s
 end
 
 function lost_update()

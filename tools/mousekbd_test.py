@@ -3,14 +3,14 @@
 
     python3 tools/mousekbd_test.py [--rom bin/arcavitaOpt.v32] [--out DIR] [--view iso|top|both]
 
-v32sim runs in --batch mode with `--v32kbd=2 --v32mouse=3` (the ports the game reads, v32lua's 0-based ports 2 and
-3: the emulator's Gamepad 3 and Gamepad 4) and is fed commands through a pipe: `mouse move`, `mouse click`, `kbd
+v32sim runs in --batch mode with `--v32kbd=2 --v32mouse=3` (the keyboard in v32sim's gamepad slot 2 and the mouse in
+slot 3, which the emulator's menus call Gamepad 3 and Gamepad 4: v32lua counts ports from 0) and is fed commands through a pipe: `mouse move`, `mouse click`, `kbd
 key`, `run N`. Between commands the script reads the game's globals out of RAM (`x/d`; addresses from
 obj/arcavitaOpt.asm, tables through their array part), so it can aim the pointer at a tile from the camera and
 check the map afterwards. One session per view: title (click NEW COLONY, click the centre of the site screen),
 tool strip clicks, hover = cursor, click and drag to build corridors, a zone by hotkey, right click info, middle
-click pick, right-drag and edge scrolling, Escape for the START menu and a mouse click on its VIEW row, Ctrl+S, the
-gamepad (port 0) moving the cursor at the same time. Screenshots go to the output folder. Exit status 0 when every
+click pick, right-drag and edge scrolling, M for the START menu, Backspace to close it (Escape as a fallback),
+a mouse click on its VIEW row, locked tools refusing to be picked, Ctrl+S, the gamepad moving the cursor at the same time. Screenshots go to the output folder. Exit status 0 when every
 check passed.
 
 Needs a built cartridge (make) and v32sim in the PATH."""
@@ -146,23 +146,23 @@ def session(view):
         check('click on the site screen starts the colony', s.g('gs') == 4)
         biome = s.g('biome')
         if view == 'top':
-            # the START menu by Escape, the VIEW row by mouse
-            s.key('esc')
-            check('Escape opens the options menu', s.g('menu') == 1)
+            # the START menu by M, the VIEW row by mouse
+            s.key('m')
+            check('M opens the options menu', s.g('menu') == 1)
             s.mouse_to(300, 96 + 7 * 16 + 5); s.run(2)
             check('hover selects the VIEW row', s.g('menu_sel') == 8)
             s.shot('menu')
             s.click()
             check('click on VIEW toggles to the top-down view', s.g('view_mode') == 0)
-            s.key('esc')
-            check('Escape closes the menu', s.g('menu') == 0)
+            s.key('backspace')
+            check('Backspace closes the menu', s.g('menu') == 0)
         check('isometric by default' if view == 'iso' else 'top-down view', s.g('view_mode') == (1 if view == 'iso' else 0))
 
         # ---- the tool strip
-        s.mouse_to(4 + 2 * 23 + 8, 318 + 14); s.run(2)
+        s.mouse_to(4 + 2 * 20 + 8, 318 + 14); s.run(2)
         s.click()
         check('click on the tool strip picks HABITAT (3)', s.g('tool') == 3)
-        s.mouse_to(4 + 1 * 23 + 8, 318 + 14); s.click()
+        s.mouse_to(4 + 1 * 20 + 8, 318 + 14); s.click()
         check('click on the tool strip picks CORRIDOR (2)', s.g('tool') == 2)
         s.shot('strip')
 
@@ -172,7 +172,7 @@ def session(view):
         credits0 = s.g('credits')
         s.click()
         check('left click builds a corridor at (20,22)', s.tile(20, 22) == 1)
-        check('... and costs $10', credits0 - s.g('credits') == 10)
+        check('... and costs 10 cr', credits0 - s.g('credits') == 10)
 
         # ---- click and drag paints (like holding A)
         s.cmd('mouse down left'); s.run(3)
@@ -244,12 +244,25 @@ def session(view):
         s.mouse_to(320, 180); s.run(2)
 
         # ---- the START menu by keyboard; B / right click go back; Ctrl+S saves
-        s.key('esc')
-        check('Escape opens the options menu', s.g('menu') == 1)
-        s.key('esc')
-        check('Escape closes it', s.g('menu') == 0)
-        s.key('esc'); s.cmd('mouse click right'); s.run(6)
+        s.key('m')
+        check('M opens the options menu', s.g('menu') == 1)
+        s.key('m')
+        check('M closes it', s.g('menu') == 0)
+        s.key('m'); s.key('backspace')
+        check('Backspace closes it too', s.g('menu') == 0)
+        s.key('m'); s.cmd('mouse click right'); s.run(6)
         check('right click closes the menu', s.g('menu') == 0)
+        s.key('esc')
+        check('Escape (the fallback) still opens it', s.g('menu') == 1)
+        s.key('esc')
+        check('... and closes it', s.g('menu') == 0)
+        # a locked tool cannot be picked by the strip, a hotkey or the build menu
+        t0 = s.g('tool')
+        s.mouse_to(4 + 13 * 20 + 8, 318 + 14); s.click()
+        check('click on the locked missile battery (tool 14) does not pick it', s.g('tool') == t0)
+        s.cmd('kbd type ['); s.run(4)
+        check('the hotkey "[" does not either', s.g('tool') == t0)
+        s.mouse_to(320, 180); s.run(2)
         s.cmd('kbd key ctrl+s'); s.run(8)
         s.g('quick_slot'); s.run(30)      # the card file is written a little after the save
         with open(s.card, 'rb') as f: data = f.read()

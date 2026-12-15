@@ -40,6 +40,8 @@ net_dirty = true
 dome_r = DOME_START
 dome_r2 = 0
 turrets_dirty = true
+ups_dirty = true
+n_hosp = 0       -- clinics that have been upgraded (hospitals)
 
 function map_alloc()
     for i = 1, MAP_N do
@@ -109,6 +111,8 @@ function map_clear()
     end
     net_dirty = true
     turrets_dirty = true
+    ups_dirty = true
+    n_hosp = 0
 end
 
 function idx(x, y)
@@ -221,10 +225,10 @@ end
 
 -- What a tile type and level contribute to the coverage maps, times sign.
 function cov_tile(t, lvl, x, y, sign)
-    if t == T_CLINIC then cov_apply(cov_health, x, y, RAD_CLINIC, sign)
-    elseif t == T_GUARD then cov_apply(cov_safety, x, y, RAD_GUARD, sign)
-    elseif t == T_REPAIR then cov_apply(cov_repair, x, y, RAD_REPAIR, sign)
-    elseif t == T_PARK then cov_apply(cov_park, x, y, RAD_PARK, sign)
+    if t == T_CLINIC then cov_apply(cov_health, x, y, RAD_CLINIC[lvl + 1], sign)
+    elseif t == T_GUARD then cov_apply(cov_safety, x, y, RAD_GUARD[lvl + 1], sign)
+    elseif t == T_REPAIR then cov_apply(cov_repair, x, y, RAD_REPAIR[lvl + 1], sign * REPAIR_W[lvl + 1])
+    elseif t == T_PARK then cov_apply(cov_park, x, y, RAD_PARK[lvl + 1], sign)
     elseif t == T_HUB then
         cov_apply(cov_health, x, y, RAD_HUB, sign)
         cov_apply(cov_safety, x, y, RAD_HUB, sign)
@@ -260,7 +264,22 @@ function tile_set(x, y, t, lvl)
     tile_reg(x, y - 1)
     tile_reg(x, y + 1)
     net_dirty = true
-    if ot == T_TURRET or t == T_TURRET then turrets_dirty = true end
+    if DEF_KIND[ot + 1] > 0 or DEF_KIND[t + 1] > 0 then turrets_dirty = true end
+    if UPG_OK[ot + 1] == 1 or UPG_OK[t + 1] == 1 then ups_dirty = true end
+    if ot == T_CLINIC and ol >= 1 then n_hosp = n_hosp - 1 end
+    if t == T_CLINIC and lvl >= 1 then n_hosp = n_hosp + 1 end
+end
+
+-- Upgrade the building on tile i (x, y) by one level (the caller checked the type, the level and paid).
+function tile_upgrade(i, x, y)
+    local t = m_type[i]
+    local ol = m_lvl[i]
+    cov_tile(t, ol, x, y, -1)
+    m_lvl[i] = ol + 1
+    cov_tile(t, ol + 1, x, y, 1)
+    if DEF_KIND[t + 1] > 0 then turrets_dirty = true end
+    if t == T_CLINIC and ol == 0 then n_hosp = n_hosp + 1 end
+    ups_dirty = true
 end
 
 -- A zone changes level (only pollution depends on the level).
@@ -299,6 +318,9 @@ function tile_reg(x, y)
     elseif t == T_PARK then reg = R_PARK ir = ib + RIO_PARK
     elseif t == T_TURRET then reg = R_TURRET ir = ib + RIO_TURRET
     elseif t == T_PYLON then reg = R_PYLON ir = ib + RIO_PYLON
+    elseif t == T_MISSILE then reg = R_MISSILE ir = ib + RIO_MISSILE
+    elseif t == T_FLAK then reg = R_FLAK ir = ib + RIO_FLAK
+    elseif t == T_TESLA then reg = R_TESLA ir = ib + RIO_TESLA
     elseif t == T_HUB then reg = R_HUB ir = ib + RIO_HUB
     elseif t == T_RUBBLE then reg = R_RUBBLE ir = ib + RIO_RUBBLE end
     m_reg[i] = reg
@@ -379,37 +401,66 @@ function corr_mask(x, y)
     return m
 end
 
--- ------------------------------------------------------------ turrets
-TUR_MAX = 64
+-- ------------------------------------------------------------ defences and upgrades
+-- Every gun of the colony (turrets, missile batteries, flak, tesla coils), rebuilt when one is built, upgraded or lost.
+TUR_MAX = 96
 tur_n = 0
 tur_x = {}       -- centre, world pixels
 tur_y = {}
-tur_i = {}
+tur_i = {}       -- tile index
+tur_k = {}       -- kind (DEF_KIND)
+tur_l = {}       -- level 0..2
 tur_cd = {}
-tur_ang = {}     -- milliradians
+tur_ang = {}     -- milliradians (a tesla coil: frames of its flash)
+tur_r = {}       -- range, pixels
+
+-- The upgraded buildings (a level pip is drawn on each)
+UP_MAX = 256
+up_n = 0
+up_i = {}
 
 function turrets_alloc()
     for k = 1, TUR_MAX do
         tur_x[k] = 0
         tur_y[k] = 0
         tur_i[k] = 0
+        tur_k[k] = 0
+        tur_l[k] = 0
         tur_cd[k] = 0
         tur_ang[k] = 0
+        tur_r[k] = 0
     end
+    for k = 1, UP_MAX do up_i[k] = 0 end
 end
 
 function turrets_rebuild()
     tur_n = 0
     for i = 1, MAP_N do
-        if m_type[i] == T_TURRET and tur_n < TUR_MAX then
+        local dk = DEF_KIND[m_type[i] + 1]
+        if dk > 0 and tur_n < TUR_MAX then
             tur_n = tur_n + 1
+            local l = m_lvl[i]
             tur_i[tur_n] = i
             tur_x[tur_n] = ((i - 1) % MAP_W) * TILE + 10
             tur_y[tur_n] = ((i - 1) // MAP_W) * TILE + 10
+            tur_k[tur_n] = dk
+            tur_l[tur_n] = l
+            tur_r[tur_n] = DEF_RANGE[(dk - 1) * 3 + l + 1]
             tur_cd[tur_n] = 0
         end
     end
     turrets_dirty = false
+end
+
+function ups_rebuild()
+    up_n = 0
+    for i = 1, MAP_N do
+        if m_lvl[i] > 0 and UPG_OK[m_type[i] + 1] == 1 and up_n < UP_MAX then
+            up_n = up_n + 1
+            up_i[up_n] = i
+        end
+    end
+    ups_dirty = false
 end
 
 -- A fresh colony: hub in the middle and four corridor stubs.

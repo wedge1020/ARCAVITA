@@ -41,6 +41,7 @@
 --#include "src/iso_atlas.lua"
 --#include "src/const.lua"
 --#include "src/biome.lua"
+--#include "src/text.lua"
 --#include "src/util.lua"
 --#include "src/map.lua"
 --#include "src/sim.lua"

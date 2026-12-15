@@ -13,6 +13,7 @@ One limit first, stated plainly because the rest depends on it: **every run in t
 - [A colony on demand](#a-colony-on-demand)
 - [Testing the keyboard and the mouse](#testing-the-keyboard-and-the-mouse)
 - [Testing the controls](#testing-the-controls)
+- [Testing the build tree](#testing-the-build-tree)
 - [Testing the examples of this tutorial](#testing-the-examples-of-this-tutorial)
 - [What testing found](#what-testing-found)
 - [What it cannot tell you](#what-it-cannot-tell-you)
@@ -82,7 +83,7 @@ Some states take too long to reach. A maxed colony, with the whole dome built, w
 
 ```python
 # tools/make_bigsave.py
-    python3 tools/make_bigsave.py card.memc [biome 1..4 [view iso|top [rotation 0..3]]]"""
+    python3 tools/make_bigsave.py card.memc [biome 1..4 [view iso|top [rotation 0..3 [speed 0..3]]]]"""
 ```
 
 The rotation goes into header word 34 (chapter 15). It lays out corridors on every third row, turrets near the rim, a hub in the centre and random zones and plants between, computes the checksum the way `save.lua` does, and writes slot 1. The game loads it from the title screen with a CONTINUE; the README gives the input that does it: `DOWN@30,A@40,A@60` (CONTINUE, then slot 1). It is both a test of the save format (a bad checksum would be refused) and the source of the worst-case numbers in chapter 14. The card file layout is the one of chapter 13: the 8-byte `V32-MEMC` header, then the words, with data position 0 at word 24, which the script handles with `words[24 + pos]`.
@@ -110,12 +111,12 @@ The script reads the game's state between commands, using the addresses from the
 
 (The 24 is the height of the HUD bar above the world, and the four `(u, v)` pairs are the rotations of chapter 15, written out again. The test duplicates the projection in Python on purpose: if the game's picking were wrong in a way that matched the game's drawing, a test that used the game's own formulas would agree with it. This one is written from the picture.)
 
-One session per view: click NEW COLONY, click the site, click the tool strip, hover over a tile and check that the cursor is on it, click to build a corridor and check the credits fell by $10, drag to paint eight corridors, build a zone by hotkey, right-click for info, middle-click to pick a tool, right-drag the camera, press Escape for the menu and click VIEW, press Ctrl+S, and move the cursor with the gamepad at the same time to check that the devices do not fight. The isometric session also turns the view with `C` and `Z` and, in each rotation, hovers over a tile, checks that the cursor is on it and clicks to build there: that is the check that the picking and the drawing agree after a rotation. It prints a line per check:
+One session per view: click NEW COLONY, click the site, click the tool strip, hover over a tile and check that the cursor is on it, click to build a corridor and check the credits fell by 10 cr, drag to paint eight corridors, build a zone by hotkey, right-click for info, middle-click to pick a tool, right-drag the camera, press M for the menu (and Escape, the fallback, and Backspace to close it) and click VIEW, press Ctrl+S, and move the cursor with the gamepad at the same time to check that the devices do not fight. The isometric session also turns the view with `C` and `Z` and, in each rotation, hovers over a tile, checks that the cursor is on it and clicks to build there: that is the check that the picking and the drawing agree after a rotation. It prints a line per check:
 
 ```
   hover moves the tile cursor to (20,22)                           ok (20, 22)
   left click builds a corridor at (20,22)                          ok 
-  ... and costs $10                                                ok 
+  ... and costs 10 cr                                               ok 
 ```
 
 It ran 81 checks in both views at the time of writing, all passing, in about seven seconds, and exits 0 only if every check passes.
@@ -131,6 +132,10 @@ The mouse test uses a pipe and a live simulator. Gamepad timing is easier to tes
 - a colony saved in rotation 2 (or in rotation 3 in the overhead view) and loaded again after the view was changed comes back as it was saved.
 
 The expected numbers are computed in the script from the rules, not copied from a run, so a change to the timing constants fails the test until the script is told about it on purpose. That is the point: the feel of the cursor was changed once on a player's report, and the numbers that define it are now written down in two places that must agree.
+
+## Testing the build tree
+
+`tools/upgrade_test.py` uses the keyboard pipe of the mouse test, and cards that it writes itself in the game's save format (like `make_bigsave.py`), to reach states a player needs hours for. It checks that a locked tool is refused with a message that says why; that an upgrade costs what the info panel says (300 cr for a Mk II turret) and that `U` and the tool key both do it; that a hospital opens Mk III, and that a colony with 600 colonists is refused one; that the missile battery unlocks at the milestone a month after it is reached; that a saved colony with upgraded buildings loads with the same levels; and that each new defence kills what it is meant to (flak against meteors and rocks, tesla against crawlers, missiles against worms and leviathans) in each of the four biomes. The last group of checks is about the memory card (chapter 13): a boot with no card, every save and load key pressed with no card, and a card removed in the middle of play must give no CPU error and no crash. The run takes about four minutes, and it prints `ok` or `FAIL` for each check like the others.
 
 ## Testing the examples of this tutorial
 

@@ -20,22 +20,6 @@ menu_sel = 1
 OV_NAME = { "", "NETWORK", "SERVICES", "POLLUTION", "LAND VALUE", "DEFENSE" }
 SPEED_NAME = { "PAUSED", "SLOW", "NORMAL", "FAST" }
 
-TOOL_NAME = { "BULLDOZE", "CORRIDOR", "HABITAT ZONE", "WORKSHOP ZONE", "MARKET ZONE",
-              "", "", "CLINIC", "GUARD POST", "REPAIR BAY", "GARDEN", "TURRET", "SHIELD PYLON" }
-TOOL_DESC = { "Clear a building or rubble.",
-              "Links buildings to the hub. Nothing works unconnected.",
-              "Homes. Grow with jobs, air, power and services.",
-              "Industry jobs. Pollutes its neighbours.",
-              "Shops and offices. Need residents and industry.",
-              "Makes power for every connected building.",
-              "Makes breathable air for residents.",
-              "Health care nearby: raises land value and mood.",
-              "Security nearby: raises land value and mood.",
-              "Crews put out fires and seal breaches nearby.",
-              "Greenery: residents love living next to it.",
-              "Shoots attackers and debris within range.",
-              "Strengthens the dome shield and its recharge." }
-
 function tool_name(k)
     if k == 6 then return POWER_NAME[biome] end
     if k == 7 then return AIR_NAME[biome] end
@@ -55,12 +39,116 @@ function tool_region(k)
     if k == 10 then return R_REPAIR end
     if k == 11 then return R_PARK end
     if k == 12 then return R_TURRET end
-    return R_PYLON
+    if k == 13 then return R_PYLON end
+    if k == 14 then return R_MISSILE end
+    if k == 15 then return R_FLAK end
+    return R_TESLA
 end
 
 function tool_cost(k)
     if k == 1 then return BULLDOZE_COST end
-    return BUILD_COST[k]
+    return BUILD_COST[TOOL_TYPE[k] + 1]
+end
+
+-- The tool strip's per-frame lookups: the price of every tool, and its sprite (which depends on the site: TOOL_REG is
+-- filled again when the biome changes, hud_strings).
+TOOL_COST = {}
+TOOL_REG = {}
+for k = 1, TOOL_COUNT do
+    TOOL_COST[k] = tool_cost(k)
+    TOOL_REG[k] = 0
+end
+
+-- Pick tool k (a hotkey, the build menu, a click on the strip). A tool that is still locked is refused with what it needs.
+function select_tool(k)
+    if tool_locked(k) then
+        say(tool_name(k) .. TXT_LOCKED_IS .. TOOL_REQ_LONG[k] .. ".", 2)
+        snd(snd_error)
+        return false
+    end
+    tool = k
+    snd(snd_click)
+    return true
+end
+
+-- The next tool in direction d that is not locked.
+function tool_step(d)
+    local k = tool
+    for n = 1, TOOL_COUNT do
+        k = k + d
+        if k < 1 then k = TOOL_COUNT end
+        if k > TOOL_COUNT then k = 1 end
+        if not tool_locked(k) then return k end
+    end
+    return tool
+end
+
+-- ------------------------------------------------------------ names with a level, upgrade prices
+TNL = {}                      -- cache: the name of a building at a level, per biome
+for k = 1, BIOME_COUNT * T_COUNT * 3 do TNL[k] = "" end
+
+function type_name_lvl(t, l)
+    local k = ((biome - 1) * T_COUNT + t) * 3 + l + 1
+    local s = TNL[k]
+    if s == "" then
+        local ln = TYPE_LVL_NAME[t + 1]
+        if ln then s = ln[l + 1] else s = type_name(t) .. TXT_MK[l + 1] end
+        TNL[k] = s
+    end
+    return s
+end
+
+function upg_cost(t, l)
+    return BUILD_COST[t + 1] * UPG_COST_PCT[l + 1] // 100
+end
+
+-- Why the building on tile i cannot be upgraded now, "" when it can: a message.
+function upg_block(i)
+    local t = m_type[i]
+    if UPG_OK[t + 1] ~= 1 then return TXT_UPG_NONE end
+    local l = m_lvl[i]
+    if l >= UPG_MAX then return TXT_UPG_MAX end
+    local need = U_MK2
+    if l == 1 then need = U_MK3 end
+    if unlocked & need == 0 then return TXT_MK_SHORT[l + 2] .. TXT_UPG_LOCKED .. LVL_REQ_LONG[l + 1] .. "." end
+    if m_dmg[i] > 0 then return TXT_UPG_BROKEN end
+    return ""
+end
+
+function upgrade_tile(i, x, y)
+    local why = upg_block(i)
+    if why ~= "" then
+        say(why, 2)
+        snd(snd_error)
+        return
+    end
+    local t = m_type[i]
+    local l = m_lvl[i]
+    local cost = upg_cost(t, l)
+    if credits < cost then
+        say(TXT_UPG_COST .. fmt_cr(cost) .. ".", 2)
+        snd(snd_error)
+        return
+    end
+    credits = credits - cost
+    tile_upgrade(i, x, y)
+    fx_spawn(FX_SPARK, x * TILE + 10, y * TILE + 10, 0, 0)
+    say(TXT_UPG_TO .. type_name_lvl(t, l + 1) .. ".", 4)
+    snd(snd_build)
+    unlock_check(true)
+end
+
+msg_q = ""        -- a message waiting for the current one (say_later)
+msg_qk = 0
+
+-- Say it after the message on the line now has been up for a few seconds (the line is free: at once).
+function say_later(text, kind)
+    if msg_t > 160 then
+        msg_q = text
+        msg_qk = kind
+    else
+        say(text, kind)
+    end
 end
 
 function say(text, kind)
@@ -81,7 +169,7 @@ function apply_tool(loud)
     local i = idx(cur_x, cur_y)
     if not inside(cur_x, cur_y) then
         if loud then
-            say("That is outside the dome. Expand it from the START menu.", 2)
+            say(TXT_OUTSIDE, 2)
             snd(snd_error)
         end
         return
@@ -91,13 +179,13 @@ function apply_tool(loud)
         if t == T_EMPTY then return end
         if t == T_HUB then
             if loud then
-                say("The hub is the heart of the colony: it cannot be removed.", 2)
+                say(TXT_HUB, 2)
                 snd(snd_error)
             end
             return
         end
         if credits < BULLDOZE_COST then
-            if loud then say("Not enough credits.", 2) snd(snd_error) end
+            if loud then say(TXT_NO_CREDITS, 2) snd(snd_error) end
             return
         end
         credits = credits - BULLDOZE_COST
@@ -106,16 +194,22 @@ function apply_tool(loud)
         snd(snd_demolish)
         return
     end
-    local nt = tool - 1
+    local nt = TOOL_TYPE[tool]
+    if tool_locked(tool) then
+        if loud then select_tool(tool) end
+        return
+    end
     if t ~= T_EMPTY and t ~= T_RUBBLE then
-        if loud then snd(snd_error) end
+        -- the tool's own kind of building: A upgrades it (a held A that paints does not)
+        if loud and t == nt and UPG_OK[t + 1] == 1 then upgrade_tile(i, cur_x, cur_y)
+        elseif loud then snd(snd_error) end
         return
     end
     local cost = BUILD_COST[nt + 1]
     if t == T_RUBBLE then cost = cost + BULLDOZE_COST end
     if credits < cost then
         if loud then
-            say("Not enough credits for " .. tool_name(tool) .. ".", 2)
+            say(TXT_NO_CREDITS_FOR .. tool_name(tool) .. ".", 2)
             snd(snd_error)
         end
         return
@@ -124,6 +218,7 @@ function apply_tool(loud)
     tile_set(cur_x, cur_y, nt, 0)
     fx_spawn(FX_SPARK, cur_x * TILE + 10, cur_y * TILE + 10, 0, 0)
     snd(snd_build)
+    unlock_check(true)
 end
 
 -- ------------------------------------------------------------ play controls
@@ -168,13 +263,11 @@ function play_input()
     end
     if not xh then
         if rep(IN_L) then
-            tool = tool - 1
-            if tool < 1 then tool = TOOL_COUNT end
+            tool = tool_step(-1)
             snd(snd_click)
         end
         if rep(IN_R) then
-            tool = tool + 1
-            if tool > TOOL_COUNT then tool = 1 end
+            tool = tool_step(1)
             snd(snd_click)
         end
     end
@@ -244,7 +337,7 @@ function menu_open(m)
     iso_pend = 0
     menu_sel = 1
     snd(snd_select)
-    if m == MENU_SAVE or m == MENU_LOAD then slots_scan() end
+    if m == MENU_SAVE or m == MENU_LOAD then slots_scan() end            -- (slots_scan looks for the card itself)
 end
 
 function menu_close()
@@ -320,8 +413,7 @@ function menu_input()
         end
     elseif menu == MENU_BUILD then
         if a then
-            tool = menu_sel
-            menu_close()
+            if select_tool(menu_sel) then menu_close() end
         end
     elseif menu == MENU_DISASTER then
         if a then
@@ -377,7 +469,7 @@ function expand_dome()
     end
     local c = dome_cost()
     if credits < c then
-        say("Expanding the dome costs $" .. fmt_num(c) .. ".", 2)
+        say(TXT_DOME_COST .. fmt_cr(c) .. ".", 2)
         snd(snd_error)
         return
     end
@@ -411,6 +503,9 @@ function bar(x, y, w, v, maxv)
     box(x, y, f, 2)
 end
 
+STRIP_DX = 20        -- the tool strip: one tool every 20 pixels from x = 4, its text from x = 328
+STRIP_TX = 328
+
 -- Cached HUD strings: rebuilt only when their value changes, so the HUD
 -- makes almost no garbage (the collector then runs rarely).
 hc_month = -1
@@ -426,6 +521,9 @@ hs_pop = ""
 hs_appr = ""
 hs_cost = ""
 hs_ov = ""
+hs_dome = ""
+hc_dome = -1
+hc_biome = 0
 
 function hud_strings()
     if month_total ~= hc_month then
@@ -434,7 +532,7 @@ function hud_strings()
     end
     if credits ~= hc_cred then
         hc_cred = credits
-        hs_cred = "$" .. fmt_num(credits)
+        hs_cred = fmt_cr(credits)
     end
     if pop ~= hc_pop then
         hc_pop = pop
@@ -449,6 +547,14 @@ function hud_strings()
         hc_cash = biome
         hs_cost = tool_cost_str(tool)
     end
+    if dome_r ~= hc_dome or credits < 0 then
+        hc_dome = dome_r
+        if dome_r < DOME_MAX then hs_dome = TXT_EXPAND .. fmt_cr(dome_cost()) else hs_dome = TXT_EXPAND_MAX end
+    end
+    if biome ~= hc_biome then
+        hc_biome = biome
+        for k = 1, TOOL_COUNT do TOOL_REG[k] = tool_region(k) end
+    end
     if overlay ~= hc_ov then
         hc_ov = overlay
         hs_ov = "OVERLAY: " .. OV_NAME[overlay + 1]
@@ -462,6 +568,8 @@ function hud_invalidate()
     hc_appr = -1
     hc_tool = -1
     hc_ov = -1
+    hc_dome = -1
+    hc_biome = 0
 end
 
 function draw_hud()
@@ -505,40 +613,62 @@ function draw_hud()
     box(0, PANEL_Y, SCREEN_W, SCREEN_H - PANEL_Y)
     col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 150)
     box(0, PANEL_Y, SCREEN_W, 1)
+    local x = 4
     for k = 1, TOOL_COUNT do
-        local x = 4 + (k - 1) * 23
+        local lk = TOOL_LOCK[k]
+        lk = lk ~= 0 and unlocked & lk == 0
         if k == tool then
             col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 255)
             frame_box(x - 2, PANEL_Y + 2, 24, 24)
             col_white()
-        elseif credits < tool_cost(k) then
+        elseif lk then
+            col(70, 70, 80, 200)
+        elseif credits < TOOL_COST[k] then
             col(120, 120, 120, 200)
         else
             col(210, 210, 210, 255)
         end
-        draw(tool_region(k), x, PANEL_Y + 4)
+        draw(TOOL_REG[k], x, PANEL_Y + 4)
+        if lk then
+            col_white()
+            draw(R_LOCK, x + 12, PANEL_Y + 16)
+        end
         if mo_on and k == mo_tool and k ~= tool then
             col(255, 255, 255, 120)
             frame_box(x - 2, PANEL_Y + 2, 24, 24)
         end
+        x = x + STRIP_DX
     end
     col(255, 255, 255, 255)
+    local uh = upg_hint()
     if mo_on and mo_tool > 0 and mo_tool ~= tool then
         -- pointing at another tool: its name and cost, dim
         col(200, 210, 225, 255)
-        txt(308, PANEL_Y + 4, tool_name(mo_tool))
-        col(200, 170, 100, 255)
-        txt(308, PANEL_Y + 16, tool_cost_str(mo_tool))
+        txt(STRIP_TX, PANEL_Y + 4, tool_name(mo_tool))
+        if tool_locked(mo_tool) then col(255, 130, 110, 255) else col(200, 170, 100, 255) end
+        txt(STRIP_TX, PANEL_Y + 16, tool_cost_str(mo_tool))
+    elseif uh > 0 then
+        -- the cursor is on a building of the tool's kind: A upgrades it
+        if uh == 1 then col(140, 255, 170, 255) else col(255, 150, 120, 255) end
+        txt(STRIP_TX, PANEL_Y + 4, uh_1)
+        txt(STRIP_TX, PANEL_Y + 16, uh_2)
     else
-        txt(308, PANEL_Y + 4, tool_name(tool))
+        txt(STRIP_TX, PANEL_Y + 4, tool_name(tool))
         col(255, 220, 110, 255)
-        txt(308, PANEL_Y + 16, hs_cost)
+        txt(STRIP_TX, PANEL_Y + 16, hs_cost)
     end
     if mo_on then draw_panel_buttons() end
     draw_demand(598, PANEL_Y + 4)
     -- message line
     if msg_t > 0 then
         msg_t = msg_t - 1
+        if msg_t == 150 and msg_q ~= "" then
+            -- a queued message takes over after a few seconds
+            msg_text = msg_q
+            msg_kind = msg_qk
+            msg_q = ""
+            msg_t = 330
+        end
         if msg_kind == 3 then
             if (anim // 10) % 2 == 0 then col(255, 80, 70, 255) else col(255, 170, 150, 255) end
         elseif msg_kind == 2 then col(255, 210, 80, 255)
@@ -580,16 +710,66 @@ function draw_compass()
     draw(R_FONT + 46, CMP_X + CMP_NX[iso_rot + 1], CMP_Y + CMP_NY[iso_rot + 1])      -- an "N" (ASCII 78) of the atlas font
 end
 
--- "$30  -$8/mo" for tool k, built once per tool (the strings are kept).
+-- "30 cr  -8 cr/mo" for tool k (a locked tool: LOCKED), built once per tool (the strings are kept). The tool
+-- strip has room for 19 characters.
 TCS = {}
 function tool_cost_str(k)
     local s = TCS[k]
     if s == nil then
-        s = "$" .. tool_cost(k)
-        if k > 1 and UPKEEP[k] > 0 then s = s .. "  -$" .. UPKEEP[k] .. "/mo" end
+        s = fmt_cr(tool_cost(k))
+        local up = UPKEEP[TOOL_TYPE[k] + 1]
+        if k > 1 and up > 0 then s = s .. "  -" .. up .. TXT_CR_MO end
         TCS[k] = s
     end
     return s
+end
+
+-- The build menu's cost and upkeep columns (part 1, 2), made once.
+TCP = {}
+function tool_cost_part(k, part)
+    local key = k * 2 + part
+    local s = TCP[key]
+    if s == nil then
+        if part == 1 then s = fmt_cr(tool_cost(k)) else s = "-" .. UPKEEP[TOOL_TYPE[k] + 1] .. TXT_CR_MO end
+        TCP[key] = s
+    end
+    return s
+end
+
+-- The cursor is on a building of the selected tool's kind: 0 no, 1 it can be upgraded (uh_1, uh_2: the two lines of
+-- the tool strip, "UPGRADE Mk II" and the price), 2 it cannot (locked, fully upgraded, burning). Cached per tile,
+-- level and credit state; the strings are made when that changes.
+uh_key = -1
+uh_k = 0
+uh_1 = ""
+uh_2 = ""
+function upg_hint()
+    if cur_x < 0 or cur_x >= MAP_W or cur_y < 0 or cur_y >= MAP_H then return 0 end
+    local i = idx(cur_x, cur_y)
+    local t = m_type[i]
+    if t ~= TOOL_TYPE[tool] or UPG_OK[t + 1] ~= 1 then return 0 end
+    local l = m_lvl[i]
+    local c = 0
+    if l < UPG_MAX and credits >= upg_cost(t, l) then c = 1 end
+    local key = (i * 4 + l) * 8 + c * 4 + (unlocked & 3) + (m_dmg[i] > 0 and 32 or 0)
+    if key ~= uh_key then
+        uh_key = key
+        if l >= UPG_MAX then
+            uh_k = 2
+            uh_1 = TXT_UPG_HINT .. TXT_MK_SHORT[3]
+            uh_2 = TXT_UPG_MAXED
+        else
+            uh_1 = TXT_UPG_HINT .. TXT_MK_SHORT[l + 2]
+            uh_2 = fmt_cr(upg_cost(t, l))
+            local why = upg_block(i)
+            if why ~= "" then
+                uh_k = 2
+                if unlocked & (U_MK2 << l) == 0 then uh_2 = TXT_LOCKED end
+            elseif c == 0 then uh_k = 2
+            else uh_k = 1 end
+        end
+    end
+    return uh_k
 end
 
 -- The buttons beside the tool strip, for the mouse (devices.lua has their places).
@@ -629,10 +809,6 @@ function draw_demand(x, y)
     box(x, y + 11, 35, 1)
 end
 
-TYPE_NAME = { "EMPTY", "CORRIDOR", "HABITAT", "WORKSHOP", "MARKET", "", "", "CLINIC",
-              "GUARD POST", "REPAIR BAY", "GARDEN", "TURRET", "SHIELD PYLON", "COLONY HUB", "RUBBLE" }
-LEVEL_NAME = { "zoned lot", "low density", "mid density", "high density" }
-
 function type_name(t)
     if t == T_POWER then return POWER_NAME[biome] end
     if t == T_AIR then return AIR_NAME[biome] end
@@ -663,17 +839,18 @@ function info_build()
     if not inside(cur_x, cur_y) then
         info_line(1, "OUTSIDE THE DOME", 1)
         info_line(2, "Expand the dome to build here.", 0)
-        info_line(3, "Next expansion: $" .. fmt_num(dome_cost()), 0)
+        info_line(3, "Next expansion: " .. fmt_cr(dome_cost()), 0)
     else
-        info_line(1, type_name(t), 1)
+        if t > T_MKT and UPG_OK[t + 1] == 1 then info_line(1, type_name_lvl(t, m_lvl[i]), 1)
+        else info_line(1, type_name(t), 1) end
         local k = 2
         if t >= T_HAB and t <= T_MKT then
             info_line(k, LEVEL_NAME[m_lvl[i] + 1], 0)
             k = k + 1
         end
         if t ~= T_EMPTY and t ~= T_RUBBLE then
-            if m_conn[i] == net_gen then info_line(k, "Connected to the hub", 2)
-            else info_line(k, "NOT CONNECTED - add corridors", 3) end
+            if m_conn[i] == net_gen then info_line(k, TXT_CONNECTED, 2)
+            else info_line(k, TXT_NOT_CONNECTED, 3) end
             k = k + 1
         end
         if m_dmg[i] > 0 then
@@ -682,17 +859,40 @@ function info_build()
             else info_line(k, "ON FIRE!", 3) end
             k = k + 1
         end
-        info_line(k, "Land value " .. land_value(i, T_HAB) .. "   Pollution " .. cov_poll[i], 0)
-        info_line(k + 1, "Health " .. cov_health[i] .. "  Safety " .. cov_safety[i], 0)
-        info_line(k + 2, "Repair " .. cov_repair[i] .. "  Garden " .. cov_park[i], 0)
+        local dk = DEF_KIND[t + 1]
+        if dk > 0 then
+            -- a gun: what it does at this level
+            local di = (dk - 1) * 3 + m_lvl[i] + 1
+            local rl = DEF_CD[di] * 10 // 60
+            info_line(k, TXT_RANGE .. DEF_RANGE[di] // TILE .. TXT_TILES .. DEF_DMG[di], 0)
+            info_line(k + 1, TXT_RELOAD .. rl // 10 .. "." .. rl % 10 .. " s", 0)
+            k = k + 2
+        elseif t == T_EMPTY or t == T_RUBBLE or t <= T_MKT or t == T_HUB then
+            info_line(k, "Land value " .. land_value(i, T_HAB) .. "   Pollution " .. cov_poll[i], 0)
+            info_line(k + 1, "Health " .. cov_health[i] .. "  Safety " .. cov_safety[i], 0)
+            info_line(k + 2, "Repair " .. cov_repair[i] .. "  Garden " .. cov_park[i], 0)
+            k = k + 3
+        else
+            info_line(k, "Land value " .. land_value(i, T_HAB) .. "   Pollution " .. cov_poll[i], 0)
+            k = k + 1
+        end
+        if UPG_OK[t + 1] == 1 then
+            local l = m_lvl[i]
+            if l >= UPG_MAX then info_line(k, TXT_UPG_MAX, 0)
+            else
+                info_line(k, TXT_UPG_INFO .. TXT_MK_SHORT[l + 2] .. ", " .. fmt_cr(upg_cost(t, l)), 0)
+                local fx = UPG_FX[t + 1]
+                if k < 8 then info_line(k + 1, fx[l + 1], 0) end
+            end
+        end
     end
     info_line(9, "COLONY REPORT", 1)
     info_line(10, "Residents " .. fmt_num(pop) .. "  Workers " .. fmt_num(workers), 0)
     info_line(11, "Jobs: industry " .. fmt_num(jobs_work) .. " shops " .. fmt_num(jobs_mkt), 0)
     info_line(12, "Power " .. power_sup .. " / " .. power_dem, 0)
     info_line(13, "Air " .. air_sup .. " / " .. air_dem, 0)
-    info_line(14, "Shield " .. shield .. " / " .. shield_max .. "  pylons " .. n_pylon, 0)
-    info_line(15, "Income $" .. income_last .. "  upkeep $" .. upkeep_last, 0)
+    info_line(14, "Shield " .. shield .. " / " .. shield_max .. "  pylons " .. type_count[T_PYLON + 1], 0)
+    info_line(15, "Income " .. fmt_cr(income_last) .. "  upkeep " .. fmt_cr(upkeep_last), 0)
     info_line(16, "Tax " .. tax .. "%  Dome radius " .. dome_r, 0)
     info_line(17, "Demand H" .. dem_hab .. " W" .. dem_work .. " M" .. dem_mkt, 0)
 end
@@ -760,11 +960,7 @@ function draw_menu()
         menu_item(x + 4, yy, 232, 1, "RESUME")
         menu_item(x + 4, yy + 16, 232, 2, "SPEED      < " .. SPEED_NAME[speed + 1] .. " >")
         menu_item(x + 4, yy + 32, 232, 3, "TAX RATE   < " .. tax .. "% >")
-        if dome_r < DOME_MAX then
-            menu_item(x + 4, yy + 48, 232, 4, "EXPAND DOME  $" .. fmt_num(dome_cost()))
-        else
-            menu_item(x + 4, yy + 48, 232, 4, "EXPAND DOME  (maximum)")
-        end
+        menu_item(x + 4, yy + 48, 232, 4, hs_dome)
         menu_item(x + 4, yy + 64, 232, 5, "DISASTERS...")
         menu_item(x + 4, yy + 80, 232, 6, "SAVE COLONY...")
         menu_item(x + 4, yy + 96, 232, 7, "LOAD COLONY...")
@@ -776,32 +972,47 @@ function draw_menu()
         menu_item(x + 4, yy + 128, 232, 9, "QUIT TO TITLE")
         menu_item(x + 4, yy + 144, 232, 10, dev_label())
     elseif menu == MENU_BUILD then
-        local x = 150
-        local y = 40
-        panel(x, y, 340, 254)
+        local x = 130
+        local y = 6
+        panel(x, y, 380, 306)
         col(255, 255, 255, 255)
         txtc(320, y + 5, "BUILD")
         for k = 1, TOOL_COUNT do
-            local yy = y + 22 + (k - 1) * 16
-            menu_item(x + 4, yy, 332, k, "")
+            local yy = y + 20 + (k - 1) * 16
+            local locked = tool_locked(k)
+            menu_item(x + 4, yy, 372, k, "")
             col_white()
-            if credits < tool_cost(k) then col(130, 130, 130, 220) end
+            if locked then col(70, 70, 80, 220) elseif credits < tool_cost(k) then col(130, 130, 130, 220) end
             draw(tool_region(k), x + 10, yy - 4)
-            if k == menu_sel then col(255, 255, 255, 255) else col(170, 190, 210, 255) end
-            txt(x + 36, yy, tool_name(k))
-            if kb_on then
-                col(140, 160, 190, 255)
-                txt(x + 176, yy, HOTKEY_LABEL[k])
+            if locked then
+                col_white()
+                draw(R_LOCK, x + 22, yy + 4)
             end
-            col(255, 220, 110, 255)
-            txtr(x + 270, yy, "$" .. tool_cost(k))
-            if k > 1 and UPKEEP[k] > 0 then
-                col(255, 150, 120, 255)
-                txtr(x + 330, yy, "-" .. UPKEEP[k] .. "/mo")
+            if k == menu_sel then col(255, 255, 255, 255) elseif locked then col(120, 130, 150, 255) else col(170, 190, 210, 255) end
+            txt(x + 36, yy, tool_name(k))
+            if locked then
+                col(255, 140, 110, 255)
+                txtr(x + 372, yy, TOOL_REQ[k])
+            else
+                if kb_on then
+                    col(140, 160, 190, 255)
+                    txt(x + 150, yy, HOTKEY_LABEL[k])
+                end
+                col(255, 220, 110, 255)
+                txtr(x + 300, yy, tool_cost_part(k, 1))
+                if k > 1 and UPKEEP[TOOL_TYPE[k] + 1] > 0 then
+                    col(255, 150, 120, 255)
+                    txtr(x + 372, yy, tool_cost_part(k, 2))
+                end
             end
         end
-        col(140, 230, 255, 255)
-        txtc(320, y + 233, TOOL_DESC[menu_sel])
+        if tool_locked(menu_sel) then
+            col(255, 140, 110, 255)
+            txtc(320, y + 285, TXT_LOCKED_NEEDS .. TOOL_REQ_LONG[menu_sel])
+        else
+            col(140, 230, 255, 255)
+            txtc(320, y + 285, TOOL_DESC[menu_sel])
+        end
     elseif menu == MENU_DISASTER then
         local n = BIOME_EV_N[biome]
         local x = 220
@@ -823,9 +1034,9 @@ function draw_slots_menu(x, y, saving)
     panel(x, y, 340, 112)
     col(255, 255, 255, 255)
     if saving then txtc(320, y + 6, "SAVE TO MEMORY CARD") else txtc(320, y + 6, "LOAD FROM MEMORY CARD") end
-    if not ioports.mem.connected then
+    if not card_ok() then
         col(255, 110, 90, 255)
-        txtc(320, y + 92, "No memory card inserted!")
+        txtc(320, y + 92, TXT_NO_CARD_MENU)
     end
     for k = 1, SAVE_SLOTS do
         menu_item(x + 4, y + 26 + (k - 1) * 16, 332, k, slot_label(k))

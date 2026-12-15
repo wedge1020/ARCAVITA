@@ -2,11 +2,19 @@
 -- Three slots of SAVE_SLOT_WORDS words each, after a small card header.
 -- Slot: SAVE_HDR header words, then one word per tile:
 --   type | level << 5 | damage << 7 | floor variant << 11
+-- (the level of a zone is its density 0..3, of any other building its upgrade Mk I to III as 0..2; the type takes
+-- 5 bits: 0..17 are used). Header word 35: the unlocked build-tree items (U_* bits).
 
 slot_ok = {}
 slot_biome = {}
 slot_month = {}
 slot_pop = {}
+
+-- Every access to the card goes through this test, made right before the access (the card can be pulled out while
+-- the game runs, and some emulators have none): no memcard[...] read or write and no memcard.title() without it.
+function card_ok()
+    return ioports.mem.connected
+end
 
 function slot_base(s)
     return 32 + s * SAVE_SLOT_WORDS
@@ -18,7 +26,7 @@ function slots_scan()
         slot_biome[k] = 0
         slot_month[k] = 0
         slot_pop[k] = 0
-        if ioports.mem.connected then
+        if card_ok() then
             local b = slot_base(k - 1)
             if memcard[b] == SAVE_MAGIC then
                 slot_ok[k] = true
@@ -38,6 +46,7 @@ function slot_label(k)
 end
 
 function any_save()
+    if not card_ok() then return false end
     slots_scan()
     for k = 1, SAVE_SLOTS do
         if slot_ok[k] then return true end
@@ -47,8 +56,8 @@ end
 
 -- Header fields, in order (index 0 is the magic word)
 function save_game(s)
-    if not ioports.mem.connected then
-        say("No memory card: insert one to save.", 3)
+    if not card_ok() then
+        say(TXT_NO_CARD_SAVE, 3)
         snd(snd_error)
         return
     end
@@ -99,13 +108,15 @@ function save_game(s)
         p = p + 1
     end
     memcard[b + 13] = sum
+    memcard[b + 35] = unlocked            -- the build tree (0 in older saves: worked out again on loading)
     memcard[b] = SAVE_MAGIC
     say("Colony saved to slot " .. (s + 1) .. ".", 4)
     snd(snd_select)
 end
 
 function load_game(s)
-    if not ioports.mem.connected then
+    if not card_ok() then
+        say(TXT_NO_CARD_LOAD, 3)
         snd(snd_error)
         return false
     end
@@ -139,7 +150,9 @@ function load_game(s)
             if t >= T_COUNT then t = T_EMPTY end
             m_var[i] = (w >> 11) & 1
             if t ~= T_EMPTY then
-                tile_set(x, y, t, (w >> 5) & 3)
+                local lv = (w >> 5) & 3
+                if t > T_MKT then lv = min_i(lv, UPG_MAX * UPG_OK[t + 1]) end      -- a building's level: Mk I to III
+                tile_set(x, y, t, lv)
                 m_dmg[i] = (w >> 7) & 15
             end
             p = p + 1
@@ -175,6 +188,8 @@ function load_game(s)
     n_pylon = memcard[b + 30]
     disaster_penalty = memcard[b + 31]
     pop_peak = memcard[b + 32]
+    unlocked = memcard[b + 35] & U_ALL     -- 0 in saves from before the build tree
+    unlock_check(false)                    -- ... which gets what the colony already qualifies for
     if memcard[b + 33] == 1 then view_mode = VM_TOP else view_mode = VM_ISO end
     power_ratio = ratio(power_sup, power_dem)
     air_ratio = ratio(air_sup, air_dem)

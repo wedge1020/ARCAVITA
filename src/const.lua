@@ -50,33 +50,74 @@ T_TURRET = 11
 T_PYLON = 12
 T_HUB = 13
 T_RUBBLE = 14
-T_COUNT = 15
+T_MISSILE = 15           -- the build tree's defences (types 15 and up; the save word keeps the type in 5 bits)
+T_FLAK = 16
+T_TESLA = 17
+T_COUNT = 18
 
--- Tools: 1 = bulldoze, 2..13 = build tile type (tool - 1)
-TOOL_COUNT = 13
+-- Tools: 1 = bulldoze, 2..13 = build tile type (tool - 1), 14..16 = the build tree's defences (TOOL_TYPE)
+TOOL_COUNT = 16
 TOOL_BULLDOZE = 1
+TOOL_TYPE = { 0, T_CORR, T_HAB, T_WORK, T_MKT, T_POWER, T_AIR, T_CLINIC, T_GUARD, T_REPAIR, T_PARK, T_TURRET,
+              T_PYLON, T_MISSILE, T_FLAK, T_TESLA }
+TYPE_TOOL = { 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0, 0, 14, 15, 16 }      -- index tile type + 1; 0: no tool
 
--- Build cost, monthly upkeep and power use, indexed by tile type + 1
-BUILD_COST = { 0, 10, 30, 30, 30, 400, 350, 500, 450, 400, 100, 600, 900, 0, 0 }
-UPKEEP     = { 0, 0, 0, 0, 0, 8, 6, 12, 10, 8, 1, 12, 15, 0, 0 }
-POWER_USE  = { 0, 0, 1, 2, 1, 0, 3, 4, 3, 3, 0, 6, 10, 2, 0 }
+-- Build cost, monthly upkeep and power use, indexed by tile type + 1 (credits)
+BUILD_COST = { 0, 10, 30, 30, 30, 400, 350, 500, 450, 400, 100, 600, 900, 0, 0, 1800, 700, 1500 }
+UPKEEP     = { 0, 0, 0, 0, 0, 8, 6, 12, 10, 8, 1, 12, 15, 0, 0, 25, 10, 20 }
+POWER_USE  = { 0, 0, 1, 2, 1, 0, 3, 4, 3, 3, 0, 6, 10, 2, 0, 12, 5, 14 }
 BULLDOZE_COST = 5
+
+-- Upgrades (Mk I to Mk III; m_lvl 0..2 on every building that is not a zone). UPG_OK: index tile type + 1.
+-- An upgrade costs BUILD_COST * UPG_COST_PCT[level it leaves + 1] / 100; upkeep and power use grow with the level
+-- (percent of the Mk I figure); a power or air plant makes UPG_OUT percent of its Mk I output, a shield pylon counts
+-- PYLON_PTS points (shield_max = 40 + 20 points, one point of recharge per two).
+UPG_OK = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1 }
+UPG_MAX = 2
+UPG_COST_PCT = { 50, 90 }
+UPG_UPK = { 100, 140, 180 }
+UPG_PWR = { 100, 130, 160 }
+UPG_OUT = { 100, 150, 200 }
+PYLON_PTS = { 2, 3, 4 }
+
+-- Defences: kind 1 turret, 2 missile battery, 3 flak, 4 tesla coil. Four rows of Mk I, II, III:
+-- index (kind - 1) * 3 + level + 1. Range in world pixels, cooldown in frames, damage per hit; AUX is the missile's
+-- splash radius (px) and the tesla's slow time (frames).
+DEF_KIND = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 3, 4 }                  -- index tile type + 1
+DEF_RANGE = { 200, 230, 260,   340, 380, 420,   130, 150, 170,   130, 150, 170 }
+DEF_CD    = { 18, 15, 12,      140, 115, 90,    6, 5, 4,         130, 105, 80 }
+DEF_DMG   = { 2, 3, 4,         14, 20, 28,      1, 1, 1,         3, 5, 8 }
+-- Which enemy kinds (EK_*, in order) each kind of defence shoots at: the turret and the coil everything, flak the light
+-- ones (meteors, lava, bolts, rocks, crawlers), the missile the heavy ones and crawlers. Index (kind - 1) * 8 + enemy kind.
+DEF_HIT = { 1, 1, 1, 1, 1, 1, 1, 1,
+            0, 0, 1, 1, 1, 0, 0, 1,
+            1, 1, 0, 0, 0, 1, 1, 1,
+            1, 1, 1, 1, 1, 1, 1, 1 }
+DEF_AUX   = { 0, 0, 0,         26, 32, 38,      0, 0, 0,         80, 100, 120 }
+
+-- Unlocks (the build tree): bits of `unlocked`, set by unlock_check() when the requirement is met and kept
+U_MK2 = 1
+U_MK3 = 2
+U_MISSILE = 4
+U_FLAK = 8
+U_TESLA = 16
+U_ALL = 31
+TOOL_LOCK = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, U_MISSILE, U_FLAK, U_TESLA }   -- index tool; 0: from the start
+UNL_POP = { 500, 2000, 1000, 250, 3000 }      -- colonists (peak) for the bits 1, 2, 4, 8, 16 in order
 
 -- Zone capacity by level (0 = zoned lot)
 HAB_CAP  = { 0, 10, 25, 50 }
 WORK_CAP = { 0, 8, 20, 40 }
 MKT_CAP  = { 0, 6, 15, 30 }
 
--- Service radii (tiles)
-RAD_CLINIC = 6
-RAD_GUARD = 6
-RAD_REPAIR = 5
-RAD_PARK = 3
+-- Service radii (tiles), Mk I to Mk III
+RAD_CLINIC = { 6, 8, 10 }
+RAD_GUARD = { 6, 8, 10 }
+RAD_REPAIR = { 5, 7, 9 }
+RAD_PARK = { 3, 4, 5 }
+REPAIR_W = { 1, 1, 2 }          -- how many repair crews a bay counts for
 RAD_HUB = 4
 RAD_POLL = 2
-TURRET_RANGE = 200             -- pixels
-TURRET_RANGE2 = TURRET_RANGE * TURRET_RANGE
-TURRET_COOLDOWN = 18
 
 -- Biomes (1..4)
 B_ABYSS = 1
@@ -114,7 +155,11 @@ FX_EXPL = 1
 FX_SPARK = 2
 FX_SHIELD = 3
 FX_BEAM = 4
-FX_MAX = 48
+FX_MISS = 5              -- a missile in flight (ends in an explosion)
+FX_FLAK = 6              -- a short tracer
+FX_PULSE = 7             -- the tesla coil's ring
+FX_ARC = 8               -- a tesla arc to a victim
+FX_MAX = 56
 
 -- Overlays
 OV_NONE = 0

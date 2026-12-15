@@ -23,9 +23,11 @@ The simulation runs inside `game_loop()` once per frame, and does one small thin
 ```lua
 -- src/sim.lua
 function sim_step()
+    -- the lists the guns and the level pips are drawn from follow the map even while the game is paused
+    if turrets_dirty then turrets_rebuild() end
+    if ups_dirty then ups_rebuild() end
     if speed == 0 then return end
     if net_dirty then net_update() end
-    if turrets_dirty then turrets_rebuild() end
     scan_tick = scan_tick + 1
     if scan_tick < SPEED_FRAMES[speed + 1] then return end
     scan_tick = 0
@@ -139,20 +141,20 @@ function sim_month()
 
 ## Power and air
 
-Each connected power plant supplies a biome-dependent number of power units (`POWER_OUT` in `biome.lua`: 150, 110, 190 and 125 for the four sites), each air plant a number of residents (`AIR_OUT`). Supply and demand become a **ratio** in per cent, capped at 100:
+Each connected power plant supplies a biome-dependent number of power units, scaled by its level (`acc_power_pct` adds 100, 130 or 160 per plant for Mk I, II, III, so the `// 100`) (`POWER_OUT` in `biome.lua`: 150, 110, 190 and 125 for the four sites), each air plant a number of residents (`AIR_OUT`). Supply and demand become a **ratio** in per cent, capped at 100:
 
 ```lua
 -- src/sim.lua
     local out = POWER_OUT[biome]
     if flare_months > 0 then out = out // 2 end
-    power_sup = acc_power_n * out
+    power_sup = acc_power_pct * out // 100
     power_dem = acc_pdem
     power_ratio = ratio(power_sup, power_dem)
-    air_sup = acc_air_n * AIR_OUT[biome]
+    air_sup = acc_air_pct * AIR_OUT[biome] // 100
     air_dem = pop
     air_ratio = ratio(air_sup, air_dem)
     n_pylon = acc_pylon_n
-    shield_max = 40 + n_pylon * 40
+    shield_max = 40 + n_pylon * 20
     if shield > shield_max then shield = shield_max end
 ```
 
@@ -201,20 +203,18 @@ Income is a tax on residents and on jobs; upkeep is the sum of every building's 
 
 **Approval** is a mood from 0 to 100 that drifts toward a target by a third of the gap each month (`approval + (target - approval) // 3`), so it never jumps. The target starts at 45, rises with the number of services that reach the homes, and falls with tax, with outages, with unemployment and with the penalty a recent disaster leaves (`disaster_penalty`, which decays by 2 a month). Low approval, in turn, lowers demand for homes: below 30 it costs 40 points.
 
-Milestones pay a bonus once, at 500, 2,000, 5,000 and 10,000 residents. A bit field remembers which ones were paid:
+Milestones pay a bonus once, at 500, 2,000, 5,000 and 10,000 residents. A bit field remembers which ones were paid (the message texts, `MILESTONE_MSG`, live in `src/text.lua` with every other string the player reads):
 
 ```lua
 -- src/sim.lua
 MILESTONE_POP = { 500, 2000, 5000, WIN_POP }
-MILESTONE_MSG = { "Outpost grows: 500 colonists!", "Settlement: 2,000 colonists!",
-                  "Township: 5,000 colonists!", "ARCOLOGY! 10,000 colonists call it home." }
 function sim_milestones()
     if pop > pop_peak then pop_peak = pop end
     local bit = 1
     for k = 1, 4 do
         if milestones & bit == 0 and pop >= MILESTONE_POP[k] then
             milestones = milestones | bit
-            say(MILESTONE_MSG[k], 4)
+            say(MILESTONE_MSG[k] .. TXT_BONUS .. fmt_cr(1000 * k) .. ".", 4)
             credits = credits + 1000 * k
             snd(snd_select)
         end
@@ -247,7 +247,7 @@ Fire never spreads to a corridor or the hub (the spread code skips them), and `d
 
 ## Losing the colony
 
-Every month, if credits are negative, a counter of bankrupt months goes up. Twelve months in debt, or a debt over $8,000, and the colony is lost:
+Every month, if credits are negative, a counter of bankrupt months goes up. Twelve months in debt, or a debt over 8,000 cr, and the colony is lost:
 
 ```lua
 -- src/sim.lua

@@ -174,7 +174,7 @@ make                      # bin/arcavita.v32 and bin/arcavitaOpt.v32
 ./Make.sh                 # the same without make
 ```
 
-Its `arcavita.lua` is the same kind of file as `hello.lua`, with two textures, sixteen sounds and fifteen `--#include` lines (chapter 1). The assets come from two generators that you run by hand when you change the art or the sounds (chapter 3):
+Its `arcavita.lua` is the same kind of file as `hello.lua`, with two textures, sixteen sounds and sixteen `--#include` lines (chapter 1). The assets come from two generators that you run by hand when you change the art or the sounds (chapter 3):
 
 ```sh
 python3 tools/make_atlas.py       # assets/atlas.png, src/atlas.lua

@@ -462,6 +462,52 @@ def gun():
     circ(4, 4, 3.6, '#b8c4d4'); circ(3.4, 3.4, 1.2, '#ffffff', 0.7)
 add('GUN', 16, 8, gun, 4, 4)
 
+# ---- the build tree: three more defences (tile art), their gun heads, the missile, level pips and the lock
+def missile_base():
+    poly([(6, 2), (14, 2), (18, 6), (18, 14), (14, 18), (6, 18), (2, 14), (2, 6)], '#5a4a40')
+    poly([(7, 4), (13, 4), (16, 7), (16, 13), (13, 16), (7, 16), (4, 13), (4, 7)], '#7a6a5a')
+    rect(5, 8, 10, 4, '#3a3028'); rect(6, 9, 3, 2, '#ff9a3a'); rect(11, 9, 3, 2, '#ff9a3a')
+    circ(10, 10, 2, '#2a2420')
+def flak_base():
+    poly([(6, 2), (14, 2), (18, 6), (18, 14), (14, 18), (6, 18), (2, 14), (2, 6)], '#4a5a50')
+    poly([(7, 4), (13, 4), (16, 7), (16, 13), (13, 16), (7, 16), (4, 13), (4, 7)], '#6a7a70')
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4; circ(10 + 6 * math.cos(a), 10 + 6 * math.sin(a), 1.1, '#ffd84a')
+    circ(10, 10, 3, '#2a3a30'); circ(10, 10, 1.4, '#ffd84a')
+def tesla_base():
+    circ(10, 10, 9, '#3a4458'); circ(10, 10, 7.5, '#5a6a88')
+    for r, a in [(6, 0.9), (4.2, 0.9)]:
+        col('#7fe9ff', a); cx.set_line_width(1.1); cx.arc(10, 10, r, 0, 2 * math.pi); cx.stroke()
+    circ(10, 10, 2.6, '#c8f4ff'); circ(10, 10, 1.2, '#ffffff')
+    for k in range(4):
+        a = k * math.pi / 2; circ(10 + 8 * math.cos(a), 10 + 8 * math.sin(a), 1, '#7fe9ff')
+for nm, fn in [('MISSILE', missile_base), ('FLAK', flak_base), ('TESLA', tesla_base)]:
+    add(nm, T, T, fn)
+def mgun():
+    rect(0, 1.5, 15, 7, '#2a2420'); rect(1, 2.5, 14, 2, '#c8b8a0'); rect(1, 5.5, 14, 2, '#c8b8a0')
+    poly([(15, 2.5), (18, 3.5), (15, 4.5)], '#ff5a3a'); poly([(15, 5.5), (18, 6.5), (15, 7.5)], '#ff5a3a')
+    circ(4, 5, 3.4, '#8a7a68'); circ(3.4, 4.4, 1.1, '#ffffff', 0.6)
+add('MGUN', 18, 10, mgun, 4, 5)
+def fgun():
+    rect(0, 0.5, 13, 2.2, '#2a3038'); rect(0, 5.3, 13, 2.2, '#2a3038')
+    rect(3, 0.9, 10, 1.4, '#c8d4c8'); rect(3, 5.7, 10, 1.4, '#c8d4c8'); rect(12, 0.9, 2, 1.4, '#ffd84a'); rect(12, 5.7, 2, 1.4, '#ffd84a')
+    circ(4, 4, 3.6, '#7a8a80'); circ(3.4, 3.4, 1.2, '#ffffff', 0.7)
+add('FGUN', 14, 8, fgun, 4, 4)
+def msl():
+    rect(0, 0.5, 7, 3, '#e8e8e8'); poly([(7, 0.5), (10, 2), (7, 3.5)], '#ff4a3a'); rect(0, 0, 2, 4, '#9a9a9a')
+add('MSL', 10, 4, msl, 5, 2)
+def pip0():
+    circ(2.5, 2.5, 2.4, '#10182a'); circ(2.5, 2.5, 1.7, '#e8f0ff')
+def pip1():
+    circ(2.5, 2.5, 2.4, '#10182a'); circ(2.5, 2.5, 1.7, '#ffd84a')
+add('PIP_0', 5, 5, pip0, 2, 2)
+add('PIP_1', 5, 5, pip1, 2, 2)
+def lock():
+    rect(1, 4, 6, 5, '#0a0a12'); rect(1.5, 4.5, 5, 4, '#ff9a6a')
+    col('#0a0a12'); cx.set_line_width(2.4); cx.arc(4, 4, 2.2, math.pi, 2 * math.pi); cx.stroke()
+    col('#ff9a6a'); cx.set_line_width(1.0); cx.arc(4, 4, 2.2, math.pi, 2 * math.pi); cx.stroke()
+add('LOCK', 8, 9, lock, 0, 0)
+
 def fire(k):
     def f():
         rnd = random.Random(20 + k)

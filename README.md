@@ -20,25 +20,30 @@ Gamepad is all you need; a keyboard and a mouse can be used as well, together
 with it or instead of it (see *Keyboard and mouse* below). Progress is saved on
 the memory card (3 slots).
 
-| Action | Gamepad (port 0) | Keyboard | Mouse |
+| Action | Gamepad | Keyboard | Mouse |
 |---|---|---|---|
 | Move the cursor | D-pad: one tile per press, slow repeat when held (hold **B**: 4 tiles at a time); see *Views* | arrows or WASD (**Shift**: 4 tiles; same timing) | move the pointer: the cursor follows it in both views |
-| Build with the tool | **A**; hold A and move to paint corridors and zones | Enter or Space | left click; drag to paint |
+| Build with the tool; **upgrade** a building of the tool's kind | **A**; hold A and move to paint corridors and zones | Enter or Space | left click; drag to paint |
+| Upgrade the building under the cursor, whatever the tool | | **U** | |
 | Info panels | **B** (tap): the tile under the cursor and a colony report | B or I | right click (toggles) |
-| Previous / next tool | **L / R** | Q / E (Shift+Tab / Tab) | click the tool strip; middle click picks the tool of the building under the pointer (corridor, a building type, rubble = bulldoze) |
-| Pick a tool directly | | 1 2 3 4 5 6 7 8 9 0 - = \ (tools 1 to 13, shown in the build menu) | |
+| Previous / next tool (locked tools are skipped) | **L / R** | Q / E (Shift+Tab / Tab) | click the tool strip; middle click picks the tool of the building under the pointer (corridor, a building type, rubble = bulldoze) |
+| Pick a tool directly | | `1 2 3 4 5 6 7 8 9 0 - = \ [ ] ;` (tools 1 to 16, shown in the build menu) | |
 | Build menu | **X** (tap; opens on release) | X | BUILD button |
 | Turn the isometric view (4 orientations) | hold **X** + **L / R** | Z / C (or X + Q / E) | |
 | Switch view ISO / TOP | hold **X** + **UP** (top) / **DOWN** (iso) | V (or X + W / S) | |
-| Overlay: network, services, pollution, land value, defense | **Y** | O | OVERLAY button |
+| Overlay: network, services, pollution, land value, defense (ranges of every gun, a colour per kind) | **Y** | O | LAYER button |
 | Switch view ISO / TOP (alternative) | START menu | V | VIEW button |
-| Speed | START menu | `,` slower, `.` faster | click the speed arrows (top right) |
+| Speed | START menu (speed) | `,` slower, `.` faster | click the speed arrows (top right) |
 | Pause | START menu (speed) | P | PAUSE button |
-| Options menu (speed, tax rate, expand the dome, disasters, save, load, **view (ISO / TOP)**, quit) | **START** | Escape | MENU button |
-| Back out of a menu | **B** | Escape | right click |
+| Options menu (speed, tax rate, expand the dome, disasters, save, load, **view (ISO / TOP)**, quit) | **START** | **M** | MENU button |
+| Back out of a menu, cancel | **B** | **Backspace** | right click |
 | Quick save | | Ctrl+S (to the slot last saved or loaded; slot 1 at first) | |
 | Scroll the map | the cursor pushes the camera | (same) | right-drag, or push the pointer against a screen edge |
 | In menus | D-pad, **A** | arrows, Enter | hover and click (left or right half of a row to change it) |
+
+Escape still works as it did (it opens the options menu, and backs out of a menu), but on some systems it
+opens the *emulator's own* menu, so nothing in the game asks for it: **M** opens the options menu and **Backspace**
+goes back.
 
 How a colony works:
 
@@ -54,12 +59,52 @@ How a colony works:
   unchecked spreads and leaves rubble.
 * **Turrets** shoot attackers and falling debris within range; **shield
   pylons** strengthen the dome's shield and its recharge. While the shield
-  holds, hits are absorbed; once it is down, buildings take them.
-* Income is taxes on residents and jobs; services cost upkeep every month.
-  Twelve months in debt (or a debt over $8,000) and the colony is lost.
-  Milestones at 500, 2,000, 5,000 and 10,000 colonists pay a bonus.
+  holds, hits are absorbed; once it is down, buildings take them. The
+  **build tree** (below) adds three more defences and upgrades.
+* Money is **credits** (`12,345 cr`). Income is taxes on residents and jobs;
+  services cost upkeep every month (`-8 cr/mo`).
+  Twelve months in debt (or a debt over 8,000 cr) and the colony is lost.
+  Milestones at 500, 2,000, 5,000 and 10,000 colonists pay a bonus of 1,000 cr
+  times their number (1,000, 2,000, 3,000, 4,000 cr).
 * **Expand the dome** from the START menu as the colony grows (radius 7 to 16).
 * **Disasters...** in the START menu summons any of the site's disasters.
+
+## The build tree
+
+Everything of the early game is there from the start (corridor, zones, power, air, clinic, guard post, repair bay,
+garden, turret, shield pylon). The rest is unlocked by the colony's size (its peak number of colonists) and by what it
+has built; the build menu (X) shows a locked item dimmed, with a padlock and what it needs, and a message announces
+each unlock. An unlock is kept for good (it is saved with the colony).
+
+**Upgrades.** Every building that is not a zone has three levels, **Mk I** (as built), **Mk II** and **Mk III**
+(`m_lvl` 0 to 2; zones keep using `m_lvl` for their density). To upgrade, use the building's *own tool* on it (A, Enter,
+a click: the tool strip shows `UPGRADE Mk II` and the price while the cursor is on such a building, the info panel the
+price and the effect), or press **U** on the keyboard with the cursor on it, whatever tool is selected. A held A that
+paints over buildings never upgrades. An upgrade costs 50% (Mk II) or 90% (Mk III) of the building's price, raises its
+upkeep (x1.4, x1.8) and its power use (x1.3, x1.6), and shows as two silver (Mk II) or three gold (Mk III) pips on the
+building in both views (and a tint on the gun heads).
+
+| Item | Cost | Upkeep | Power use | Unlocked by | Mk I | Mk II | Mk III |
+|---|---|---|---|---|---|---|---|
+| Power plant | 400 cr | 8 cr/mo | - | start | output as the site says | +50% output | +100% output |
+| Air plant | 350 cr | 6 cr/mo | 3 | start | as the site says | +50% | +100% |
+| Clinic / hospital | 500 cr | 12 cr/mo | 4 | start | radius 6 | HOSPITAL: radius 8 | MEDICAL CENTER: radius 10 |
+| Guard post | 450 cr | 10 cr/mo | 3 | start | radius 6 | radius 8 | radius 10 |
+| Repair bay | 400 cr | 8 cr/mo | 3 | start | radius 5 | radius 7 | radius 9, counts as two crews |
+| Garden / plaza | 100 cr | 1 cr/mo | - | start | radius 3 | PLAZA: radius 4 | GRAND PLAZA: radius 5 |
+| Turret | 600 cr | 12 cr/mo | 6 | start | beam, range 200, damage 2, 0.3 s | range 230, damage 3, 0.25 s | range 260, damage 4, 0.2 s |
+| Shield pylon | 900 cr | 15 cr/mo | 10 | start | +40 shield | +60 | +80 (recharge grows too) |
+| **Flak tower** | 700 cr | 10 cr/mo | 5 | 250 colonists and a turret | range 130, damage 1, 0.1 s; light targets only (meteors, lava, rocks, bolts, crawlers) | range 150, 0.08 s | range 170, 0.07 s |
+| **Missile battery** | 1,800 cr | 25 cr/mo | 12 | 1,000 colonists and a repair bay | range 340, damage 14 (half to the neighbours within 26 px), reload 2.3 s; heavy targets and crawlers | range 380, damage 20, 1.9 s | range 420, damage 28, 1.5 s |
+| **Tesla coil** | 1,500 cr | 20 cr/mo | 14 | 3,000 colonists and a shield pylon | pulse every 2.2 s: damage 3 and slows everything within 130 px for 1.3 s | 150 px, damage 5, 1.75 s | 170 px, damage 8, 1.3 s |
+| Mk II upgrades | 50% | | | 500 colonists | | | |
+| Mk III upgrades | 90% | | | 2,000 colonists and a hospital (a Mk II clinic) | | | |
+
+Cooldowns are `DEF_CD` in frames (60 a second), ranges `DEF_RANGE` in world pixels (20 a tile). All numbers are in
+`src/const.lua` (`BUILD_COST`, `UPKEEP`, `POWER_USE`, `UPG_*`, `DEF_*`, `UNL_POP`); the words are in `src/text.lua`.
+Guns need power (25% of the demand or more) and a corridor link like everything else, and pay a bounty for what they
+destroy (10 cr; 15 a crawler, 120 a pirate ship, 250 a magma worm, 600 a leviathan). A slowed attacker acts on every
+other frame. The **DEFENSE** overlay draws the range of every gun in the colour of its kind.
 
 ## Keyboard and mouse
 
@@ -69,21 +114,18 @@ the **v32io hardware adapter** or an **emulator with the v32io devices**
 (v32lua's `doc/API.md`, *Keyboard and mouse: what you need*); the stock
 emulator's own *Keyboard* gamepad device is not one.
 
-* **Ports.** The keyboard is read from v32lua's port 2 and the mouse from port 3
-  (`--#keyboard 2` and `--#mouse 3` in `arcavita.lua`, the v32lua defaults).
-  The ports count from 0; the emulator's menus count from 1, so in its
-  *Gamepads* menu the keyboard device (`v32kbd`) goes in **Gamepad 3** and the
-  mouse (`v32mouse`) in **Gamepad 4**. Gamepad 1 (port 0) is the normal gamepad
-  and works exactly as before, with or without the others. Port 1 is unused.
+* **Slots.** In the emulator's *Gamepads* menu the keyboard device (`v32kbd`) goes in the **Gamepad 3** slot and the
+  mouse (`v32mouse`) in **Gamepad 4**. Gamepad 1 is the normal gamepad and works exactly as before, with or without
+  the others; Gamepad 2 is unused.
 * **Absent devices.** Nothing changes without them: the keyboard is "on" only
   after the first real key press, the mouse after its first movement or click
   (no pointer is drawn, no mouse buttons or hotkey labels are shown before
   that), and either goes back off if its gamepad is unplugged.
-* **A real gamepad in port 2 or 3.** The console cannot tell a v32io device from
+* **A real gamepad in the Gamepad 3 or 4 slot.** The console cannot tell a v32io device from
   a gamepad, so a regular gamepad left there is read as random keys or clicks as
   soon as somebody presses its buttons. The first of those turns the device on
   (it would then also move the tile cursor and click). Set **START > KBD/MOUSE**
-  to **OFF** to ignore both ports (**KBD** and **MOUSE** are shown after AUTO
+  to **OFF** to ignore both devices (**KBD** and **MOUSE** are shown after AUTO
   while they are on); the setting is not saved with the colony.
 * **Mouse.** The pointer is an arrow, confined to the screen
   (`mouse.bounds`) and moves 3 pixels per mouse step. The wheel is not used.
@@ -92,11 +134,11 @@ emulator's own *Keyboard* gamepad device is not one.
   the cursor until the gamepad or keyboard moves it again. Holding the left
   button paints like a held A, a drag of more than 3 pixels with the right button
   pans the view (a plain right click toggles the info panels), and the six
-  buttons beside the tool strip (MENU BUILD INFO OVERLAY VIEW PAUSE) appear while
+  buttons beside the tool strip (MENU BUILD INFO LAYER VIEW PAUSE) appear while
   the mouse is on. Menus, the title and site screens and HOW TO PLAY are clickable.
 * **Keyboard.** Keys act as the matching gamepad buttons (the *Playing* table).
-  Escape is START in the colony (and back in a menu), the hotkeys for tools are
-  `1 2 3 4 5 6 7 8 9 0 - = \` and Ctrl+S quick-saves. Speed is `,` and `.`
+  **M** is START (the options menu), **Backspace** is back, **U** upgrades, the hotkeys for tools are
+  `1 2 3 4 5 6 7 8 9 0 - = \ [ ] ;` and Ctrl+S quick-saves. Speed is `,` and `.`
   rather than `+` `-` because the letters belong to WASD. Keys repeat like the
   d-pad (initial delay, then steady).
 
@@ -201,8 +243,11 @@ screen-sized ring sprite.
 
 ## Notes on the code
 
+* *Developer note on ports:* v32lua counts gamepad ports from 0, so `arcavita.lua` says `--#keyboard 2` and
+  `--#mouse 3` (its defaults), which are the emulator's Gamepad 3 and Gamepad 4; nothing the player reads says more
+  than the emulator's names.
 * `arcavita.lua` holds the hints, `init()` and `game_loop()`; `src/` has
-  one file per part: `const`, `biome`, `util` (drawing, text, input),
+  one file per part: `const`, `biome`, `text` (every message, name and help page, in tables), `util` (drawing, text, input),
   `map` (tiles, coverage, the corridor network), `sim` (the monthly
   simulation, one map row at a time), `events` (disasters, attackers,
   turrets, effects), `render` (the top-down view and the drawing both views
@@ -254,7 +299,12 @@ screen-sized ring sprite.
 * Save format (memory card): slots of 2,048 words from word 32; a 64-word
   header (magic `ARV1`, the colony's numbers, a checksum of the tiles, and in
   header word 33 the view: 1 top-down, 2 isometric; 0 in older saves, which open
-  in ISO; in word 34 the isometric orientation 0..3, 0 in older saves) and one word per tile (`type | level << 5 | damage << 7 | floor << 11`).
+  in ISO; in word 34 the isometric orientation 0..3, 0 in older saves; in word 35 the unlocked build-tree items,
+  bits `U_*`, 0 in older saves, which work them out again from the colony when they are loaded) and one word per tile
+  (`type | level << 5 | damage << 7 | floor << 11`). The type takes 5 bits (0 to 17 are used; `load_game` turns an
+  unknown one into empty ground); the level is a zone's density (0 to 3) or a building's upgrade (0 to 2 for Mk I to Mk
+  III; anything higher is cut to 2, and to 0 on a type that cannot be upgraded). Old saves load unchanged. The header's
+  `n_pylon` is now in pylon points (2, 3 or 4 a pylon) and is worked out again at the next month.
 
 ## Testing tools
 
@@ -266,6 +316,11 @@ screen-sized ring sprite.
 * `tools/make_bigsave.py card.memc [biome [iso|top]]` writes a card with a maxed
   colony in slot 1 (the worst case for drawing): run it with the input
   `DOWN@30,A@40,A@60` (CONTINUE, slot 1). A fourth argument sets the rotation (0..3).
+* `tools/upgrade_test.py` (about 4 minutes) writes crafted cards and drives the keyboard in v32sim: locked items and
+  locked upgrades are refused, an upgrade raises `m_lvl` and costs the scaled price, Mk III waits for the hospital and the
+  colonists, the missile battery unlocks a month after the colonists are there, a save keeps upgrades and unlocks,
+  every new defence destroys attackers in the biomes that send them, and the card guard holds (v32sim with no card, a
+  card pulled out while playing).
 * `tools/movetest.py` runs 38 headless input scripts: every direction held N
   repeats moves exactly N tiles on one axis in all four rotations, taps move one
   tile, X tap opens the menu, X + L/R rotates, X + UP/DOWN switches the view,
@@ -273,7 +328,7 @@ screen-sized ring sprite.
 * `tools/mousekbd_test.py [--rom ROM] [--out DIR] [--view iso|top|both]` drives v32sim (`--batch`, with
   `--v32kbd=2 --v32mouse=3`) with a pointer and keys: title and site clicks, the tool
   strip, hover picking the tile in both views, painting corridors and zones, hotkeys,
-  right click, middle pick, pan and edge scroll, Escape menu, Ctrl+S, and the gamepad
+  right click, middle pick, pan and edge scroll, the M / Backspace menu, locked tools, Ctrl+S, and the gamepad
   working alongside. Screenshots go to the output folder; exit status 0 when all
   checks pass. Needs a built cartridge.
 * Rotation in the code: the isometric view works in a rotated frame (u,v)

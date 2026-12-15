@@ -102,6 +102,30 @@ function txt(x, y, s)
         x = x + FONT_W
     end
 end
+-- The same from a glyph array (glyphs_of or glyphs_sub): the help page keeps one per word.
+function txt_g(x, y, g)
+    local n = g[1]
+    ioports.gpu.y = y
+    for i = 2, n + 1 do
+        local r = g[i]
+        if r >= 0 then
+            ioports.gpu.region = r
+            ioports.gpu.x = x
+            ioports.gpu.draw()
+        end
+        x = x + FONT_W
+    end
+end
+-- A glyph array of the characters a..b of s (made once, kept by the caller; not cached in GLYPH)
+function glyphs_sub(s, a, b)
+    local g = {}
+    g[1] = b - a + 1
+    for i = a, b do
+        local c = string.byte(s, i)
+        if c > 32 and c < 127 then g[i - a + 2] = R_FONT + c - 32 else g[i - a + 2] = -1 end
+    end
+    return g
+end
 function txtc(cx, y, s)
     txt(cx - (glyphs_of(s)[1] * FONT_W) // 2, y, s)
 end
@@ -148,6 +172,11 @@ function fmt_num(n)
     s = n .. s
     if neg then return "-" .. s end
     return s
+end
+
+-- 12345 -> "12,345 cr"
+function fmt_cr(n)
+    return fmt_num(n) .. TXT_CR
 end
 
 function clamp(v, lo, hi)

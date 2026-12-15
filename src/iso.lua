@@ -735,32 +735,48 @@ function iso_draw_overlay()
     col_white()
 end
 
--- Turret ranges as rings of dots, an ellipse on the ground (atlas texture).
+-- Defence ranges as rings of dots, an ellipse on the ground (atlas texture), in the colour of each kind.
 function iso_draw_defense()
     if overlay ~= OV_DEFENSE then return end
-    col(255, 80, 80, 70)
     for j = 1, tur_n do
-        for a = 0, 255, 8 do
-            w2s(tur_x[j] + cosb(a) * TURRET_RANGE // 1024, tur_y[j] + sinb(a) * TURRET_RANGE // 1024)
+        local dk = tur_k[j]
+        col(DEF_COLR[dk], DEF_COLG[dk], DEF_COLB[dk], 80)
+        local r = tur_r[j]
+        local st = 8
+        if r > 250 then st = 4 end
+        for a = 0, 255, st do
+            w2s(tur_x[j] + cosb(a) * r // 1024, tur_y[j] + sinb(a) * r // 1024)
             box(sc_x - 2, sc_y - 2, 4, 4)
         end
     end
     col_white()
 end
 
--- Turret guns sit on their bases and turn toward their targets.
+-- Guns sit on their bases and turn toward their targets (turrets, missile launchers, flak); a tesla coil has a
+-- glowing head. Drawn from the isotex texture (RI_GUN, RI_MGUN, RI_FGUN) and the atlas (the glow).
 function iso_draw_guns()
     for j = 1, tur_n do
         w2s(tur_x[j], tur_y[j])
         local sx = sc_x
+        local dk = tur_k[j]
         local sy = sc_y - 6
+        if dk == 2 then sy = sc_y - 9 elseif dk == 3 then sy = sc_y - 7 end
         if sx > -20 and sx < SCREEN_W + 20 and sy > 0 and sy < PANEL_Y + 20 then
-            if enemy_n == 0 then tur_ang[j] = tur_ang[j] + 6 end
-            ioports.gpu.region = RI_GUN
-            ioports.gpu.x = sx
-            ioports.gpu.y = sy
-            ioports.gpu.angle = float(ISO_ANG[((tur_ang[j] * 256 // 6283 + iso_rot * 64) & 255) + 1]) / 1000.0
-            ioports.gpu.draw("rotate")
+            if dk == 4 then
+                ioports.gpu.texture = atlas
+                tesla_glow(j, sx, sc_y - 29, 0.6 + 0.02 * tur_l[j])
+                ioports.gpu.texture = isotex
+            else
+                if enemy_n == 0 then tur_ang[j] = tur_ang[j] + 6 end
+                if dk == 1 then ioports.gpu.region = RI_GUN elseif dk == 2 then ioports.gpu.region = RI_MGUN else ioports.gpu.region = RI_FGUN end
+                local gl = tur_l[j]
+                if gl > 0 then gun_tint(gl) end
+                ioports.gpu.x = sx
+                ioports.gpu.y = sy
+                ioports.gpu.angle = float(ISO_ANG[((tur_ang[j] * 256 // 6283 + iso_rot * 64) & 255) + 1]) / 1000.0
+                ioports.gpu.draw("rotate")
+                if gl > 0 then col_white() end
+            end
         end
     end
 end
@@ -816,6 +832,7 @@ function draw_world_iso()
     dm_draw_front()
     ioports.gpu.texture = atlas
     iso_draw_defense()
+    draw_pips()
     draw_enemies()
     draw_fx()
     draw_threat_arrows()

@@ -1,6 +1,6 @@
 # 10. Tools and the user interface
 
-A colony builder is mostly interface: pick a tool, put it down, read what happened. This chapter covers the tool strip and the thirteen tools, how a tool is applied, the menus, the info panels and the overlays, how the HUD avoids making garbage, and then the second half of the interface, added after the first: a **keyboard and a mouse**, which reach the console as v32io devices on gamepad ports. The design rule for the second half is that the gamepad keeps working exactly as before and that the new devices are invisible until somebody touches them.
+A colony builder is mostly interface: pick a tool, put it down, read what happened. This chapter covers the tool strip and the sixteen tools, how a tool is applied, the menus, the info panels and the overlays, how the HUD avoids making garbage, and then the second half of the interface, added after the first: a **keyboard and a mouse**, which reach the console as v32io devices on gamepad ports. The design rule for the second half is that the gamepad keeps working exactly as before and that the new devices are invisible until somebody touches them.
 
 ## Contents
 
@@ -21,12 +21,12 @@ A colony builder is mostly interface: pick a tool, put it down, read what happen
 
 ## Tools
 
-There are thirteen: tool 1 is the bulldozer, and tools 2 to 13 each build one tile type (`tool - 1` is the type). The player picks one with L and R, from the build menu (a tap of X), by number on the keyboard, or by clicking the strip. The current tool, and what it costs, are shown at the bottom of the screen:
+There are sixteen: tool 1 is the bulldozer, tools 2 to 13 each build one tile type (`tool - 1` is the type), and tools 14 to 16 are the build tree's defences (chapter 11), whose types are not in order, so a table maps one to the other (`TOOL_TYPE`, and `TYPE_TOOL` back). The player picks one with L and R (which skip a locked tool), from the build menu (a tap of X), by key on the keyboard, or by clicking the strip. The current tool, and what it costs, are shown at the bottom of the screen:
 
 ```lua
 -- src/const.lua
--- Tools: 1 = bulldoze, 2..13 = build tile type (tool - 1)
-TOOL_COUNT = 13
+-- Tools: 1 = bulldoze, 2..13 = build tile type (tool - 1), 14..16 = the build tree's defences (TOOL_TYPE)
+TOOL_COUNT = 16
 TOOL_BULLDOZE = 1
 ```
 
@@ -38,16 +38,22 @@ The costs are plain arrays indexed by tile type + 1 (chapter 6). A tool the play
 
 ```lua
 -- src/ui.lua
-    local nt = tool - 1
+    local nt = TOOL_TYPE[tool]
+    if tool_locked(tool) then
+        if loud then select_tool(tool) end
+        return
+    end
     if t ~= T_EMPTY and t ~= T_RUBBLE then
-        if loud then snd(snd_error) end
+        -- the tool's own kind of building: A upgrades it (a held A that paints does not)
+        if loud and t == nt and UPG_OK[t + 1] == 1 then upgrade_tile(i, cur_x, cur_y)
+        elseif loud then snd(snd_error) end
         return
     end
     local cost = BUILD_COST[nt + 1]
     if t == T_RUBBLE then cost = cost + BULLDOZE_COST end
     if credits < cost then
         if loud then
-            say("Not enough credits for " .. tool_name(tool) .. ".", 2)
+            say(TXT_NO_CREDITS_FOR .. tool_name(tool) .. ".", 2)
             snd(snd_error)
         end
         return
@@ -158,7 +164,7 @@ function hud_strings()
     end
     if credits ~= hc_cred then
         hc_cred = credits
-        hs_cred = "$" .. fmt_num(credits)
+        hs_cred = fmt_cr(credits)
     end
 ```
 
@@ -170,8 +176,9 @@ TCS = {}
 function tool_cost_str(k)
     local s = TCS[k]
     if s == nil then
-        s = "$" .. tool_cost(k)
-        if k > 1 and UPKEEP[k] > 0 then s = s .. "  -$" .. UPKEEP[k] .. "/mo" end
+        s = fmt_cr(tool_cost(k))
+        local up = UPKEEP[TOOL_TYPE[k] + 1]
+        if k > 1 and up > 0 then s = s .. "  -" .. up .. TXT_CR_MO end
         TCS[k] = s
     end
     return s
@@ -198,11 +205,11 @@ Ports count from 0 in v32lua and from 1 in the emulator's menus, so the keyboard
 
 ## Absent devices
 
-Most players have neither device, and a real gamepad may be plugged into port 2 or 3. The console cannot tell a v32io keyboard from a gamepad. So the game assumes nothing:
+Most players have neither device, and a real gamepad may be plugged into the emulator's Gamepad 3 or 4. The console cannot tell a v32io keyboard from a gamepad. So the game assumes nothing:
 
 - A keyboard is **on** after the first real key press (`kbd.connected()` and `keyp()` together), a mouse after its first movement or click. Until then no code runs but that test, no pointer is drawn, no hotkey labels are shown.
 - A device that goes away (the port is unplugged) is dropped again.
-- A plain gamepad left in port 2 or 3 would produce random keys or clicks as soon as someone pressed its buttons, and then looks like a keyboard. The START menu's last row, KBD/MOUSE, set to OFF, makes the game ignore both ports (it is not saved with the colony).
+- A plain gamepad left in Gamepad 3 or 4 would produce random keys or clicks as soon as someone pressed its buttons, and then looks like a keyboard. The START menu's last row, KBD/MOUSE, set to OFF, makes the game ignore both devices (it is not saved with the colony).
 
 ```lua
 -- src/devices.lua
@@ -271,9 +278,7 @@ Arrows and WASD both move, Enter and Space build, Shift moves 4 tiles at a time 
 ```lua
 -- src/devices.lua
     if k > 0 and not ctrl then
-        tool = k
-        snd(snd_click)
-        if menu == MENU_BUILD then menu_close() end
+        if select_tool(k) and menu == MENU_BUILD then menu_close() end
         return
     end
     if menu ~= MENU_NONE then return end
@@ -285,7 +290,7 @@ Arrows and WASD both move, Enter and Space build, Shift moves 4 tiles at a time 
         snd(snd_click)
 ```
 
-Number keys 1 to 9, 0, `-`, `=` and `\` pick tools 1 to 13, in the order of the strip; `,` and `.` change the speed (the plus and minus keys would collide with WASD's neighbours in the player's mind); `P` pauses, `V` switches view, `Z` and `C` turn the isometric view (chapter 15), Ctrl+S saves to the slot last used. Escape does what the situation needs: START in the colony, back inside a menu, nothing on the title (START would pick the highlighted item).
+Number keys 1 to 9, 0, `-`, `=`, `\`, `[`, `]` and `;` pick tools 1 to 16, in the order of the strip (`select_tool` refuses a locked tool with a message that names its requirement); `U` upgrades the building under the cursor; `,` and `.` change the speed (the plus and minus keys would collide with WASD's neighbours in the player's mind); `P` pauses, `V` switches view, `Z` and `C` turn the isometric view (chapter 15), Ctrl+S saves to the slot last used. Backspace is "back": it closes the menu that is open and cancels what can be cancelled, and `M` opens the colony's menu (START). Escape still works as a fallback for both, but nothing in the game tells the player about it.
 
 ## The mouse and picking the tile under the pointer
 

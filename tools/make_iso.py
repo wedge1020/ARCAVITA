@@ -640,8 +640,38 @@ def rubble():
         s = rnd.uniform(0.07, 0.15); h = rnd.uniform(1.5, 5)
         ibox(u - s, u + s, v - s, v + s, 0, h, rnd.choice(['#6a6a6a', '#8a847a', '#4a4a4a', '#7a746a']))
     line(*P(-0.2, 0.1, 5), *P(0.2, -0.2, 7), '#3a3a3a', 1.2)
+def missile_battery():
+    shadow(0.46)
+    icyl(0, 0, 0.40, 0, 6, '#7a6a5a'); ielltop(0, 0, 0.34, 6.1, '#5a4a40'); ielltop(0, 0, 0.24, 6.2, '#8a7a68')
+    ibox(-0.16, 0.16, -0.16, 0.16, 6, 9, '#3a3028')
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        x, y = P(0.30 * math.cos(a), 0.30 * math.sin(a), 6.3)
+        circ(x, y, 0.9, '#ff9a3a', 0.95)
+def flak_tower():
+    shadow(0.46)
+    icyl(0, 0, 0.40, 0, 4, '#6a7a70'); ielltop(0, 0, 0.32, 4.1, '#4a5a50')
+    ibox(-0.12, 0.12, -0.12, 0.12, 4, 10, '#7a8a80')
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        x, y = P(0.28 * math.cos(a), 0.28 * math.sin(a), 4.2)
+        circ(x, y, 0.9, '#ffd84a', 0.95)
+    ielltop(0, 0, 0.14, 10.1, '#2a3a30')
+def tesla_coil():
+    shadow(0.44)
+    icyl(0, 0, 0.36, 0, 5, '#5a6a88'); ielltop(0, 0, 0.30, 5.1, '#3a4458')
+    t, l, r = faces('#8a9ab8')
+    poly([P(-0.10, 0.10, 5), P(0.10, 0.10, 5), P(0.03, 0.0, 34), P(-0.03, 0.0, 34)], l)
+    poly([P(0.10, 0.10, 5), P(0.10, -0.10, 5), P(0.03, 0.0, 34)], r)
+    for z, rho in [(10, 0.26), (16, 0.22), (22, 0.18), (28, 0.14)]:
+        x, y = P(0, 0, z)
+        cx.save(); cx.translate(x, y); cx.scale(22.6 * rho, 11.3 * rho); col('#7fe9ff', 0.95); cx.set_line_width(0.22)
+        cx.arc(0, 0, 1, 0, 2 * math.pi); cx.stroke(); cx.restore()
+    x, y = P(0, 0, 36)
+    circ(x, y, 3.4, '#c8f4ff'); circ(x, y, 2.0, '#ffffff')
 for nm, h, fn in [('CLINIC', 34, clinic), ('GUARD', 40, guard), ('REPAIR', 36, repair), ('PARK', 32, park),
-                  ('TURRET', 28, turret_base), ('PYLON', 60, pylon), ('RUBBLE', 24, rubble)]:
+                  ('TURRET', 28, turret_base), ('PYLON', 60, pylon), ('RUBBLE', 24, rubble),
+                  ('MISSILE', 30, missile_battery), ('FLAK', 28, flak_tower), ('TESLA', 52, tesla_coil)]:
     bld(nm, 32, h, fn)
 
 def hub():
@@ -674,6 +704,18 @@ def gun():
     rect(8, 3, 12, 3, '#2a3038'); rect(9, 3.4, 11, 2, '#9aa8b8'); rect(18, 3.6, 2, 1.6, '#5ae8ff')
     circ(8, 4.5, 4.6, '#6a7484'); circ(8, 4.5, 3.6, '#b8c4d4'); circ(7.2, 3.6, 1.3, '#ffffff', 0.7)
 add('GUN', 22, 10, gun, 8, 5, centre=(8, 5))
+def missile_gun():
+    ell(12, 7, 6.5, 3.4, '#000000', 0.25)
+    rect(8, 2, 14, 3, '#2a2420'); rect(8, 6, 14, 3, '#2a2420'); rect(9, 2.4, 13, 2, '#d8c8b0'); rect(9, 6.4, 13, 2, '#d8c8b0')
+    poly([(22, 2.4), (25, 3.4), (22, 4.4)], '#ff5a3a'); poly([(22, 6.4), (25, 7.4), (22, 8.4)], '#ff5a3a')
+    circ(8, 5.5, 4.6, '#7a6a58'); circ(8, 5.5, 3.6, '#a89880'); circ(7.2, 4.6, 1.3, '#ffffff', 0.7)
+add('MGUN', 26, 12, missile_gun, 8, 6, centre=(8, 6))
+def flak_gun():
+    ell(9, 6, 5.5, 3.2, '#000000', 0.25)
+    rect(7, 2, 11, 2, '#2a3038'); rect(7, 5.6, 11, 2, '#2a3038'); rect(8, 2.3, 10, 1.4, '#d0dcd0'); rect(8, 5.9, 10, 1.4, '#d0dcd0')
+    rect(16, 2.3, 2, 1.4, '#ffd84a'); rect(16, 5.9, 2, 1.4, '#ffd84a')
+    circ(7, 4.8, 4.2, '#6a7a70'); circ(7, 4.8, 3.2, '#a8b8b0'); circ(6.3, 4, 1.2, '#ffffff', 0.7)
+add('FGUN', 20, 10, flak_gun, 7, 5, centre=(7, 5))
 
 # ---------------------------------------------------------------- damage overlays (diamond in the bottom 16 rows of 32x32)
 def fire(k):
