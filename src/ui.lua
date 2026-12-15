@@ -26,6 +26,12 @@ function tool_name(k)
     return TOOL_NAME[k]
 end
 
+-- A tool's one-line description (the build menu): the air plant's is the site's own.
+function tool_desc(k)
+    if k == 7 then return AIR_DESC[biome] end
+    return TOOL_DESC[k]
+end
+
 function tool_region(k)
     if k == 1 then return R_BULLDOZE end
     if k == 2 then return R_CORR_10 end
@@ -92,7 +98,7 @@ function type_name_lvl(t, l)
     local s = TNL[k]
     if s == "" then
         local ln = TYPE_LVL_NAME[t + 1]
-        if ln then s = ln[l + 1] else s = type_name(t) .. TXT_MK[l + 1] end
+        if ln then s = ln[l + 1] else s = type_name(t) .. TXT_TIER[l + 1] end
         TNL[k] = s
     end
     return s
@@ -102,17 +108,44 @@ function upg_cost(t, l)
     return BUILD_COST[t + 1] * UPG_COST_PCT[l + 1] // 100
 end
 
--- Why the building on tile i cannot be upgraded now, "" when it can: a message.
-function upg_block(i)
+-- Why the building on tile i cannot be upgraded now: 0 it can (the price apart), 1 it is no kind of building that has
+-- tiers, 2 fully upgraded, 3 the next tier is still locked, 4 it is burning (or flooded, or gassed). No strings: it
+-- runs every frame for the cursor's colour (cursor_state).
+function upg_why(i)
     local t = m_type[i]
-    if UPG_OK[t + 1] ~= 1 then return TXT_UPG_NONE end
+    if UPG_OK[t + 1] ~= 1 then return 1 end
     local l = m_lvl[i]
-    if l >= UPG_MAX then return TXT_UPG_MAX end
-    local need = U_MK2
-    if l == 1 then need = U_MK3 end
-    if unlocked & need == 0 then return TXT_MK_SHORT[l + 2] .. TXT_UPG_LOCKED .. LVL_REQ_LONG[l + 1] .. "." end
-    if m_dmg[i] > 0 then return TXT_UPG_BROKEN end
-    return ""
+    if l >= UPG_MAX then return 2 end
+    local need = U_TIER2
+    if l == 1 then need = U_TIER3 end
+    if unlocked & need == 0 then return 3 end
+    if m_dmg[i] > 0 then return 4 end
+    return 0
+end
+
+-- The same as a message, "" when it can be upgraded.
+function upg_block(i)
+    local w = upg_why(i)
+    if w == 0 then return "" end
+    if w == 1 then return TXT_UPG_NONE end
+    if w == 2 then return TXT_UPG_MAX end
+    if w == 3 then return TXT_TIER_SHORT[m_lvl[i] + 2] .. TXT_UPG_LOCKED .. LVL_REQ_LONG[m_lvl[i] + 1] .. "." end
+    return TXT_UPG_BROKEN
+end
+
+-- The colour of the cursor tile (both views): 1 the tool can be used here (the biome's cool glow), 2 the building
+-- here can be upgraded right now (yellow), 0 nothing can be done (red). "Upgraded right now" is everything the
+-- upgrade needs but the money: the tier is unlocked, the building is below Tier 3 and not damaged, and the player has
+-- a way to ask for it: the building's own tool (A, a click) or, with a keyboard, U or Shift + click with any tool.
+-- A price the colony cannot pay yet still shows yellow: the tool strip then shows the price in orange and the message
+-- says what is missing when the upgrade is tried.
+function cursor_state()
+    if can_apply(tool) then return 1 end
+    if inside(cur_x, cur_y) then
+        local i = idx(cur_x, cur_y)
+        if (m_type[i] == TOOL_TYPE[tool] or kb_on) and upg_why(i) == 0 then return 2 end
+    end
+    return 0
 end
 
 function upgrade_tile(i, x, y)
@@ -345,8 +378,23 @@ function menu_close()
     snd(snd_click)
 end
 
+-- The options menu's rows: 1 resume, 2 speed, 3 tax, 4 expand the dome, 5 disasters, 6 save, 7 load, 8 view, 9 music,
+-- 10 sound effects, 11 mouse click, 12 keyboard / mouse, 13 quit. The adjustable ones take LEFT / RIGHT (a click on
+-- the left or the right half of the row, with the mouse) and A.
+PAUSE_ROWS = 13
+
+-- A volume level after LEFT / RIGHT (lr, stops at 0 and 10) or after A (wraps from 10 to 0).
+function vol_step(v, lr, wrap)
+    if wrap then return (v + 1) % 11 end
+    return clamp(v + lr, 0, 10)
+end
+
+function menu_adjustable(row)
+    return row == 2 or row == 3 or (row >= 9 and row <= 11)
+end
+
 function menu_count()
-    if menu == MENU_PAUSE then return 10 end
+    if menu == MENU_PAUSE then return PAUSE_ROWS end
     if menu == MENU_BUILD then return TOOL_COUNT end
     if menu == MENU_DISASTER then return BIOME_EV_N[biome] + 1 end
     return SAVE_SLOTS + 1
@@ -390,7 +438,20 @@ function menu_input()
             snd(snd_click)
         elseif menu_sel == 8 and lr ~= 0 then
             toggle_view()
-        elseif menu_sel == 10 and lr ~= 0 then
+        elseif menu_sel == 9 and (lr ~= 0 or a) then
+            set_music = vol_step(set_music, lr, a)
+            music_apply()
+            set_dirty = true
+            snd(snd_click)
+        elseif menu_sel == 10 and (lr ~= 0 or a) then
+            set_sfx = vol_step(set_sfx, lr, a)
+            set_dirty = true
+            snd(snd_click)
+        elseif menu_sel == 11 and (lr ~= 0 or a) then
+            set_click = 1 - set_click
+            set_dirty = true
+            snd(snd_click)
+        elseif menu_sel == 12 and lr ~= 0 then
             dev_toggle_mode()
         elseif a then
             if menu_sel == 1 then menu_close()
@@ -405,10 +466,10 @@ function menu_input()
             elseif menu_sel == 6 then menu_open(MENU_SAVE)
             elseif menu_sel == 7 then menu_open(MENU_LOAD)
             elseif menu_sel == 8 then toggle_view()
-            elseif menu_sel == 9 then
+            elseif menu_sel == 12 then dev_toggle_mode()
+            elseif menu_sel == 13 then
                 menu = MENU_NONE
                 go_title()
-            elseif menu_sel == 10 then dev_toggle_mode()
             end
         end
     elseif menu == MENU_BUILD then
@@ -524,6 +585,19 @@ hs_ov = ""
 hs_dome = ""
 hc_dome = -1
 hc_biome = 0
+-- The credit trend line under the credits (see hud_trend): where it is centred and how far each side reaches, the
+-- length and brightness of the last month's net (income - upkeep), and what they were made from.
+TR_X = 114               -- the credits' text starts here
+TR_Y = 18
+TR_MINHALF = 28
+TR_MAXHALF = 40
+tr_cx = 150
+tr_half = 36
+tr_len = 0               -- pixels, > 0 to the right (surplus, green), < 0 to the left (deficit, red)
+tr_lum = 0               -- brightness 0..255
+hc_inc = -1
+hc_upk = -1
+hc_trw = -1
 
 function hud_strings()
     if month_total ~= hc_month then
@@ -533,7 +607,9 @@ function hud_strings()
     if credits ~= hc_cred then
         hc_cred = credits
         hs_cred = fmt_cr(credits)
+        hc_trw = -1
     end
+    if income_last ~= hc_inc or upkeep_last ~= hc_upk or hc_trw < 0 then hud_trend() end
     if pop ~= hc_pop then
         hc_pop = pop
         hs_pop = fmt_num(pop)
@@ -561,7 +637,32 @@ function hud_strings()
     end
 end
 
+-- The credit trend: last month's net, income_last - upkeep_last (taxes less the services' upkeep: the only thing that
+-- changes the credits every month; milestone bonuses and bounties are one-offs). The line reaches at most half the
+-- credits text's width to each side of its centre. Its length is the net relative to the month's turnover (the larger
+-- of income and upkeep, so a small colony and a large one read alike), bent so that a small surplus still shows:
+-- 2 per cent steps for the first quarter of the turnover (half of the way), then slowly out to all of it; a net that is
+-- not zero is at least 2 pixels. It is brighter the longer it is.
+function hud_trend()
+    hc_inc = income_last
+    hc_upk = upkeep_last
+    local w = #hs_cred * FONT_W
+    hc_trw = w
+    tr_half = clamp(w // 2, TR_MINHALF, TR_MAXHALF)
+    tr_cx = TR_X + w // 2
+    local net = income_last - upkeep_last
+    local turn = max_i(max_i(income_last, upkeep_last), 1)
+    local pct = clamp(iabs(net) * 100 // turn, 0, 100)
+    local f = pct * 2
+    if pct > 25 then f = 50 + (pct - 25) * 2 // 3 end
+    local n = tr_half * f // 100
+    if net ~= 0 and n < 2 then n = 2 end
+    tr_lum = 90 + f * 165 // 100
+    if net < 0 then tr_len = -n else tr_len = n end
+end
+
 function hud_invalidate()
+    hc_inc = -1
     hc_month = -1
     hc_cred = -1
     hc_pop = -1
@@ -591,11 +692,20 @@ function draw_hud()
     txt(24, 5, hs_date)
     if credits < 0 then col(255, 90, 80, 255) else col(255, 220, 110, 255) end
     txt(114, 5, hs_cred)
+    draw_trend()
     col(220, 240, 255, 255)
     txt(214, 5, hs_pop)
     if approval < 35 then col(255, 110, 90, 255) else col(220, 240, 255, 255) end
     txt(302, 5, hs_appr)
     bar(364, 7, 46, power_sup, power_dem)
+    if flare_months > 0 then
+        -- the flare's effect lasts months: a warm pulse over the power reading (icon and bar) all the while
+        ioports.gpu.blending("add")
+        col(255, 130, 30, 50 + (anim // 20 % 2) * 40)
+        box(344, 2, 68, 18)
+        ioports.gpu.blending("alpha")
+        col_white()
+    end
     bar(438, 7, 46, air_sup, air_dem)
     bar(512, 7, 46, shield, shield_max)
     -- speed / alert
@@ -657,7 +767,6 @@ function draw_hud()
         col(255, 220, 110, 255)
         txt(STRIP_TX, PANEL_Y + 16, hs_cost)
     end
-    if mo_on then draw_panel_buttons() end
     draw_demand(598, PANEL_Y + 4)
     -- message line
     if msg_t > 0 then
@@ -686,6 +795,28 @@ function draw_hud()
         txt(8, 27, hs_ov)
     end
     draw_compass()
+    if mo_on and menu == MENU_NONE then draw_side_buttons() end
+    col_white()
+end
+
+-- The thin line under the credits: from a tick at the centre to the right in green (a surplus: the colony gained credits
+-- last month) or to the left in red (a deficit), longer and brighter the bigger it is (hud_trend); nothing but the tick
+-- when the month ended even.
+function draw_trend()
+    local n = tr_len
+    if n > 0 then
+        col(tr_lum * 70 // 255, tr_lum, tr_lum * 130 // 255, 255)
+        box(tr_cx, TR_Y, n, 2)
+        col(255, 255, 255, 70)
+        box(tr_cx, TR_Y, n, 1)
+    elseif n < 0 then
+        col(tr_lum, tr_lum * 70 // 255, tr_lum * 60 // 255, 255)
+        box(tr_cx + n, TR_Y, -n, 2)
+        col(255, 255, 255, 70)
+        box(tr_cx + n, TR_Y, -n, 1)
+    end
+    col(210, 220, 235, 230)
+    box(tr_cx - 1, TR_Y - 2, 2, 5)
     col_white()
 end
 
@@ -737,7 +868,7 @@ function tool_cost_part(k, part)
 end
 
 -- The cursor is on a building of the selected tool's kind: 0 no, 1 it can be upgraded (uh_1, uh_2: the two lines of
--- the tool strip, "UPGRADE Mk II" and the price), 2 it cannot (locked, fully upgraded, burning). Cached per tile,
+-- the tool strip, "UPGRADE Tier 2" and the price), 2 it cannot (locked, fully upgraded, burning). Cached per tile,
 -- level and credit state; the strings are made when that changes.
 uh_key = -1
 uh_k = 0
@@ -756,15 +887,15 @@ function upg_hint()
         uh_key = key
         if l >= UPG_MAX then
             uh_k = 2
-            uh_1 = TXT_UPG_HINT .. TXT_MK_SHORT[3]
+            uh_1 = TXT_UPG_HINT .. TXT_TIER_SHORT[3]
             uh_2 = TXT_UPG_MAXED
         else
-            uh_1 = TXT_UPG_HINT .. TXT_MK_SHORT[l + 2]
+            uh_1 = TXT_UPG_HINT .. TXT_TIER_SHORT[l + 2]
             uh_2 = fmt_cr(upg_cost(t, l))
             local why = upg_block(i)
             if why ~= "" then
                 uh_k = 2
-                if unlocked & (U_MK2 << l) == 0 then uh_2 = TXT_LOCKED end
+                if unlocked & (U_TIER2 << l) == 0 then uh_2 = TXT_LOCKED end
             elseif c == 0 then uh_k = 2
             else uh_k = 1 end
         end
@@ -772,17 +903,18 @@ function upg_hint()
     return uh_k
 end
 
--- The buttons beside the tool strip, for the mouse (devices.lua has their places).
-function draw_panel_buttons()
-    for k = 0, 5 do
-        local bx = MB_X + (k % 3) * MB_DX
-        local by = MB_Y + (k // 3) * MB_DY
-        if mo_btn == k + 1 then col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 130) else col(30, 40, 60, 235) end
-        box(bx, by, MB_W, MB_H)
-        col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 170)
-        frame_box(bx, by, MB_W, MB_H)
-        col(235, 240, 250, 255)
-        txtc(bx + MB_W // 2, by + 0, MB_LABEL[k + 1])
+-- The buttons at the side of the map, for the mouse (devices.lua has their places): translucent, so the threat arrows at
+-- the edge of the map still show through; the turn buttons are dim in the overhead view, which cannot turn.
+function draw_side_buttons()
+    for k = 0, MB_N - 1 do
+        local by = MB_Y + k * MB_DY
+        local dim = k >= 6 and view_mode ~= VM_ISO
+        if mo_btn == k + 1 and not dim then col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 170) else col(14, 22, 38, 175) end
+        box(MB_X, by, MB_W, MB_H)
+        if dim then col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 70) else col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 190) end
+        frame_box(MB_X, by, MB_W, MB_H)
+        if dim then col(130, 140, 160, 255) else col(235, 240, 250, 255) end
+        txtc(MB_X + MB_W // 2, by + 3, BTN_LABEL[k + 1])
     end
     col_white()
 end
@@ -880,7 +1012,7 @@ function info_build()
             local l = m_lvl[i]
             if l >= UPG_MAX then info_line(k, TXT_UPG_MAX, 0)
             else
-                info_line(k, TXT_UPG_INFO .. TXT_MK_SHORT[l + 2] .. ", " .. fmt_cr(upg_cost(t, l)), 0)
+                info_line(k, TXT_UPG_INFO .. TXT_TIER_SHORT[l + 2] .. ", " .. fmt_cr(upg_cost(t, l)), 0)
                 local fx = UPG_FX[t + 1]
                 if k < 8 then info_line(k + 1, fx[l + 1], 0) end
             end
@@ -923,6 +1055,7 @@ function draw_info()
         end
     end
     x = 384
+    if mo_on then x = 334 end                      -- (the mouse's buttons are at the right edge)
     panel(x, y, 250, 132)
     for k = 9, 17 do
         info_col(info_r[k])
@@ -952,8 +1085,8 @@ function draw_menu()
     if menu == MENU_NONE then return end
     if menu == MENU_PAUSE then
         local x = 200
-        local y = 70
-        panel(x, y, 240, 200)
+        local y = 28
+        panel(x, y, 240, 40 + PAUSE_ROWS * 16)
         col(255, 255, 255, 255)
         txtc(320, y + 6, "COLONY OPTIONS")
         local yy = y + 26
@@ -969,8 +1102,13 @@ function draw_menu()
         else
             menu_item(x + 4, yy + 112, 232, 8, "VIEW       < TOP >")
         end
-        menu_item(x + 4, yy + 128, 232, 9, "QUIT TO TITLE")
-        menu_item(x + 4, yy + 144, 232, 10, dev_label())
+        menu_item(x + 4, yy + 128, 232, 9, TXT_MUSIC)
+        draw_volume_bar(x + 4, yy + 128, 9, set_music)
+        menu_item(x + 4, yy + 144, 232, 10, TXT_SFX)
+        draw_volume_bar(x + 4, yy + 144, 10, set_sfx)
+        menu_item(x + 4, yy + 160, 232, 11, TXT_CLICK .. " < " .. CLICK_NAME[set_click + 1] .. " >")
+        menu_item(x + 4, yy + 176, 232, 12, dev_label())
+        menu_item(x + 4, yy + 192, 232, 13, "QUIT TO TITLE")
     elseif menu == MENU_BUILD then
         local x = 130
         local y = 6
@@ -1011,7 +1149,7 @@ function draw_menu()
             txtc(320, y + 285, TXT_LOCKED_NEEDS .. TOOL_REQ_LONG[menu_sel])
         else
             col(140, 230, 255, 255)
-            txtc(320, y + 285, TOOL_DESC[menu_sel])
+            txtc(320, y + 285, tool_desc(menu_sel))
         end
     elseif menu == MENU_DISASTER then
         local n = BIOME_EV_N[biome]
@@ -1028,6 +1166,24 @@ function draw_menu()
         draw_slots_menu(150, 90, menu == MENU_SAVE)
     end
     col_white()
+end
+
+-- The volume rows: "<", ten cells (filled up to the level) and ">" after the label (menu_item drew the label).
+function draw_volume_bar(x, y, k, level)
+    if k == menu_sel then col(255, 255, 255, 255) else col(170, 190, 210, 255) end
+    txt(x + 6 + 11 * FONT_W, y, "<")
+    for c = 1, 10 do
+        local bx = x + 6 + 13 * FONT_W + (c - 1) * 8
+        if c <= level then
+            col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 255)
+            box(bx, y + 1, 6, 9)
+        else
+            col(60, 72, 96, 255)
+            box(bx, y + 4, 6, 3)
+        end
+    end
+    if k == menu_sel then col(255, 255, 255, 255) else col(170, 190, 210, 255) end
+    txt(x + 6 + 13 * FONT_W + 80 + 3, y, ">")
 end
 
 function draw_slots_menu(x, y, saving)

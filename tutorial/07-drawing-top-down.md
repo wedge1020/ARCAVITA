@@ -179,10 +179,10 @@ The whole world pass is short, because every part is its own function:
     draw_enemies()
     draw_fx()
     draw_threat_arrows()
-    draw_cursor(can_apply(tool))
+    draw_cursor(cur_state)
 ```
 
-The background is a 368 by 240 picture drawn at 2x zoom, offset a little by the camera for parallax (`ox // 8`). The ambient layer is 24 bubbles, sparks or stars, with positions in sixteenths of a pixel. Then the tiles, the rim, the overlay (a translucent tile-sized square per tile for the network, services, pollution, land value and defense views, chapter 10), the turrets' guns (the only rotated sprites), the dome's crown (from the isometric texture, so the texture is switched and switched back), attackers, effects, arrows at the screen edge that point to off-screen threats, and the cursor, tinted red when the tool cannot be applied there. The order is the depth order.
+The background is a 368 by 240 picture drawn at 2x zoom, offset a little by the camera for parallax (`ox // 8`). The ambient layer is 24 bubbles, sparks or stars, with positions in sixteenths of a pixel. Then the tiles, the rim, the overlay (a translucent tile-sized square per tile for the network, services, pollution, land value and defense views, chapter 10), the turrets' guns (the only rotated sprites), the dome's crown (from the isometric texture, so the texture is switched and switched back), attackers, effects, arrows at the screen edge that point to off-screen threats, and the cursor, tinted by `cur_state` (chapter 10): cool when the tool can be used there, yellow when the building there can be upgraded, red when nothing can be done. The order is the depth order.
 
 ![The top-down colony](images/top-colony.png)
 

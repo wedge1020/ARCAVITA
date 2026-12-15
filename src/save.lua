@@ -2,7 +2,7 @@
 -- Three slots of SAVE_SLOT_WORDS words each, after a small card header.
 -- Slot: SAVE_HDR header words, then one word per tile:
 --   type | level << 5 | damage << 7 | floor variant << 11
--- (the level of a zone is its density 0..3, of any other building its upgrade Mk I to III as 0..2; the type takes
+-- (the level of a zone is its density 0..3, of any other building its upgrade Tier 1 to III as 0..2; the type takes
 -- 5 bits: 0..17 are used). Header word 35: the unlocked build-tree items (U_* bits).
 
 slot_ok = {}
@@ -10,10 +10,37 @@ slot_biome = {}
 slot_month = {}
 slot_pop = {}
 
+-- The memory card: words 0 to 31 are the settings record, three slots of SAVE_SLOT_WORDS words follow from word 32.
+-- Settings record (settings_load / settings_save; one record for everything the player sets, so a new setting takes
+-- a few bits of word 1 and never a word of its own):
+--   word 0: SET_MAGIC ("ARS1"); a card without it has no settings and the defaults stand
+--   word 1: bits 0-3 music volume (0..10), bits 4-7 sound effects volume (0..10), bit 8 mouse click (0 builds,
+--           1 selects), bits 12-15 language (0 English; reserved), the other bits 0
+--   words 2 to 7: reserved (0)
+SET_MAGIC = 0x41525331
+
 -- Every access to the card goes through this test, made right before the access (the card can be pulled out while
 -- the game runs, and some emulators have none): no memcard[...] read or write and no memcard.title() without it.
 function card_ok()
     return ioports.mem.connected
+end
+
+function settings_load()
+    if not card_ok() then return end
+    if memcard[0] ~= SET_MAGIC then return end
+    local w = memcard[1]
+    set_music = clamp(w & 15, 0, 10)
+    set_sfx = clamp((w >> 4) & 15, 0, 10)
+    set_click = (w >> 8) & 1
+    set_lang = (w >> 12) & 15
+end
+
+function settings_save()
+    set_dirty = false
+    if not card_ok() then return end
+    memcard.title("ARCAVITA COLONIES")
+    memcard[1] = set_music | (set_sfx << 4) | (set_click << 8) | (set_lang << 12)
+    memcard[0] = SET_MAGIC
 end
 
 function slot_base(s)
@@ -151,7 +178,7 @@ function load_game(s)
             m_var[i] = (w >> 11) & 1
             if t ~= T_EMPTY then
                 local lv = (w >> 5) & 3
-                if t > T_MKT then lv = min_i(lv, UPG_MAX * UPG_OK[t + 1]) end      -- a building's level: Mk I to III
+                if t > T_MKT then lv = min_i(lv, UPG_MAX * UPG_OK[t + 1]) end      -- a building's level: Tier 1 to III
                 tile_set(x, y, t, lv)
                 m_dmg[i] = (w >> 7) & 15
             end

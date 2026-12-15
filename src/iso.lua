@@ -321,6 +321,127 @@ function iso_row_range(y)
     iso_rx1 = b
 end
 
+-- ------------------------------------------------------------ the cursor tile
+-- The cursor lies IN the tile pass, at the tile's place in the back-to-front order, so that what it draws is hidden by
+-- what is in front of it and does not draw through the building on its own tile:
+--   * a tile with a building: the column of light first (the building then stands in front of it: the column shows
+--     above and around it), then the tile (floor plate and building in one sprite), then only the two front edges of
+--     the diamond, the glow band and the outline (RI_TEDGE, RI_CURSORF), which are in front of the walls;
+--   * an empty tile (or rubble): the tile, then the whole glow, the column and the outline.
+-- The colour is the cursor's state (cursor_state): the biome's cool glow, yellow for "this building can be upgraded", red.
+-- The three runs of the pass are: every tile before the cursor's, the cursor's own, everything after.
+ic_in = false         -- the cursor's tile is one of those drawn this frame
+ic_u = 0              -- its place in the rotated frame
+ic_v = 0
+ic_sx = 0             -- and the screen position of its top vertex
+ic_sy = 0
+ic_bld = false        -- there is a building on it
+ic_r = 0              -- glow colour
+ic_g = 0
+ic_b = 0
+ic_or = 255           -- outline colour
+ic_og = 255
+ic_ob = 255
+ic_p = 0              -- pulses
+ic_q = 0
+
+function iso_cursor_setup()
+    iso_uv(cur_x, cur_y)
+    ic_u = iso_u
+    ic_v = iso_v
+    ic_sx = (iso_u - iso_v) * 16 + iso_ox - view_x
+    ic_sy = (iso_u + iso_v) * 8 + ISO_OY - view_y
+    ic_p = (anim // 4) % 8
+    if ic_p > 4 then ic_p = 8 - ic_p end
+    ic_q = sinb(anim * 3) // 64 + 16            -- 0..32, a period of about 85 frames
+    local st = cur_state
+    if st == 1 then
+        ic_r = (GLOW_R[biome] + 510) // 3
+        ic_g = (GLOW_G[biome] + 510) // 3
+        ic_b = (GLOW_B[biome] + 510) // 3
+        ic_or = 255
+        ic_og = 255
+        ic_ob = 255
+    elseif st == 2 then
+        ic_r = 255
+        ic_g = 214
+        ic_b = 40
+        ic_or = 255
+        ic_og = 236
+        ic_ob = 110
+    else
+        ic_r = 255
+        ic_g = 80
+        ic_b = 50
+        ic_or = 255
+        ic_og = 70
+        ic_ob = 70
+    end
+    local t = m_type[idx(cur_x, cur_y)]
+    ic_bld = t ~= T_EMPTY and t ~= T_RUBBLE
+end
+
+-- The column of light, additive.
+function iso_cursor_column()
+    ioports.gpu.blending("add")
+    col(ic_r, ic_g, ic_b, 150 + ic_q * 3)
+    draw(RI_LCOL, ic_sx, ic_sy + 8)
+    ioports.gpu.blending("alpha")
+    col_white()
+end
+
+-- After the cursor's tile: the front edges only (a building) or the whole tile (nothing built); `whole` forces the
+-- second, for a cursor that is not on a drawn tile.
+function iso_cursor_front(whole)
+    ioports.gpu.blending("add")
+    if ic_bld and not whole then
+        col(ic_r, ic_g, ic_b, 110 + ic_q * 4)
+        draw(RI_TEDGE, ic_sx, ic_sy)
+    else
+        col(ic_r, ic_g, ic_b, 70 + ic_q * 3)
+        draw(RI_TGLOW, ic_sx, ic_sy)
+        col(ic_r, ic_g, ic_b, 150 + ic_q * 3)
+        draw(RI_LCOL, ic_sx, ic_sy + 8)
+    end
+    ioports.gpu.blending("alpha")
+    col(ic_or, ic_og, ic_ob, 170 + ic_p * 20)
+    if ic_bld and not whole then draw(RI_CURSORF, ic_sx, ic_sy) else draw(RI_CURSOR, ic_sx, ic_sy) end
+    col_white()
+end
+
+-- Pass 2b (iso_pass_tiles) in up to three runs around the cursor's tile. The rows' u ranges are cut for a run and put
+-- back: row ic_v up to the tile before the cursor's, then the cursor's tile alone, then the rest of the row and the rows
+-- after it.
+function iso_tiles_with_cursor()
+    iso_cursor_setup()
+    local k = ic_v + 1
+    local ra = iso_rowa[k]
+    local rb = iso_rowb[k]
+    ic_in = ic_u >= ra and ic_u <= rb
+    if not ic_in then
+        iso_p2v0 = 0
+        iso_p2v1 = iso_nv
+        iso_pass_tiles()
+        iso_cursor_front(true)
+        return
+    end
+    iso_rowb[k] = ic_u - 1
+    iso_p2v0 = 0
+    iso_p2v1 = ic_v + 1
+    iso_pass_tiles()
+    if ic_bld then iso_cursor_column() end
+    iso_rowa[k] = ic_u
+    iso_rowb[k] = ic_u
+    iso_p2v0 = ic_v
+    iso_pass_tiles()
+    iso_cursor_front(false)
+    iso_rowa[k] = ic_u + 1
+    iso_rowb[k] = rb
+    iso_p2v1 = iso_nv                     -- (the first row of this run is still ic_v)
+    iso_pass_tiles()
+    iso_rowa[k] = ra
+end
+
 -- ------------------------------------------------------------ the tiles
 -- Same scheme as the top-down passes (render.lua): inline assembly over the
 -- arrays' data, with iso_draw_tiles_lua() as the fallback. They hard-code the
@@ -329,6 +450,7 @@ end
 function iso_draw_tiles()
     iso_bounds()
     if fast_ok == 0 then
+        iso_cursor_setup()
         iso_draw_tiles_lua()
         return
     end
@@ -465,10 +587,17 @@ MOV R1, {iso_nv}
 ILT R0, R1
 JT R0, __ai_rb_row
 ]])
-    -- pass 2b: row by row, a building sprite (floor plate included) or else the
-    -- tile's own floor; damage overlays and "not connected" markers
+    iso_tiles_with_cursor()
+end
+
+-- pass 2b: rows iso_p2v0 to iso_p2v1 - 1, a building sprite (floor plate included) or else the tile's own floor; damage
+-- overlays and "not connected" markers. A function of its own, because iso_draw_tiles calls it up to three times
+-- (the cursor's tile is drawn between two calls, see there).
+iso_p2v0 = 0
+iso_p2v1 = 0
+function iso_pass_tiles()
     __asm__([[
-MOV R10, 0
+MOV R10, {iso_p2v0}
 MOV R11, {net_gen}
 MOV R12, {fp_blink}
 MOV R13, {iso_su}
@@ -572,7 +701,7 @@ JT R4, __ai_p2_col
 __ai_p2_rnext:
 IADD R10, 1
 MOV R0, R10
-MOV R1, {iso_nv}
+MOV R1, {iso_p2v1}
 ILT R0, R1
 JT R0, __ai_p2_row
 ]])
@@ -599,6 +728,7 @@ function iso_draw_tiles_lua()
     local blink = (anim // 20) % 2 == 0
     local g = net_gen
     local su = iso_su
+    local cdone = false                       -- the cursor was drawn at its tile (see iso_tiles_with_cursor)
     for y = 0, iso_nv - 1 do
         iso_row_range(y)
         local x0 = iso_rx0
@@ -608,6 +738,8 @@ function iso_draw_tiles_lua()
             local sx = (x0 - y) * 16 + iso_ox - vx
             local sy = (x0 + y) * 8 + ISO_OY - vy
             for x = x0, x1 do
+                local here = x == ic_u and y == ic_v
+                if here and ic_bld then iso_cursor_column() end
                 local reg = m_ireg[i]
                 if reg < 0 then
                     reg = m_ifl[i]
@@ -636,12 +768,17 @@ function iso_draw_tiles_lua()
                         end
                     end
                 end
+                if here then
+                    iso_cursor_front(false)
+                    cdone = true
+                end
                 i = i + su
                 sx = sx + 16
                 sy = sy + 8
             end
         end
     end
+    if not cdone then iso_cursor_front(true) end
 end
 
 -- Dome rim glow on the edge tiles, additive. The tiles' map-plane positions are
@@ -782,35 +919,6 @@ function iso_draw_guns()
     end
 end
 
--- The cursor tile: a glow on the floor (a soft diamond and a faint column of light, additive, pulsing slowly;
--- tinted by the biome's glow colour mixed with white when the tool can be used here, warm red when it cannot),
--- then the outline.
-function iso_draw_cursor(ok)
-    iso_uv(cur_x, cur_y)
-    local sx = (iso_u - iso_v) * 16 + iso_ox - view_x
-    local sy = (iso_u + iso_v) * 8 + ISO_OY - view_y
-    local p = (anim // 4) % 8
-    if p > 4 then p = 8 - p end
-    local q = sinb(anim * 3) // 64 + 16            -- 0..32, a period of about 85 frames
-    local r = 255
-    local g = 80
-    local b = 50
-    if ok then
-        r = (GLOW_R[biome] + 510) // 3
-        g = (GLOW_G[biome] + 510) // 3
-        b = (GLOW_B[biome] + 510) // 3
-    end
-    ioports.gpu.blending("add")
-    col(r, g, b, 70 + q * 3)
-    draw(RI_TGLOW, sx, sy)
-    col(r, g, b, 120 + q * 4)
-    draw(RI_LCOL, sx, sy + 8)
-    ioports.gpu.blending("alpha")
-    if ok then col(255, 255, 255, 170 + p * 20) else col(255, 70, 70, 200 + p * 10) end
-    draw(RI_CURSOR, sx, sy)
-    col_white()
-end
-
 function draw_world_iso()
     local shx = 0
     local shy = 0
@@ -829,7 +937,6 @@ function draw_world_iso()
     iso_draw_tiles()
     iso_draw_edges()
     iso_draw_overlay()
-    iso_draw_cursor(can_apply(tool))
     iso_draw_guns()
     dm_draw_front()
     tr_draw_front()

@@ -66,14 +66,13 @@ There is no depth buffer. The GPU draws what it is told in the order it is told,
 -- tile wide. Enemies, effects and the dome ring come after the buildings.
 ```
 
-The rule has a cost that the art must pay. A sprite wider than a tile, or one that leans over a neighbour, would be drawn wrong. So the buildings are drawn as upright towers inside their tiles. The same rule applies to the order of the whole frame: the background, then the *back* half of the dome (which the buildings must hide), then the tiles, then the cursor, the guns, the *front* half of the dome, and finally the attackers and the effects:
+The rule has a cost that the art must pay. A sprite wider than a tile, or one that leans over a neighbour, would be drawn wrong. So the buildings are drawn as upright towers inside their tiles. The same rule applies to the order of the whole frame: the background, then the *back* half of the dome (which the buildings must hide), then the tiles (with the cursor inside them, below), the guns, the *front* half of the dome, and finally the attackers and the effects:
 
 ```lua
 -- src/iso.lua
     iso_draw_tiles()
     iso_draw_edges()
     iso_draw_overlay()
-    iso_draw_cursor(can_apply(tool))
     iso_draw_guns()
     dm_draw_front()
 ```
@@ -246,7 +245,25 @@ There is a catch with real hardware: a player pressing two directions does not p
 
 The price is one frame (16 ms) of delay on the first step, which no player will feel. The example has the same logic.
 
-**The glow.** The same report asked for the tile under the cursor to stand out. `iso_draw_cursor` draws, under the outline, an additive soft diamond a little wider than the tile (`RI_TGLOW`) and a faint column of light rising from its centre (`RI_LCOL`), both white sprites from `make_iso.py` tinted at draw time: the biome's glow colour mixed with white when the tool can be used on that tile, warm red when it cannot. The alpha follows a slow sine (`sinb(anim * 3)`, about 85 frames a period), so the tile breathes. The top-down view has the same idea with a soft square (`R_TGLOW`). It costs two extra draws a frame.
+**The glow.** The same report asked for the tile under the cursor to stand out. The cursor is drawn from white sprites made by `make_iso.py` and tinted at draw time: an additive soft diamond a little wider than the tile (`RI_TGLOW`), a column of light rising from its centre (`RI_LCOL`, 32 by 92 pixels, brightest at its foot, with a thin brighter core), and the outline (`RI_CURSOR`). The tint is the cursor's state (chapter 10, `cursor_state`): the biome's glow colour mixed with white when the tool can be used on that tile, yellow when the building on it can be upgraded, warm red when nothing can be done. The alpha follows a slow sine (`sinb(anim * 3)`, about 85 frames a period), so the tile breathes. The top-down view has the same idea with a soft square (`R_TGLOW`).
+
+**The cursor inside the depth order.** Drawn after all the tiles, as it first was, the glow and the outline lay *on top of* the building on the cursor's tile, which looked wrong: the outline of the floor ran through the walls. The fix is to draw the cursor at its tile's place in the back-to-front order, and, for a tile with a building, to draw only what is in front of the building. A building sprite has its floor plate baked in, so "the floor under the building" cannot be drawn before it (the plate would hide it); what can be drawn is the column of light *before* the building (the building then stands in front of it, and the column shows above and around it) and the two lower, front-facing edges of the diamond *after* it, where they lie on the ground in front of the walls (`RI_TEDGE`, a glow band clipped to the outside of the edges, and `RI_CURSORF`, the outline's front half). On an empty tile everything is drawn after the floor, as the whole diamond. The tile pass is assembly and cannot be interrupted in the middle of a row, so it is split instead: the assembly body became a function, `iso_pass_tiles()`, which draws the rows `iso_p2v0` to `iso_p2v1 - 1` from the u range of each row, and `iso_tiles_with_cursor()` calls it three times, cutting the cursor's row (`iso_rowb[k]` for the tiles before it, then `iso_rowa[k]` and `iso_rowb[k]` both set to the cursor's u, then the rest) and restoring it:
+
+```lua
+-- src/iso.lua
+    iso_rowb[k] = ic_u - 1
+    iso_p2v0 = 0
+    iso_p2v1 = ic_v + 1
+    iso_pass_tiles()
+    if ic_bld then iso_cursor_column() end
+    iso_rowa[k] = ic_u
+    iso_rowb[k] = ic_u
+    iso_p2v0 = ic_v
+    iso_pass_tiles()
+    iso_cursor_front(false)
+```
+
+A tile that is not among the drawn ones (outside the dome, or off the screen) is handled by drawing the whole cursor after the last run, and `iso_draw_tiles_lua()` gets the same hooks, since it is the oracle for the assembly. The three runs cost a few dozen instructions more than one.
 
 **The compass.** The diamonds make the mapping hard to guess, so the HUD shows it: a small tile outline with four arrows, bottom left of the map, in the biome's colour and subtle (`R_PADHINT`, from `make_atlas.py`). The arrows are the same on the screen in every rotation, because the mapping is by screen direction. An `N` on one corner of the compass shows where the grid's north (`y - 1`) is on the screen, which moves round with the view. Both brighten for two seconds after the view turns or changes.
 

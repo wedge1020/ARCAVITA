@@ -46,7 +46,108 @@ shake_t = 0
 laser_cd = 0
 shield_regen_t = 0
 
+-- ------------------------------------------------------------ the solar flare's spectacle (cosmetic only)
+-- A flash that fades over FL_FLASH_T frames and, for FL_RAIN_T frames, glowing streaks that fall toward the dome and
+-- burst on the shield (or in the colony when the shield is down). A fixed pool, made at boot: no allocation per frame.
+FL_N = 24
+FL_FLASH_T = 150
+FL_RAIN_T = 420
+fl_flash = 0         -- frames of flash left
+fl_rain = 0          -- frames of streaks left
+fl_t = {}            -- per streak: frames until it lands (> 0: in flight)
+fl_b = {}            -- ... frames of burst left once it landed (> 0: bursting)
+fl_wx = {}           -- the landing point, world pixels
+fl_wy = {}
+fl_vx = {}           -- the screen velocity, pixels per frame
+fl_vy = {}
+fl_ang = {}          -- the streak's angle and its length in beam-sprite units (4 px each), worked out once at spawn
+fl_len = {}
+fl_hit = {}          -- 1: lands on the shield's edge, 0: in the colony
+fl_live = 0          -- streaks in flight or bursting (draw_flare skips everything when 0 and no flash)
+fl_n = 0             -- streaks spawned (every other shield hit also ripples the glass)
+
+function fl_alloc()
+    for k = 1, FL_N do
+        fl_t[k] = 0
+        fl_b[k] = 0
+        fl_wx[k] = 0
+        fl_wy[k] = 0
+        fl_vx[k] = 0
+        fl_vy[k] = 0
+        fl_ang[k] = 0.0
+        fl_len[k] = 1.0
+        fl_hit[k] = 0
+    end
+end
+
+function fl_reset()
+    fl_live = 0
+    fl_flash = 0
+    fl_rain = 0
+    for k = 1, FL_N do
+        fl_t[k] = 0
+        fl_b[k] = 0
+    end
+end
+
+function fl_start()
+    fl_flash = FL_FLASH_T
+    fl_rain = FL_RAIN_T
+end
+
+function fl_spawn()
+    for k = 1, FL_N do
+        if fl_t[k] <= 0 and fl_b[k] <= 0 then
+            local dx = math.random(-100, 100)
+            local dy = math.random(-100, 100)
+            local d = isqrt(dx * dx + dy * dy)
+            if d < 20 then dx = 100 dy = 0 d = 100 end
+            if shield > 0 then
+                local r = dome_px()
+                fl_wx[k] = DOME_CX + dx * r // d
+                fl_wy[k] = DOME_CY + dy * r // d
+                fl_hit[k] = 1
+            else
+                local r = dome_px() * math.random(10, 90) // 100
+                fl_wx[k] = DOME_CX + dx * r // d
+                fl_wy[k] = DOME_CY + dy * r // d
+                fl_hit[k] = 0
+            end
+            fl_vx[k] = math.random(-6, 6)
+            fl_vy[k] = math.random(8, 13)
+            fl_t[k] = math.random(22, 36)
+            fl_ang[k] = math.atan2(float(fl_vy[k]), float(fl_vx[k]))
+            fl_len[k] = float(isqrt(fl_vx[k] * fl_vx[k] + fl_vy[k] * fl_vy[k]))      -- 4 frames of travel = len * 4 px
+            fl_n = fl_n + 1
+            return
+        end
+    end
+end
+
+function fl_update()
+    if fl_flash > 0 then fl_flash = fl_flash - 1 end
+    if fl_rain > 0 then
+        fl_rain = fl_rain - 1
+        if anim % 3 == 0 then fl_spawn() end
+    end
+    fl_live = 0
+    for k = 1, FL_N do
+        if fl_t[k] > 0 then
+            fl_live = fl_live + 1
+            fl_t[k] = fl_t[k] - 1
+            if fl_t[k] == 0 then
+                fl_b[k] = 10
+                if fl_hit[k] == 1 and fl_n % 2 == 0 then fx_spawn(FX_SHIELD, fl_wx[k], fl_wy[k], 0, 1) end
+            end
+        elseif fl_b[k] > 0 then
+            fl_live = fl_live + 1
+            fl_b[k] = fl_b[k] - 1
+        end
+    end
+end
+
 function events_alloc()
+    fl_alloc()
     for k = 1, ENEMY_MAX do
         e_on[k] = false
         e_kind[k] = 0
@@ -82,6 +183,7 @@ function events_reset()
     spawn_left = 0
     spawn_timer = 0
     shake_t = 0
+    fl_reset()
 end
 
 -- ------------------------------------------------------------ effects
@@ -381,6 +483,7 @@ function event_start(ev)
         snd(snd_boom)
         event_active = false
     elseif ev == EV_FLARE then
+        fl_start()
         if shield * 2 >= shield_max and shield_max >= 80 then
             say("SOLAR FLARE! The shield took the worst of it.", 2)
             shield = shield // 3
@@ -789,4 +892,5 @@ function events_update()
     end
     if shake_t > 0 then shake_t = shake_t - 1 end
     fx_update()
+    fl_update()
 end

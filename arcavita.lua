@@ -72,6 +72,7 @@ function init()
     events_alloc()
     amb_init()
     ioports.spu.volume = 1.0
+    settings_load()                   -- volumes and the mouse's click, from the memory card (the defaults without one)
     go_title()
 end
 
@@ -79,6 +80,7 @@ function game_loop()
     anim = anim + 1
     input_read()
     dev_update()
+    if set_dirty and (gs ~= GS_PLAY or menu == MENU_NONE) then settings_save() end
     ioports.gpu.texture = atlas
     if gs == GS_PLAY then
         play_input()
@@ -88,7 +90,9 @@ function game_loop()
         end
         if gs == GS_PLAY then
             camera_update(false)
+            cur_state = cursor_state()
             draw_world()
+            draw_flare()
             draw_hud()
             draw_info()
             draw_menu()

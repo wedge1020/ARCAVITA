@@ -323,13 +323,43 @@ def tile_glow():
 add('TGLOW', 40, 20, tile_glow, 20, 2)
 
 def light_column():
-    g = cairo.LinearGradient(0, 0, 0, 64)
-    g.add_color_stop_rgba(0.0, 1, 1, 1, 0.0); g.add_color_stop_rgba(0.55, 1, 1, 1, 0.16)
-    g.add_color_stop_rgba(1.0, 1, 1, 1, 0.42)
-    m = cairo.LinearGradient(0, 0, 24, 0)
-    m.add_color_stop_rgba(0, 0, 0, 0, 0); m.add_color_stop_rgba(0.5, 0, 0, 0, 1); m.add_color_stop_rgba(1, 0, 0, 0, 0)
+    # 32 x 92: a column that fades out upward, brightest at its foot (the tile's centre, hotspot 16, 90), with a thin
+    # brighter core; the game draws it BEHIND the cursor tile's building, so it reads behind and around it (and shows
+    # above a tall one)
+    g = cairo.LinearGradient(0, 0, 0, 92)
+    g.add_color_stop_rgba(0.0, 1, 1, 1, 0.0); g.add_color_stop_rgba(0.45, 1, 1, 1, 0.24)
+    g.add_color_stop_rgba(1.0, 1, 1, 1, 0.66)
+    m = cairo.LinearGradient(0, 0, 32, 0)
+    for t, a_ in [(0.0, 0.0), (0.14, 0.38), (0.5, 1.0), (0.86, 0.38), (1.0, 0.0)]: m.add_color_stop_rgba(t, 0, 0, 0, a_)
     cx.set_source(g); cx.mask(m)
-add('LCOL', 24, 64, light_column, 12, 62)
+    g2 = cairo.LinearGradient(0, 8, 0, 92)
+    g2.add_color_stop_rgba(0.0, 1, 1, 1, 0.0); g2.add_color_stop_rgba(1.0, 1, 1, 1, 0.5)
+    cx.set_source(g2); cx.rectangle(15, 8, 2, 84); cx.fill()
+add('LCOL', 32, 92, light_column, 16, 90)
+
+# The front half of the cursor tile: the two lower edges of the diamond (toward the viewer), as a glow band and as the
+# outline. Used on a tile with a building, where the whole diamond would be drawn through the walls: the band is
+# clipped to the outside of the edges (below the V), so it never lies on a wall. 40 x 24, hotspot on the tile's top
+# vertex (20, 2), like TGLOW.
+def front_edges():
+    cx.save()
+    cx.move_to(0, 10); cx.line_to(4, 10); cx.line_to(20, 18); cx.line_to(36, 10); cx.line_to(40, 10)
+    cx.line_to(40, 24); cx.line_to(0, 24); cx.close_path(); cx.clip()
+    cx.set_line_join(cairo.LINE_JOIN_ROUND); cx.set_line_cap(cairo.LINE_CAP_ROUND)
+    for w, a in [(9, 0.07), (7, 0.10), (5, 0.16), (3.4, 0.30)]:
+        col('#ffffff', a); cx.set_line_width(w)
+        cx.move_to(4, 10); cx.line_to(20, 18); cx.line_to(36, 10); cx.stroke()
+    col('#ffffff', 0.9); cx.set_line_width(1.6)
+    cx.move_to(4, 10); cx.line_to(20, 18); cx.line_to(36, 10); cx.stroke()
+    cx.restore()
+add('TEDGE', 40, 24, front_edges, 20, 2)
+
+def cursor_front():
+    cursor()
+    cx.set_operator(cairo.OPERATOR_CLEAR)
+    cx.rectangle(0, 0, 32, 7); cx.fill()                  # the rows above the middle: the back edges
+    cx.set_operator(cairo.OPERATOR_OVER)
+add('CURSORF', 32, 16, cursor_front, 16, 0, centre=(16, 8))
 
 
 # ---------------------------------------------------------------- corridors (glass tubes along the diagonals)
@@ -520,14 +550,24 @@ def air(b):
     def f():
         shadow(0.46)
         if b == 'abyss':
-            ibox(-0.40, 0.40, -0.40, 0.40, 0, 9, '#2a7a7a')
-            quad([P(-0.40, 0.40, 6), P(0.40, 0.40, 6), P(0.40, 0.40, 8), P(-0.40, 0.40, 8)], '#1a4a5a')
-            ielltop(0, 0, 0.30, 9.2, '#1a5a5a')
-            for (u, v, h, c) in [(-0.22, -0.12, 17, '#6bff9a'), (0.0, 0.10, 21, '#4ae88a'), (0.20, -0.08, 16, '#6bff9a'), (-0.08, 0.22, 14, '#4ae88a')]:
-                x0, y0 = P(u, v, 9); x1, y1 = P(u + 0.05, v, 9 + h)
-                cx.set_source_rgba(*hexc(c)); cx.set_line_width(2.0); cx.move_to(x0, y0)
-                cx.curve_to(x0 - 3, y0 - h * 0.35, x1 + 3, y1 + h * 0.4, x1, y1); cx.stroke()
-            circ(*P(0.1, 0.0, 33), 1.2, '#e8ffff', 0.8); circ(*P(-0.1, 0.1, 29), 0.9, '#e8ffff', 0.7)
+            # a nodule bed: a patch of silted sea floor strewn with dark potato-sized polymetallic nodules, a few
+            # faint bubbles of "dark oxygen" rising from them
+            ell(*P(0, 0, 0.5), 16, 8, '#0f2c34', 0.8)
+            ell(*P(0, 0, 1.0), 14.5, 7.2, '#1b4852')
+            spots = [(-0.30, -0.22, 5.5, 3.6), (0.05, -0.30, 4.6, 3.1), (0.32, -0.12, 5.0, 3.4), (-0.12, 0.02, 6.2, 4.0),
+                     (0.18, 0.18, 5.2, 3.5), (-0.34, 0.20, 4.4, 3.0), (0.04, 0.34, 4.0, 2.8), (0.38, 0.32, 3.2, 2.4),
+                     (-0.20, -0.40, 3.4, 2.4)]
+            for (u, v, rx, ry) in sorted(spots, key=lambda t: t[0] + t[1]):
+                x, y = P(u, v, 1.5)
+                ell(x + 1.2, y + 1.6, rx, ry * 0.9, '#000000', 0.4)
+                ell(x, y - ry * 0.4, rx, ry * 1.15, '#2b2622')
+                ell(x - rx * 0.12, y - ry * 0.75, rx * 0.66, ry * 0.62, '#54463c')
+                circ(x - rx * 0.35, y - ry * 0.95, 0.9, '#a89684', 0.9)
+            for (u, v, h, r) in [(-0.12, 0.02, 20, 1.5), (0.18, 0.18, 14, 1.2), (-0.30, -0.22, 10, 1.0), (0.32, -0.12, 17, 1.2)]:
+                x, y = P(u, v, 7)
+                for k in range(3):                                              # a short column of bubbles
+                    circ(x + (k % 2) * 1.2 - 0.6, y - 4 - k * h / 3.0, r * (1 - 0.15 * k) + 0.7, '#bff4ff', 0.16)
+                    circ(x + (k % 2) * 1.2 - 0.6, y - 4 - k * h / 3.0, r * (1 - 0.15 * k), '#e4fcff', 0.85)
         elif b == 'orbit':
             ibox(-0.42, 0.42, -0.40, 0.40, 0, 6, '#3a6a4a')
             wins_L(-0.42, 0.42, 0.40, 1.5, 4.5, '#4aff8a', 4, 1, 0.6, 0.6)
@@ -554,10 +594,14 @@ def air(b):
                 col(c); cx.save(); cx.translate(x, y - h); cx.scale(r, r * 0.7); cx.arc(0, 0, 1, math.pi, 2 * math.pi); cx.restore(); cx.fill()
                 ell(x, y - h, r, r * 0.25, shade(c, 0.6))
                 circ(x - r * 0.35, y - h - r * 0.35, 0.9, '#ffffff', 0.8)
+            for (u, v, z, c) in [(-0.36, 0.10, 22, '#5ae8c8'), (0.40, -0.30, 24, '#c07aff'), (0.0, -0.10, 27, '#c07aff'),
+                                 (0.34, 0.34, 15, '#5ae8c8'), (-0.30, -0.36, 17, '#c07aff')]:
+                x, y = P(u, v, z)
+                circ(x, y, 2.4, c, 0.18); circ(x, y, 1.0, '#ffffff', 0.8)            # drifting spores
     return f
 
 for b in BIOMES: bld('POWER_' + b.upper(), 32, 44 if b != 'orbit' else 32, power(b))
-for b in BIOMES: bld('AIR_' + b.upper(), 32, 40 if b != 'chasm' else 32, air(b))
+for b in BIOMES: bld('AIR_' + b.upper(), 32, {'abyss': 32, 'orbit': 40, 'ember': 40, 'chasm': 36}[b], air(b))
 
 # ---------------------------------------------------------------- services
 def clinic():

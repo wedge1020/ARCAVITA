@@ -39,9 +39,9 @@ TYPE_NAME = { "EMPTY", "CORRIDOR", "HABITAT", "WORKSHOP", "MARKET", "", "", "CLI
               "MISSILE BATTERY", "FLAK TOWER", "TESLA COIL" }
 LEVEL_NAME = { "zoned lot", "low density", "mid density", "high density" }
 
--- Upgrade levels: the suffix of the name at level 1 (Mk II) and 2 (Mk III), and the names that replace it
-TXT_MK = { "", " Mk II", " Mk III" }
-TXT_MK_SHORT = { "Mk I", "Mk II", "Mk III" }
+-- Upgrade levels: the suffix of the name at level 1 (Tier 2) and 2 (Tier 3), and the names that replace it
+TXT_TIER = { "", " Tier 2", " Tier 3" }
+TXT_TIER_SHORT = { "Tier 1", "Tier 2", "Tier 3" }
 TYPE_LVL_NAME = {                     -- index type + 1: false = the plain name and the suffix
     false, false, false, false, false, false, false,
     { "CLINIC", "HOSPITAL", "MEDICAL CENTER" },
@@ -64,12 +64,12 @@ UPG_FX = { false, false, false, false, false,
            { "range 150, rate +20%", "range 170, rate +50%" },
            { "range 150, damage 5, slows longer", "range 170, damage 8, slows longer" } }
 
--- What a defence does at Mk I, shown in the info panel: kind (DEF_KIND) 1 to 4
+-- What a defence does at Tier 1, shown in the info panel: kind (DEF_KIND) 1 to 4
 DEF_NAME = { "Beam", "Missile", "Flak", "Pulse" }
 
 -- ------------------------------------------------------------ the build tree
 TXT_UNLOCKED = "UNLOCKED: "
-UNLOCK_NAME = { "Mk II UPGRADES", "Mk III UPGRADES", "MISSILE BATTERY", "FLAK TOWER", "TESLA COIL" }   -- bits 1, 2, 4, 8, 16
+UNLOCK_NAME = { "TIER 2 UPGRADES", "TIER 3 UPGRADES", "MISSILE BATTERY", "FLAK TOWER", "TESLA COIL" }   -- bits 1, 2, 4, 8, 16
 
 -- What a locked tool needs: short (the build menu's right column, 24 characters) and long (a message)
 TOOL_REQ = { "", "", "", "", "", "", "", "", "", "", "", "", "",
@@ -79,7 +79,7 @@ TOOL_REQ_LONG = { "", "", "", "", "", "", "", "", "", "", "", "", "",
 TXT_LOCKED_IS = " is locked: needs "
 -- upgrade levels (index = the level to reach)
 LVL_REQ = { "500 pop", "2,000 pop + HOSPITAL" }
-LVL_REQ_LONG = { "500 colonists", "2,000 colonists and a HOSPITAL (a Mk II clinic)" }
+LVL_REQ_LONG = { "500 colonists", "2,000 colonists and a HOSPITAL (a Tier 2 clinic)" }
 TXT_UPG_LOCKED = " upgrades are locked: needs "
 
 TXT_UPG_TO = "Upgraded to "
@@ -87,8 +87,8 @@ TXT_UPG_MAX = "Fully upgraded."
 TXT_UPG_NONE = "That cannot be upgraded."
 TXT_UPG_BROKEN = "Put the fire out first."
 TXT_UPG_COST = "Not enough credits: the upgrade costs "
-TXT_UPG_HINT = "UPGRADE "                 -- tool strip: "UPGRADE Mk II"
-TXT_UPG_INFO = "Upgrade: "                -- info panel: "Upgrade: Mk II, 450 cr"
+TXT_UPG_HINT = "UPGRADE "                 -- tool strip: "UPGRADE Tier 2"
+TXT_UPG_INFO = "Upgrade: "                -- info panel: "Upgrade: Tier 2, 450 cr"
 TXT_UPG_KEY = "  (A)"
 
 -- ------------------------------------------------------------ messages
@@ -117,13 +117,36 @@ TXT_BONUS = " Bonus "
 MILESTONE_MSG = { "Outpost grows: 500 colonists!", "Settlement: 2,000 colonists!",
                   "Township: 5,000 colonists!", "ARCOLOGY! 10,000 colonists call it home." }
 
+-- ------------------------------------------------------------ the bar at the bottom
+-- With no message on the line, one short hint (at most 69 characters), for the device used last (pad, keyboard,
+-- mouse): the plain one, or one that fits the tile under the cursor. No cycling.
+HINT_PAD = "A build   B info   X build menu   START options"
+HINT_KBD = "Enter build   U upgrade   I info   M options   Z C turn"
+HINT_MOUSE = "Click build   Shift+click upgrade   Tab+move pans   Right-click info"
+HINT_UPG = { "A upgrades this building", "Enter or U upgrades this building", "Click upgrades this building" }     -- pad, keyboard, mouse
+HINT_UPG_ANY = { "Pick its own tool, then A, to upgrade it", "U upgrades this building", "Shift+click upgrades this building" }
+HINT_OUTSIDE = "Outside the dome: expand it from the START menu"
+HINT_BUSY = "Occupied: bulldoze it first (tool 1)"
+HINT_SELECT = "Ctrl+click builds   (START > CLICK: BUILDS makes a plain click build)"
+
+-- The buttons at the side of the map (mouse), each 6 characters at most
+BTN_LABEL = { "MENU", "BUILD", "INFO", "LAYER", "VIEW", "PAUSE", "TURN <", "TURN >" }
+
+-- ------------------------------------------------------------ the options menu
+TXT_MUSIC = "MUSIC"
+TXT_SFX = "SOUND FX"
+TXT_CLICK = "MOUSE CLICK"
+CLICK_NAME = { "BUILDS", "SELECTS" }                                 -- what a plain left click does (set_click 0, 1)
+DEV_LABEL = { "KBD/MOUSE    < AUTO >", "KBD/MOUSE    < AUTO > KBD", "KBD/MOUSE    < AUTO > MOUSE",
+              "KBD/MOUSE  < AUTO > KBD+MOUSE", "KBD/MOUSE    < OFF >" }
+
 -- ------------------------------------------------------------ help
 -- Each page is a list of lines; the first character says what a line is:
 --   "#"  a heading (yellow, left aligned)
 --   ""   a small gap
 --   "label|text"  a table row: the label in the first column, the text wrapped and justified in the second
 --   anything else: a paragraph, wrapped and justified (its last line is left aligned)
-HELP_TITLE = { "HOW TO PLAY", "THE BUILD TREE", "GAMEPAD", "KEYBOARD", "MOUSE" }
+HELP_TITLE = { "HOW TO PLAY", "READING THE SCREEN", "THE BUILD TREE", "GAMEPAD", "KEYBOARD", "MOUSE" }
 HELP_PAGE = {
     {
         "Build a colony inside the dome and keep it alive. Lay CORRIDORS out from the hub: a building works only when it touches a corridor that is linked to the hub.",
@@ -133,11 +156,19 @@ HELP_PAGE = {
         "The dome's glow shows the shield: it flickers out when the shield is down and buildings take the hits. In the ISO view the d-pad arrows follow the diamonds (the little compass shows where each one goes): hold one to walk a straight row.",
     },
     {
+        "#THE CURSOR",
+        "The tile under the cursor glows. COOL (the site's colour): the tool can be used here. YELLOW: the building here can be upgraded now, with its own tool (A, a click) or, with a keyboard, with U or Shift+click whatever the tool; a price you cannot pay yet is still yellow. RED: nothing can be done here, outside the dome or on an occupied tile. In the ISO view the glow lies under a building, only its two front edges light up, and the column of light stands behind it.",
+        "#CREDITS",
+        "The thin line under the credits is last month's balance, taxes less upkeep: it runs to the right in green for a surplus and to the left in red for a deficit. The longer and brighter, the bigger the balance against the month's turnover; only the tick in the middle means you broke even.",
+        "#THE BOTTOM BAR",
+        "The tools, the one in use with its price and upkeep, then messages. With no message there is one short hint for the device you used last. Point at another tool (mouse) to read its name and price.",
+    },
+    {
         "#UPGRADES",
-        "Use a building's own tool on it (A, a click or Enter) to upgrade it from Mk I to Mk II and Mk III: more output, range or power for a price, and a higher upkeep. Pips on the building mark Mk II and Mk III. The key U upgrades whatever is under the cursor.",
+        "Use a building's own tool on it (A, a click or Enter) to upgrade it from Tier 1 to Tier 2 and Tier 3: more output, range or power for a price, and a higher upkeep. Pips on the building mark Tier 2 and Tier 3. The key U upgrades whatever is under the cursor, and so does Shift+click. The cursor tile glows yellow on a building that can be upgraded.",
         "#UNLOCKS",
-        "Mk II|500 colonists",
-        "Mk III|2,000 colonists and a HOSPITAL (a Mk II clinic)",
+        "Tier 2|500 colonists",
+        "Tier 3|2,000 colonists and a HOSPITAL (a Tier 2 clinic)",
         "FLAK TOWER|250 colonists and a TURRET. Rapid fire, short range: shreds meteors, rocks, bolts and crawlers.",
         "MISSILE BATTERY|1,000 colonists and a REPAIR BAY. Slow, long range, heavy blast: fells leviathans, worms, pirates.",
         "TESLA COIL|3,000 colonists and a SHIELD PYLON. Pulses everything near it and slows it down.",
@@ -150,7 +181,7 @@ HELP_PAGE = {
         "L R|Previous and next tool (locked tools are skipped).",
         "X|Tap: the build menu. Hold X and press L or R to turn the ISO view, UP for the overhead view, DOWN for ISO.",
         "Y|Overlays: network, services, pollution, land value, defense.",
-        "START|Colony options: speed, tax rate, expand the dome, disasters, save, load, view.",
+        "START|Colony options: speed, tax rate, expand the dome, disasters, save, load, view, music and sound volume.",
     },
     {
         "Keyboard (a v32kbd device): in the emulator it goes in the Gamepad 3 slot.",
@@ -159,20 +190,25 @@ HELP_PAGE = {
         "ENTER SPACE|Build, or upgrade a building of the tool's kind. Hold to paint.",
         "U|Upgrade the building under the cursor, whatever the tool.",
         "BACKSPACE|Back: closes a menu or a list.",
-        "M|The colony options menu (speed, tax, save, view).",
+        "M|The colony options menu (speed, tax, save, view, volume).",
         "B I|Info panels.     O: overlay.     X: build menu.",
-        "Q E TAB|Previous and next tool.",
+        "Q E|Previous and next tool.",
         "1-9 0 - = \\ [ ] ;|Pick tool 1 to 16 (the build menu lists them).",
         "Z C|Turn the view (X + Q E too).     V: ISO / TOP.",
         "P , .|Pause, slower, faster.     CTRL+S: quick save.",
+        "TAB|Held with a mouse: pan the view. CTRL and SHIFT with a click: see MOUSE.",
     },
     {
-        "Mouse (a v32mouse device): in the emulator it goes in the Gamepad 4 slot. The buttons beside the tool strip appear when it moves.",
+        "Mouse (a v32mouse device): in the emulator it goes in the Gamepad 4 slot. Its buttons appear at the right when it moves.",
         "",
         "POINTER|The tile cursor follows it, in both views.",
-        "LEFT CLICK|Builds, or upgrades a building of the tool's kind; drag to paint. Also the tool strip, the buttons and menu rows.",
+        "LEFT CLICK|Builds, or upgrades a building of the tool's kind; drag to paint. Also the tool strip and menu rows. START > MOUSE CLICK > SELECTS: a plain click only chooses the tile.",
+        "CTRL+CLICK|Builds, and Ctrl+drag paints, in either CLICK mode.",
+        "SHIFT+CLICK|Upgrades the building under the pointer, whatever the tool.",
+        "TAB+MOVE|Hold Tab and move the pointer to pan the view; the cursor and the clicks rest.",
         "RIGHT CLICK|Info panels; also back, in menus. Drag with it, or push the pointer against a screen edge, to scroll the map.",
         "MIDDLE CLICK|Picks the tool of the building under the pointer.",
+        "BUTTONS|MENU, BUILD, INFO, LAYER, VIEW, PAUSE, and TURN < > to turn the ISO view.",
     },
 }
 HELP_COLS = 74            -- characters per line of the text box

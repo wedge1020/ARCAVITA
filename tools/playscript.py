@@ -133,8 +133,8 @@ mark('after')
 menu(5, 2)
 wait(30)
 mark('saved')
-# quit to title: START, down 8, A
-menu(8, 1)
+# quit to title: START, down 12 (QUIT TO TITLE, the last row), A
+menu(12, 1)
 wait(40)
 mark('title2')
 # continue -> slot 1

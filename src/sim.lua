@@ -39,7 +39,7 @@ acc_pop = 0
 acc_wj = 0
 acc_mj = 0
 acc_pdem = 0
-acc_power_pct = 0     -- percent of a Mk I plant's output, summed over the connected plants
+acc_power_pct = 0     -- percent of a Tier 1 plant's output, summed over the connected plants
 acc_air_pct = 0
 acc_pylon_n = 0
 acc_hab_n = 0
@@ -202,7 +202,7 @@ function sim_tile(i, x, y)
         acc_pdem = acc_pdem + POWER_USE[tp] * l
         return
     end
-    local l = m_lvl[i]             -- Mk I to III (0..2): upkeep and power use grow with it
+    local l = m_lvl[i]             -- Tier 1 to III (0..2): upkeep and power use grow with it
     acc_upkeep = acc_upkeep + (UPKEEP[tp] * UPG_UPK[l + 1] + 50) // 100
     acc_pdem = acc_pdem + (POWER_USE[tp] * UPG_PWR[l + 1] + 50) // 100
     if conn then
@@ -320,12 +320,12 @@ end
 
 -- ------------------------------------------------------------ the build tree
 -- Which unlocks (bits U_*) the colony qualifies for: a number of colonists (the peak) and, for most, a building that
--- has to exist (the first Mk II clinic is the hospital; n_hosp). Once unlocked, always unlocked (the mask is saved).
+-- has to exist (the first Tier 2 clinic is the hospital; n_hosp). Once unlocked, always unlocked (the mask is saved).
 function unlock_wanted()
     local pk = max_i(pop_peak, pop)
     local w = 0
-    if pk >= UNL_POP[1] then w = w | U_MK2 end
-    if pk >= UNL_POP[2] and n_hosp > 0 then w = w | U_MK3 end
+    if pk >= UNL_POP[1] then w = w | U_TIER2 end
+    if pk >= UNL_POP[2] and n_hosp > 0 then w = w | U_TIER3 end
     if pk >= UNL_POP[3] and type_count[T_REPAIR + 1] > 0 then w = w | U_MISSILE end
     if pk >= UNL_POP[4] and type_count[T_TURRET + 1] > 0 then w = w | U_FLAK end
     if pk >= UNL_POP[5] and type_count[T_PYLON + 1] > 0 then w = w | U_TESLA end

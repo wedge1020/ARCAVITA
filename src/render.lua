@@ -503,7 +503,7 @@ function draw_edges()
     col_white()
 end
 
--- Level tint of a gun (multiply colour): Mk I as drawn, Mk II cool, Mk III gold.
+-- Level tint of a gun (multiply colour): Tier 1 as drawn, Tier 2 cool, Tier 3 gold.
 function gun_tint(l)
     if l == 1 then col(170, 235, 255, 255)
     elseif l == 2 then col(255, 220, 120, 255)
@@ -708,7 +708,7 @@ function draw_beam_seg(x1, y1, x2, y2, r, g, b, a)
     col_white()
 end
 
--- A level pip row on every upgraded building (Mk II: two silver pips, Mk III: three gold ones).
+-- A level pip row on every upgraded building (Tier 2: two silver pips, Tier 3: three gold ones).
 function draw_pips()
     for n = 1, up_n do
         local i = up_i[n]
@@ -880,23 +880,28 @@ function draw_threat_arrows()
     end
 end
 
--- The cursor tile in the top-down view: a soft square glow under the outline (additive, pulsing slowly; the biome's
--- glow colour mixed with white when the tool can be used here, warm red when it cannot).
-function draw_cursor(ok)
+-- The cursor tile in the top-down view: a soft square glow under the outline (additive, pulsing slowly). Its colour is
+-- the cursor's state (cursor_state, ui.lua): the biome's glow colour mixed with white when the tool can be used here,
+-- yellow when the building here can be upgraded, warm red when nothing can be done.
+function draw_cursor(st)
     local sx = cur_x * TILE - view_x
     local sy = cur_y * TILE - view_y
     local p = (anim // 4) % 8
     if p > 4 then p = 8 - p end
     local q = sinb(anim * 3) // 64 + 16
     ioports.gpu.blending("add")
-    if ok then
+    if st == 1 then
         col((GLOW_R[biome] + 510) // 3, (GLOW_G[biome] + 510) // 3, (GLOW_B[biome] + 510) // 3, 40 + q * 2)
+    elseif st == 2 then
+        col(255, 214, 40, 60 + q * 2)
     else
         col(255, 80, 50, 50 + q * 2)
     end
     draw(R_TGLOW, sx, sy)
     ioports.gpu.blending("alpha")
-    if ok then col(255, 255, 255, 170 + p * 20) else col(255, 70, 70, 200 + p * 10) end
+    if st == 1 then col(255, 255, 255, 170 + p * 20)
+    elseif st == 2 then col(255, 236, 110, 200 + p * 10)
+    else col(255, 70, 70, 200 + p * 10) end
     draw(R_CURSOR, sx, sy)
     col_white()
 end
@@ -924,12 +929,94 @@ function draw_world_top()
     draw_enemies()
     draw_fx()
     draw_threat_arrows()
-    draw_cursor(can_apply(tool))
+    draw_cursor(cur_state)
 end
 
 -- The camera and the world pass of the current view (the isometric ones are in iso.lua).
 function camera_update(snap)
     if view_mode == VM_ISO then camera_update_iso(snap) else camera_update_top(snap) end
+end
+
+-- The solar flare's spectacle (events.lua has the state): streaks falling onto the dome, their bursts, then the flash
+-- over the whole map (the HUD is drawn after it, so it stays readable).
+FL_DX = { -1, 1, -1, 1 }
+FL_DY = { -1, -1, 1, 1 }
+
+function draw_flare()
+    if fl_flash <= 0 and fl_rain <= 0 and fl_live <= 0 then return end
+    ioports.gpu.texture = atlas
+    for k = 1, FL_N do
+        local t = fl_t[k]
+        local b = fl_b[k]
+        if t > 0 or b > 0 then
+            w2s(fl_wx[k], fl_wy[k])
+            local tx = sc_x
+            local ty = sc_y
+            if view_mode == VM_ISO and fl_hit[k] == 1 then
+                dm_on_glass(tx, ty, 1)
+                tx = sc_x
+                ty = sc_y
+            end
+            if t > 0 then
+                local hx = tx - fl_vx[k] * t
+                local hy = ty - fl_vy[k] * t
+                local ax = hx - fl_vx[k] * 4
+                local ay = hy - fl_vy[k] * 4
+                -- two additive strokes of the beam sprite along the same angle (the angle and length are made at spawn)
+                ioports.gpu.blending("add")
+                ioports.gpu.region = R_BEAM
+                ioports.gpu.angle = fl_ang[k]
+                ioports.gpu.scaleY = 1.0
+                col(255, 150, 40, 230)
+                ioports.gpu.x = ax
+                ioports.gpu.y = ay
+                ioports.gpu.scaleX = fl_len[k]
+                ioports.gpu.draw("rotozoom")
+                col(255, 240, 170, 255)
+                ioports.gpu.x = ax + (hx - ax) * 2 // 3
+                ioports.gpu.y = ay + (hy - ay) * 2 // 3
+                ioports.gpu.scaleX = fl_len[k] / 3.0
+                ioports.gpu.draw("rotozoom")
+                ioports.gpu.blending("alpha")
+                col_white()
+            else
+                ioports.gpu.blending("add")
+                col(255, 170, 60, b * 22)
+                ioports.gpu.region = R_DGLOW
+                ioports.gpu.x = tx
+                ioports.gpu.y = ty
+                local g = float(14 - b) / 18.0
+                ioports.gpu.scaleX = g
+                ioports.gpu.scaleY = g
+                ioports.gpu.draw("zoom")
+                col(255, 230, 140, b * 25)
+                ioports.gpu.region = R_SPARK
+                ioports.gpu.scaleX = 1.0
+                ioports.gpu.scaleY = 1.0
+                local d = (11 - b) * 2
+                for j = 0, 3 do
+                    ioports.gpu.x = tx + FL_DX[j] * d
+                    ioports.gpu.y = ty + FL_DY[j] * d
+                    ioports.gpu.draw("zoom")
+                end
+                ioports.gpu.blending("alpha")
+                col_white()
+            end
+        end
+    end
+    if fl_flash > 0 then
+        local age = FL_FLASH_T - fl_flash
+        local a
+        if age < 8 then a = age * 22
+        else a = 180 * fl_flash * fl_flash // 20164 end            -- 142 squared: gone smoothly after ~2.5 s
+        if a > 3 then
+            ioports.gpu.blending("add")
+            col(255, 170, 70, a)
+            box(0, 23, SCREEN_W, 293)         -- between the HUD's bars, which are opaque anyway
+            ioports.gpu.blending("alpha")
+            col_white()
+        end
+    end
 end
 
 function draw_world()

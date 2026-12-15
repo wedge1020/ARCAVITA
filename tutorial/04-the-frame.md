@@ -265,17 +265,17 @@ What the demo does about it, and what you should do: detect a release by compari
 
 ## Sound effects
 
-Sound is two calls. Music goes to channel 0 with `music.play(id, 0, true)` (chapter 3). An effect goes to the next free one of channels 1 to 15 with `sfx.play(id)`, and the game wraps that once:
+Sound is two calls. Music goes to channel 0 with `music.play(id, 0, true)` (chapter 3). An effect goes to the next one of channels 1 to 15 with `sfx.play(id)` (the game's call also gives a volume as the third argument, `nil` standing for "the next channel"), and the game wraps that once:
 
 ```lua
 -- src/util.lua
--- ------------------------------------------------------------ sound
+-- ------------------------------------------------------------ sound and its volume
 function snd(id)
-    sfx.play(id)
+    if set_sfx > 0 then sfx.play(id, nil, float(set_sfx * set_sfx) / 100.0) end
 end
 ```
 
-The ids are the names the `--#sound` hints created (`snd_click`, `snd_build`, ...). The code calls `snd()` at the moment of the event: a click on a menu move, `snd_error` when a build fails, `snd_month` once a year. Because `sfx.play` takes a free channel each time, two effects in one frame both sound. Where the same sound could fire dozens of times in a frame (a turret firing at several attackers), the game gates it with a cooldown (`laser_cd` in `events.lua`).
+`set_sfx` is the player's SOUND FX level, 0 to 10 (chapter 10, *Settings*): a level l plays at (l / 10) squared, so 10 is the full volume the game always had, and 0 plays nothing. The ids are the names the `--#sound` hints created (`snd_click`, `snd_build`, ...). The code calls `snd()` at the moment of the event: a click on a menu move, `snd_error` when a build fails, `snd_month` once a year. Because `sfx.play` takes a free channel each time, two effects in one frame both sound. Where the same sound could fire dozens of times in a frame (a turret firing at several attackers), the game gates it with a cooldown (`laser_cd` in `events.lua`).
 
 ## What you have now
 

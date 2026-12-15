@@ -50,6 +50,9 @@ end
 kb_esc = 0             -- what the held Backspace (or Escape, the fallback) key does: 0 not held, 1 START, 2 B, 3 nothing (chosen
                        -- when it goes down)
 in_fast = false        -- Shift is held: the cursor moves 4 tiles at a time
+kb_ctrl = false        -- Ctrl, Shift and Tab held this frame (the mouse reads them: Ctrl+click builds, Shift+click upgrades,
+kb_shift = false       -- Tab + moving the pointer pans)
+kb_tab = false
 dev_pause_prev = 2     -- the speed to come back to after a pause
 quick_slot = 0         -- Ctrl+S saves here: the slot last saved to or loaded from
 
@@ -90,32 +93,42 @@ for k = 1, 16 do
     mi_w[k] = 0
 end
 
--- the buttons beside the tool strip (shown with a mouse): rows of three
-MB_X = 468
-MB_W = 42
-MB_DX = 43
-MB_Y = PANEL_Y + 3
-MB_H = 12
-MB_DY = 13
-MB_LABEL = { "MENU", "BUILD", "INFO", "LAYER", "VIEW", "PAUSE" }
-
-DEV_LABEL = { "KBD/MOUSE    < AUTO >", "KBD/MOUSE    < AUTO > KBD", "KBD/MOUSE    < AUTO > MOUSE",
-              "KBD/MOUSE  < AUTO > KBD+MOUSE", "KBD/MOUSE    < OFF >" }
+-- the buttons at the side of the map (shown with a mouse): one column, a button every MB_DY pixels from MB_Y, labels
+-- BTN_LABEL (text.lua): MENU BUILD INFO LAYER VIEW PAUSE, then TURN < and TURN > (the isometric view's rotation)
+MB_X = 590
+MB_W = 46
+MB_Y = 28
+MB_H = 15
+MB_DY = 17
+MB_N = 8
 
 -- the keys that pick a tool, in the order of the tools: 1-9, 0, -, =, \, [, ], ;
 HOTKEY_LABEL = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "\\", "[", "]", ";" }
 
-HINT_PAD = "A build  B info  hold B fast  X menu  X+L/R turn  X+UP/DOWN view  Y overlay  L/R tool"
-HINT_KBD = "WASD move  Enter build  U upgrade  I info  M menu  X builds  Z/C turn  V view  Bksp back"
-HINT_MOUSE = "Click build  Right-click info  Right-drag or edges scroll  Middle pick tool"
+dev_last = 0           -- the device used last: 0 gamepad, 1 keyboard, 2 mouse (which hint the bottom bar shows)
+cur_state = 0          -- the cursor tile's colour this frame (cursor_state): 0 red, 1 cool, 2 yellow (upgrade ready)
 
+-- The one short hint on the bottom bar when there is no message (the texts are in text.lua): for the device used last,
+-- and for the tile under the cursor when that matters (an upgrade is ready, outside the dome, an occupied tile).
 function dev_hint()
-    if mo_on and kb_on then
-        if (anim // 360) % 2 == 0 then return HINT_MOUSE end
-        return HINT_KBD
+    local d = dev_last
+    if d == 1 and not kb_on then d = 0 end
+    if d == 2 and not mo_on then d = 0 end
+    if inside(cur_x, cur_y) then
+        local t = m_type[idx(cur_x, cur_y)]
+        if cur_state == 2 then
+            if t == TOOL_TYPE[tool] then return HINT_UPG[d + 1] end
+            return HINT_UPG_ANY[d + 1]
+        end
+        if cur_state == 0 and t ~= T_EMPTY and t ~= T_RUBBLE then return HINT_BUSY end
+    else
+        return HINT_OUTSIDE
     end
-    if mo_on then return HINT_MOUSE end
-    if kb_on then return HINT_KBD end
+    if d == 2 then
+        if set_click == 1 then return HINT_SELECT end
+        return HINT_MOUSE
+    end
+    if d == 1 then return HINT_KBD end
     return HINT_PAD
 end
 
@@ -140,6 +153,9 @@ function dev_set_mode(m)
         end
         kb_esc = 0
         in_fast = false
+        kb_ctrl = false
+        kb_shift = false
+        kb_tab = false
         cam_free = false
         cur_by_mouse = false
     else
@@ -249,7 +265,9 @@ function kb_update()
     end
     local ctrl = key("ctrl")
     in_fast = key("shift")
-    local shift = in_fast
+    kb_ctrl = ctrl
+    kb_shift = in_fast
+    kb_tab = key("tab")
     kv_h[VB_LEFT] = key("left") or (not ctrl and key("a"))
     kv_h[VB_RIGHT] = key("right") or (not ctrl and key("d"))
     kv_h[VB_UP] = key("up") or (not ctrl and key("w"))
@@ -258,9 +276,8 @@ function kb_update()
     kv_h[VB_B] = not ctrl and (key("b") or key("i"))
     kv_h[VB_X] = not ctrl and key("x")
     kv_h[VB_Y] = not ctrl and key("o")
-    local tab = key("tab")
-    kv_h[VB_L] = (not ctrl and key("q")) or (tab and shift)
-    kv_h[VB_R] = (not ctrl and key("e")) or (tab and not shift)
+    kv_h[VB_L] = not ctrl and key("q")                                -- (Tab is the mouse's pan modifier)
+    kv_h[VB_R] = not ctrl and key("e")
     kv_h[VB_START] = gs == GS_PLAY and not ctrl and key("m")          -- M: the colony options menu (START)
     local bk = key("backspace")
     local es = key("escape")
@@ -273,9 +290,15 @@ function kb_update()
     else
         kb_esc = 0
     end
+    for b = 1, VB_N do
+        if kv_h[b] then dev_last = 1 end
+    end
     local e = kbd.event()
     while e do
-        if e > 0 then kb_hotkey(e, ctrl) end
+        if e > 0 then
+            dev_last = 1
+            kb_hotkey(e, ctrl)
+        end
         e = kbd.event()
     end
 end
@@ -313,12 +336,10 @@ function cam_pan(dx, dy)
 end
 
 function mo_button_at(x, y)
-    for k = 0, 5 do
-        local bx = MB_X + (k % 3) * MB_DX
-        local by = MB_Y + (k // 3) * MB_DY
-        if x >= bx and x < bx + MB_W and y >= by and y < by + MB_H then return k + 1 end
-    end
-    return 0
+    if x < MB_X or x >= MB_X + MB_W or y < MB_Y then return 0 end
+    local k = (y - MB_Y) // MB_DY
+    if k >= MB_N or (y - MB_Y) % MB_DY >= MB_H then return 0 end
+    return k + 1
 end
 
 function mo_tool_at(x, y)
@@ -328,7 +349,7 @@ function mo_tool_at(x, y)
     return k
 end
 
--- A click on one of the buttons beside the tool strip.
+-- A click on one of the buttons at the side of the map.
 function mo_press_button(k)
     if k == 1 then
         menu_open(MENU_PAUSE)
@@ -343,21 +364,39 @@ function mo_press_button(k)
         snd(snd_click)
     elseif k == 5 then
         toggle_view()
-    else
+    elseif k == 6 then
         dev_pause()
+    elseif k == 7 then
+        cam_turn(-1)
+    else
+        cam_turn(1)
+    end
+end
+
+-- Shift + click: upgrade the building under the pointer, whatever the tool.
+function mo_upgrade_click()
+    mo_pick(mo_x, mo_y)
+    if in_map(mo_tx, mo_ty) and inside(mo_tx, mo_ty) then
+        cur_x = mo_tx
+        cur_y = mo_ty
+        upgrade_tile(idx(mo_tx, mo_ty), mo_tx, mo_ty)
+    else
+        snd(snd_error)
     end
 end
 
 -- The mouse in the colony with no menu open.
 function mo_play(ml, mm, mr, pl, pm, pr_)
-    local on_map = mo_y >= VIEW_Y0 and mo_y < PANEL_Y
+    mo_btn = mo_button_at(mo_x, mo_y)
+    local on_map = mo_y >= VIEW_Y0 and mo_y < PANEL_Y and mo_btn == 0
     mo_tool = 0
-    mo_btn = 0
-    if mo_y >= PANEL_Y then
-        mo_tool = mo_tool_at(mo_x, mo_y)
-        mo_btn = mo_button_at(mo_x, mo_y)
-    end
-    -- left
+    if mo_y >= PANEL_Y then mo_tool = mo_tool_at(mo_x, mo_y) end
+    -- Tab held: moving the pointer pans the view (the map follows it, as when it is dragged); the cursor, the clicks and
+    -- the edges of the screen rest meanwhile
+    local panning = kb_tab
+    if panning and (mo_dx ~= 0 or mo_dy ~= 0) then cam_pan(-mo_dx, -mo_dy) end
+    -- left: the tool strip and the buttons; on the map, a click builds (or upgrades a building of the tool's kind) and
+    -- a drag paints, unless START > MOUSE CLICK is SELECTS, which asks for Ctrl as well; Shift + click upgrades
     if ml and not pl then
         if mo_tool > 0 then
             select_tool(mo_tool)
@@ -366,8 +405,14 @@ function mo_play(ml, mm, mr, pl, pm, pr_)
         elseif mo_y < 22 and mo_x >= 590 then
             speed = (speed + 1) % 4
             snd(snd_click)
-        elseif on_map then
-            mo_left_map = true
+        elseif on_map and not panning then
+            if kb_shift and not kb_ctrl then
+                mo_upgrade_click()
+            elseif kb_ctrl or set_click == 0 then
+                mo_left_map = true
+            else
+                snd(snd_click)
+            end
         end
     end
     if not ml then mo_left_map = false end
@@ -410,7 +455,7 @@ function mo_play(ml, mm, mr, pl, pm, pr_)
         end
     end
     -- the pointer at the edge of the screen scrolls the map
-    if not mo_drag then
+    if not mo_drag and not panning then
         local sx = 0
         local sy = 0
         if mo_x <= 2 then sx = -6 elseif mo_x >= SCREEN_W - 3 then sx = 6 end
@@ -421,8 +466,8 @@ function mo_play(ml, mm, mr, pl, pm, pr_)
         end
     end
     -- the cursor follows the pointer over the map
-    if on_map and (mo_dx ~= 0 or mo_dy ~= 0) then cur_by_mouse = true end
-    if cur_by_mouse and on_map and not mo_drag then
+    if on_map and not panning and (mo_dx ~= 0 or mo_dy ~= 0) then cur_by_mouse = true end
+    if cur_by_mouse and on_map and not mo_drag and not panning then
         mo_pick(mo_x, mo_y)
         if in_map(mo_tx, mo_ty) and (mo_tx ~= cur_x or mo_ty ~= cur_y) then
             cur_x = mo_tx
@@ -433,7 +478,7 @@ function mo_play(ml, mm, mr, pl, pm, pr_)
     end
 end
 
--- A click on a menu row: the row is chosen and A pressed; on the two adjustable rows of the options menu the left half
+-- A click on a menu row: the row is chosen and A pressed; on the adjustable rows of the options menu the left half
 -- of the row is LEFT and the right half RIGHT.
 function mo_menu(ml, mr, pl, pr_)
     local key_now = gs * 32 + menu
@@ -449,7 +494,7 @@ function mo_menu(ml, mr, pl, pr_)
     end
     if mo_row > 0 and (mo_dx ~= 0 or mo_dy ~= 0 or (ml and not pl)) then menu_sel = mo_row end
     if ml and not pl and mo_row > 0 then
-        if gs == GS_PLAY and menu == MENU_PAUSE and (mo_row == 2 or mo_row == 3) then
+        if gs == GS_PLAY and menu == MENU_PAUSE and menu_adjustable(mo_row) then
             if mo_x < mi_x[mo_row] + mi_w[mo_row] // 2 then mv_h[VB_LEFT] = true else mv_h[VB_RIGHT] = true end
         else
             mv_h[VB_A] = true
@@ -513,6 +558,7 @@ function mo_update()
     mo_l = l
     mo_m = m
     mo_r = r
+    if mo_dx ~= 0 or mo_dy ~= 0 or l or m or r then dev_last = 2 end
     if gs == GS_PLAY then
         if menu == MENU_NONE then
             mi_key = -1
@@ -534,6 +580,13 @@ function dev_update()
     for b = 1, VB_N do
         kv_h[b] = false
         mv_h[b] = false
+    end
+    kb_ctrl = false
+    kb_shift = false
+    kb_tab = false
+    if IN_A == 1 or IN_B == 1 or IN_X == 1 or IN_Y == 1 or IN_L == 1 or IN_R == 1 or IN_START == 1 or IN_UP == 1 or
+       IN_DOWN == 1 or IN_LEFT == 1 or IN_RIGHT == 1 then
+        dev_last = 0                                  -- (before the devices are merged in: the gamepad's own press)
     end
     kb_update()
     mo_update()

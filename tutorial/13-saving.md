@@ -28,7 +28,7 @@ Three facts shape the design:
 
 ## The layout
 
-The game's slots are three, each of 2,048 words, starting at position 32 (positions 0 to 31 are left free):
+The game's slots are three, each of 2,048 words, starting at position 32 (positions 0 to 7 hold the settings record, below; 8 to 31 are free):
 
 ```lua
 -- src/const.lua
@@ -59,7 +59,7 @@ A tile has four fields, and they fit in one word. The comment at the top of the 
 --   type | level << 5 | damage << 7 | floor variant << 11
 ```
 
-Type takes 5 bits (up to 31 kinds, and there are 17), level 2 bits (0 to 3), damage 4 bits (0 to 15, the number of months a fire has burned) and the floor variant 1 bit. The level is the build tree's Mk I, II and III (chapter 11). The bit operators `|`, `<<`, `>>` and `&` are plain Lua 5.3 operators in v32lua and compile to one instruction each. Writing and reading are mirror images:
+Type takes 5 bits (up to 31 kinds, and there are 17), level 2 bits (0 to 3), damage 4 bits (0 to 15, the number of months a fire has burned) and the floor variant 1 bit. The level is the build tree's Tier 1, II and III (chapter 11). The bit operators `|`, `<<`, `>>` and `&` are plain Lua 5.3 operators in v32lua and compile to one instruction each. Writing and reading are mirror images:
 
 ```lua
 -- src/save.lua
@@ -155,9 +155,23 @@ Reading the card costs little but is not free, so `slots_scan()` runs when a men
 
 Anything that can be derived is not saved: the connection map (`net_update()` rebuilds it), the list of turrets, the coverage arrays (`tile_set` fills them), the effects, the enemies, the camera. Anything transient is not saved either: an event that is happening is not stored, `events_reset()` clears it on load. A player who saves in the middle of a meteor shower and loads it again gets a calm colony. That is a deliberate simplification and a small exploit; the game accepts it, as a cheaper design than storing the 24 enemy slots.
 
-The format is written so that old saves keep loading. The view (word 33) is stored as `1 + view_mode`, and the comment in the code says what an old save has there: "0, in older saves: isometric". The rotation of the isometric view (word 34, `iso_rot`, 0 to 3) was added later in the next free word, and a save from before it has a 0 there, which is the default rotation. The unlock mask (word 35, `unlocked`) came with the build tree. On loading, the game also runs `unlock_check`, so a save without that word gets whatever its population already earned, and a level read from the card is limited to what its tile type allows (`UPG_MAX * UPG_OK`), so a damaged word cannot make a Mk IX hospital. A word that old versions never wrote reads as 0 on a zeroed card, which is mapped to a default. (On loading, the rotation is set *before* the tiles are, because the corridors' cached sprites depend on it.) This is why the header has spare words: adding a field never moves the tiles, and a missing field has to have a sensible value as zero.
+The format is written so that old saves keep loading. The view (word 33) is stored as `1 + view_mode`, and the comment in the code says what an old save has there: "0, in older saves: isometric". The rotation of the isometric view (word 34, `iso_rot`, 0 to 3) was added later in the next free word, and a save from before it has a 0 there, which is the default rotation. The unlock mask (word 35, `unlocked`) came with the build tree. On loading, the game also runs `unlock_check`, so a save without that word gets whatever its population already earned, and a level read from the card is limited to what its tile type allows (`UPG_MAX * UPG_OK`), so a damaged word cannot make a Tier 9 hospital. A word that old versions never wrote reads as 0 on a zeroed card, which is mapped to a default. (On loading, the rotation is set *before* the tiles are, because the corridors' cached sprites depend on it.) This is why the header has spare words: adding a field never moves the tiles, and a missing field has to have a sensible value as zero.
 
-The device settings (KBD/MOUSE off or auto) are not in the slot, since they are properties of the player's hardware and not of a colony.
+The device settings (KBD/MOUSE off or auto) are not in the slot, since they are properties of the player's hardware and not of a colony. The player's own settings are on the card, but outside the slots, because they belong to the player and not to a colony: the music and effects volumes (0 to 10) and the mouse click mode. They are one record in words 0 to 7, written by `settings_save()` and read by `settings_load()` at boot:
+
+```lua
+function settings_load()
+    if not card_ok() then return end
+    if memcard[0] ~= SET_MAGIC then return end
+    local w = memcard[1]
+    set_music = clamp(w & 15, 0, 10)
+    set_sfx = clamp((w >> 4) & 15, 0, 10)
+    set_click = (w >> 8) & 1
+    set_lang = (w >> 12) & 15
+end
+```
+
+Word 0 is a magic number (`ARS1`), word 1 packs the fields (bits 0 to 3 music, 4 to 7 effects, 8 click mode, 12 to 15 a language that nothing uses yet), and words 2 to 7 are reserved. A new setting takes a few spare bits and never a word of its own, and a card without the magic gives the defaults. As everywhere, `card_ok()` is called right before the access. The record is saved when the options menu is closed (`set_dirty`), not at every step of a volume bar.
 
 ## The menus
 

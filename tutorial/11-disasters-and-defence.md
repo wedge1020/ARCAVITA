@@ -14,6 +14,7 @@ A colony that only grows is not a game. Something must go wrong, the player must
 - [The build tree](#the-build-tree)
 - [Repair bays and fire](#repair-bays-and-fire)
 - [Things that fly: the isometric lift](#things-that-fly-the-isometric-lift)
+- [A flare you can see](#a-flare-you-can-see)
 - [Balancing](#balancing)
 - [What you have now](#what-you-have-now)
 
@@ -171,7 +172,7 @@ Two things make this cheap to write. First, **phases are integers that only incr
 
 ## The shield
 
-The dome has a shield, in points. The maximum is 40, plus 20 for each pylon point (`n_pylon`; a Mk I pylon is 2 points, Mk II 3, Mk III 4). It regenerates `1 + n_pylon // 2` points once every 60 frames (one second), only when the power ratio is at least 50:
+The dome has a shield, in points. The maximum is 40, plus 20 for each pylon point (`n_pylon`; a Tier 1 pylon is 2 points, Tier 2 3, Tier 3 4). It regenerates `1 + n_pylon // 2` points once every 60 frames (one second), only when the power ratio is at least 50:
 
 ```lua
 -- src/events.lua
@@ -244,7 +245,7 @@ The line `m_conn[i] == net_gen` is the generation-counter trick of chapter 8, us
 
 The four kinds differ in what they hit and how:
 
-| Defence | Range (Mk I) | Reload | Hit | Targets |
+| Defence | Range (Tier 1) | Reload | Hit | Targets |
 |---|---|---|---|---|
 | Laser turret | 200 px | 18 frames | 2 | nearest enemy of any kind |
 | Missile battery | 340 px | 140 frames | 14, and half of it as splash | the toughest heavy enemy: pirate, leviathan, worm, crawler |
@@ -271,7 +272,7 @@ One more detail: the first line of the function is a **guard to do nothing**. Wi
 
 The first twelve tools are the whole game for the first hour. The rest of the build tree is a way to spend a rich colony's money, and it is built from three plain tables and one monthly check, so that nothing in it touches the early game.
 
-**Levels.** A building that is not a zone has a level in `m_lvl`: 0 is Mk I, 1 is Mk II, 2 is Mk III. (Zones already used that array for density; the tree leaves them alone.) Using a tool on a building of the same kind upgrades it, instead of refusing. Four tables, indexed by level, say what a level changes:
+**Levels.** A building that is not a zone has a level in `m_lvl`: 0 is Tier 1, 1 is Tier 2, 2 is Tier 3. (Zones already used that array for density; the tree leaves them alone.) Using a tool on a building of the same kind upgrades it, instead of refusing. Four tables, indexed by level, say what a level changes:
 
 ```lua
 -- src/const.lua
@@ -281,7 +282,7 @@ UPG_PWR = { 100, 130, 160 }
 UPG_OUT = { 100, 150, 200 }
 ```
 
-The first is the price of the step as a per cent of the base cost (Mk II costs half of a new building, Mk III nine tenths), the others are per cent multipliers of upkeep, power use and output. A plant that supplies 100 units at Mk I supplies 150 at Mk II; a clinic's radius, a repair bay's width and a defence's range, reload and damage are looked up in their own tables by the same index.
+The first is the price of the step as a per cent of the base cost (Tier 2 costs half of a new building, Tier 3 nine tenths), the others are per cent multipliers of upkeep, power use and output. A plant that supplies 100 units at Tier 1 supplies 150 at Tier 2; a clinic's radius, a repair bay's width and a defence's range, reload and damage are looked up in their own tables by the same index.
 
 **Unlocks.** Some tools and levels start locked. Each unlock is one bit of `unlocked`, and `UNL_POP` holds the number of colonists each needs. Three of them also need a building:
 
@@ -290,8 +291,8 @@ The first is the price of the step as a per cent of the base cost (Mk II costs h
 function unlock_wanted()
     local pk = max_i(pop_peak, pop)
     local w = 0
-    if pk >= UNL_POP[1] then w = w | U_MK2 end
-    if pk >= UNL_POP[2] and n_hosp > 0 then w = w | U_MK3 end
+    if pk >= UNL_POP[1] then w = w | U_TIER2 end
+    if pk >= UNL_POP[2] and n_hosp > 0 then w = w | U_TIER3 end
     if pk >= UNL_POP[3] and type_count[T_REPAIR + 1] > 0 then w = w | U_MISSILE end
     if pk >= UNL_POP[4] and type_count[T_TURRET + 1] > 0 then w = w | U_FLAK end
     if pk >= UNL_POP[5] and type_count[T_PYLON + 1] > 0 then w = w | U_TESLA end
@@ -299,17 +300,17 @@ function unlock_wanted()
 end
 ```
 
-It uses the **peak** population, so a colony that shrinks after a disaster does not lose what it earned, and `unlock_check` ORs the result into `unlocked`, so an unlock is never taken back. It runs once a month, and after every build and upgrade (the hospital, a Mk II clinic, is counted by `tile_set` in `n_hosp`). `unlocked` is saved in word 35 of the slot header and recomputed after a load, which means an old save that has no such word still gets what its colony has already earned.
+It uses the **peak** population, so a colony that shrinks after a disaster does not lose what it earned, and `unlock_check` ORs the result into `unlocked`, so an unlock is never taken back. It runs once a month, and after every build and upgrade (the hospital, a Tier 2 clinic, is counted by `tile_set` in `n_hosp`). `unlocked` is saved in word 35 of the slot header and recomputed after a load, which means an old save that has no such word still gets what its colony has already earned.
 
-| Item | Cost | Upkeep a month | Unlocked by | Effect at Mk I / II / III |
+| Item | Cost | Upkeep a month | Unlocked by | Effect at Tier 1 / II / III |
 |---|---|---|---|---|
-| Mk II upgrades | 50% of the price | x1.4 | 500 colonists | see below |
-| Mk III upgrades | 90% of the price | x1.8 | 2,000 colonists and a hospital (a Mk II clinic) | see below |
+| Tier 2 upgrades | 50% of the price | x1.4 | 500 colonists | see below |
+| Tier 3 upgrades | 90% of the price | x1.8 | 2,000 colonists and a hospital (a Tier 2 clinic) | see below |
 | Flak gun | 700 cr | 10 cr | 250 colonists and a turret | range 130 / 150 / 170 px, reload 6 / 5 / 4 frames, light targets |
 | Missile battery | 1,800 cr | 25 cr | 1,000 colonists and a repair bay | range 340 / 380 / 420 px, hit 14 / 20 / 28, splash 26 / 32 / 38 px |
 | Tesla coil | 1,500 cr | 20 cr | 3,000 colonists and a pylon | range 130 / 150 / 170 px, hit 3 / 5 / 8, slow 80 / 100 / 120 frames |
 
-For the older buildings the upgrade gives: power plant and air plant output 100 / 150 / 200 per cent; clinic, guard post and park radius larger (the clinic's Mk II is the hospital, the park's the plaza); repair bay width 1 / 1 / 2; turret range 200 / 230 / 260 px with hits 2 / 3 / 4 and reload 18 / 15 / 12 frames; pylon shield points 2 / 3 / 4. The player sees the level as pips under the building (two silver ones for Mk II, three gold for Mk III) in both views, and as a tinted gun head on the defences. `draw_pips` draws them from a short list of upgraded tiles, `up_i`, which is rebuilt only when an upgradeable tile changes, in the same way as the turret list.
+For the older buildings the upgrade gives: power plant and air plant output 100 / 150 / 200 per cent; clinic, guard post and park radius larger (the clinic's Tier 2 is the hospital, the park's the plaza); repair bay width 1 / 1 / 2; turret range 200 / 230 / 260 px with hits 2 / 3 / 4 and reload 18 / 15 / 12 frames; pylon shield points 2 / 3 / 4. The player sees the level as pips under the building (two silver ones for Tier 2, three gold for Tier 3) in both views, and as a tinted gun head on the defences. `draw_pips` draws them from a short list of upgraded tiles, `up_i`, which is rebuilt only when an upgradeable tile changes, in the same way as the turret list.
 
 The names, costs and requirements shown to the player come from tables in `src/text.lua` (`TOOL_NAME`, `TYPE_LVL_NAME`, `TOOL_REQ`, `LVL_REQ`), and the build menu draws a locked row dimmed with its requirement on the right. Adding a fifth defence is therefore a matter of adding an entry to each table and a sprite to the atlas, and then one `if` to `unlock_wanted`.
 
@@ -349,6 +350,10 @@ In the top-down view a point's position is its position. In the isometric view, 
 ```
 
 Moving *both* x and y by the same amount changes only `x + y` (the screen height) and keeps `x - y` (the screen x). That is the property to use. Every effect that should appear on the attacker (a beam from a turret, a spark, an explosion) takes `x + lift * iso_lfx, y + lift * iso_lfy`; in the top-down view the lift is 0 and the code is the same. The two signs are `-1, -1` in the default view: "up the screen" is "toward smaller x and y". When the view is turned (chapter 15) up the screen is another diagonal of the grid, and the signs follow it: `-1, +1`, `+1, +1`, `+1, -1` in the other three rotations. Without them a pirate's beams would hit a point below it, and its explosion would be drawn there too. A falling meteor's altitude shrinks with its distance to the target tile, so it appears to fall in the isometric view with no height variable at all.
+
+## A flare you can see
+
+The solar flare changes numbers (`flare_months` halves the plants' output) and, on its own, that would be a line in the message bar. So it also has a small spectacle, which is cosmetic: `events.lua` keeps a flash counter (`fl_flash`, 150 frames), a rain counter (`fl_rain`, 420 frames) and a pool of `FL_N = 24` streaks in parallel arrays, all made at boot by `events_alloc`, so nothing is allocated while it plays. A streak is born with a landing point (on the dome's edge when there is a shield, inside the colony when there is not) and a screen velocity; it is drawn `t` frames' travel away from the landing point, so it needs no position of its own and follows the camera. Its angle and length are worked out once, at spawn, because `atan2` is the costliest thing in the draw. `draw_flare()` in `render.lua` draws the streaks, the bursts and then an additive orange box between the HUD's bars, which fades with the square of the frames left. While `flare_months > 0` a warm pulse is drawn over the power reading. The damage logic does not read any of it. `python3 tools/playscript.py 1 3` summons the flare in High Orbit for a test or a screenshot.
 
 ## Balancing
 

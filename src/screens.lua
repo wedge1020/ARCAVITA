@@ -10,7 +10,7 @@ music_on = -1
 function play_music(id)
     if music_on == id then return end
     music.stop(0)
-    music.play(id, 0, true)
+    music.play(id, 0, true, float(set_music * set_music) / 100.0)
     music_on = id
 end
 
@@ -379,7 +379,7 @@ function help_update()
     col_white()
 end
 
--- "HOW TO PLAY  1/5", made once per page
+-- "HOW TO PLAY  1/6", made once per page
 hs_help = {}
 function hs_help_title(pg)
     local s = hs_help[pg]

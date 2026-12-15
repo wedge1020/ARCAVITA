@@ -225,7 +225,7 @@ sh = sweep(300, 1200, 0.25) * 0.4 + tone(600, 0.25, (1, 0.5), decay=0.1) * 0.3
 S['shield'] = sh * env(len(sh), 0.005, 0.15)
 ```
 
-The order the effects are listed in (`ORDER`) is the order of the `--#sound` hints in `arcavita.lua`, so the numbers match. In the game they play through `sfx.play(id)`, wrapped in `snd(id)` in `util.lua`.
+The order the effects are listed in (`ORDER`) is the order of the `--#sound` hints in `arcavita.lua`, so the numbers match. In the game they play through `sfx.play`, wrapped in `snd(id)` in `util.lua` (which also applies the player's volume, chapter 4).
 
 ## Music
 
@@ -236,12 +236,12 @@ The placeholder music is also generated: a chord progression of slow pads with r
 function play_music(id)
     if music_on == id then return end
     music.stop(0)
-    music.play(id, 0, true)
+    music.play(id, 0, true, float(set_music * set_music) / 100.0)
     music_on = id
 end
 ```
 
-`music_on` remembers what is playing, so asking for the same track again (every time the title screen is entered, for instance) does not restart it.
+The fourth argument is the volume (the player's MUSIC setting, 0 to 1; chapter 4). `music_on` remembers what is playing, so asking for the same track again (every time the title screen is entered, for instance) does not restart it.
 
 ## What you have now
 

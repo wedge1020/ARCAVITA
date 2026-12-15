@@ -68,9 +68,9 @@ UPKEEP     = { 0, 0, 0, 0, 0, 8, 6, 12, 10, 8, 1, 12, 15, 0, 0, 25, 10, 20 }
 POWER_USE  = { 0, 0, 1, 2, 1, 0, 3, 4, 3, 3, 0, 6, 10, 2, 0, 12, 5, 14 }
 BULLDOZE_COST = 5
 
--- Upgrades (Mk I to Mk III; m_lvl 0..2 on every building that is not a zone). UPG_OK: index tile type + 1.
+-- Upgrades (Tier 1 to Tier 3; m_lvl 0..2 on every building that is not a zone). UPG_OK: index tile type + 1.
 -- An upgrade costs BUILD_COST * UPG_COST_PCT[level it leaves + 1] / 100; upkeep and power use grow with the level
--- (percent of the Mk I figure); a power or air plant makes UPG_OUT percent of its Mk I output, a shield pylon counts
+-- (percent of the Tier 1 figure); a power or air plant makes UPG_OUT percent of its Tier 1 output, a shield pylon counts
 -- PYLON_PTS points (shield_max = 40 + 20 points, one point of recharge per two).
 UPG_OK = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1 }
 UPG_MAX = 2
@@ -80,7 +80,7 @@ UPG_PWR = { 100, 130, 160 }
 UPG_OUT = { 100, 150, 200 }
 PYLON_PTS = { 2, 3, 4 }
 
--- Defences: kind 1 turret, 2 missile battery, 3 flak, 4 tesla coil. Four rows of Mk I, II, III:
+-- Defences: kind 1 turret, 2 missile battery, 3 flak, 4 tesla coil. Four rows of Tier 1, II, III:
 -- index (kind - 1) * 3 + level + 1. Range in world pixels, cooldown in frames, damage per hit; AUX is the missile's
 -- splash radius (px) and the tesla's slow time (frames).
 DEF_KIND = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 3, 4 }                  -- index tile type + 1
@@ -96,8 +96,8 @@ DEF_HIT = { 1, 1, 1, 1, 1, 1, 1, 1,
 DEF_AUX   = { 0, 0, 0,         26, 32, 38,      0, 0, 0,         80, 100, 120 }
 
 -- Unlocks (the build tree): bits of `unlocked`, set by unlock_check() when the requirement is met and kept
-U_MK2 = 1
-U_MK3 = 2
+U_TIER2 = 1
+U_TIER3 = 2
 U_MISSILE = 4
 U_FLAK = 8
 U_TESLA = 16
@@ -110,7 +110,7 @@ HAB_CAP  = { 0, 10, 25, 50 }
 WORK_CAP = { 0, 8, 20, 40 }
 MKT_CAP  = { 0, 6, 15, 30 }
 
--- Service radii (tiles), Mk I to Mk III
+-- Service radii (tiles), Tier 1 to Tier 3
 RAD_CLINIC = { 6, 8, 10 }
 RAD_GUARD = { 6, 8, 10 }
 RAD_REPAIR = { 5, 7, 9 }

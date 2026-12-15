@@ -17,6 +17,8 @@ A colony builder is mostly interface: pick a tool, put it down, read what happen
 - [The keyboard](#the-keyboard)
 - [The mouse and picking the tile under the pointer](#the-mouse-and-picking-the-tile-under-the-pointer)
 - [Clickable menus](#clickable-menus)
+- [The side strip and the combos](#the-side-strip-and-the-combos)
+- [Settings: volume and the click mode](#settings-volume-and-the-click-mode)
 - [What you have now](#what-you-have-now)
 
 ## Tools
@@ -79,9 +81,27 @@ Holding A and moving the cursor applies the tool at every tile it enters, which 
 
 `moved` is the flag `play_input` computed for the cursor this frame. The `IN_A > 1` means "already held on the previous frame", so the first tile is the loud press and the rest are quiet. The same code serves the mouse and keyboard, because their presses arrive as `IN_A` values too (below).
 
+## The cursor's three colours
+
+The tile under the cursor glows in one of three colours, and the colour is a decision the interface makes once a frame, in `cursor_state()`:
+
+```lua
+-- src/ui.lua
+function cursor_state()
+    if can_apply(tool) then return 1 end
+    if inside(cur_x, cur_y) then
+        local i = idx(cur_x, cur_y)
+        if (m_type[i] == TOOL_TYPE[tool] or kb_on) and upg_why(i) == 0 then return 2 end
+    end
+    return 0
+end
+```
+
+1 is the cool colour of the site (the tool can be used here), 0 is red (nothing can be done), and 2 is **yellow**: the building on the tile can be upgraded right now. Before, red meant both "occupied" and "occupied, but you could upgrade it", and a player had to try a tile to find out. `upg_why(i)` is the upgrade rule as a number (0 can be upgraded, 1 not a building with tiers, 2 fully upgraded, 3 the next tier is still locked, 4 on fire), with no strings in it, because it runs every frame; `upg_block(i)` turns the same number into the message the player reads when an upgrade is refused. Yellow does not wait for the money: a colony that cannot pay yet still sees yellow (the tool strip shows the price in orange and the message says what is missing when it is tried), because the question the colour answers is "is there an upgrade here", not "can I afford it now". It also depends on the player's way to ask for it: the building's own tool (A, a click), or a keyboard (`kb_on`), where U and Shift+click upgrade with any tool. `game_loop()` stores the result in `cur_state` before it draws, and both views and the bottom bar's hint read it. The ISO view draws it in a special way (chapter 15).
+
 ## Menus
 
-There is one menu at a time (`menu`: none, options, build, disasters, save, load) and one selected row (`menu_sel`). `menu_input()` handles every menu with the same inputs: up and down move the selection with auto-repeat, B or the menu's own button closes, A activates, left and right change a value. The options menu is the biggest: resume, speed, tax rate, expand the dome, disasters, save, load, view, quit, keyboard and mouse.
+There is one menu at a time (`menu`: none, options, build, disasters, save, load) and one selected row (`menu_sel`). `menu_input()` handles every menu with the same inputs: up and down move the selection with auto-repeat, B or the menu's own button closes, A activates, left and right change a value. The options menu is the biggest: resume, speed, tax rate, expand the dome, disasters, save, load, view, music and sound volume, the mouse's click mode, keyboard and mouse, quit.
 
 ```lua
 -- src/ui.lua
@@ -185,7 +205,32 @@ function tool_cost_str(k)
 end
 ```
 
-`hud_invalidate()` sets the `hc_*` values to -1 so the next frame rebuilds everything, which is needed after a load. The effect on the collector is measurable: in the profile run of chapter 14, the heap grew by about 3 words a frame during play. The game over screen, which builds a string every frame, is the counter-example (chapter 14 shows its cost).
+`hud_invalidate()` sets the `hc_*` values to -1 so the next frame rebuilds everything, which is needed after a load.
+
+The same cache idea shows the **credit trend**: a thin line under the credits, from a tick at its centre to the right in green when last month ended with a surplus, to the left in red with a deficit. Its length is the month's net (`income_last - upkeep_last`, the only thing that changes the credits every month; bonuses and bounties are one-offs) against the month's turnover, bent so that a small surplus still shows, and at most as long as half the credits' text each way. It is computed when the credits or the month's numbers change, not every frame, and drawn with two boxes (no strings, no sprites):
+
+```lua
+-- src/ui.lua
+function hud_trend()
+    hc_inc = income_last
+    hc_upk = upkeep_last
+    local w = #hs_cred * FONT_W
+    hc_trw = w
+    tr_half = clamp(w // 2, TR_MINHALF, TR_MAXHALF)
+    tr_cx = TR_X + w // 2
+    local net = income_last - upkeep_last
+    local turn = max_i(max_i(income_last, upkeep_last), 1)
+    local pct = clamp(iabs(net) * 100 // turn, 0, 100)
+    local f = pct * 2
+    if pct > 25 then f = 50 + (pct - 25) * 2 // 3 end
+    local n = tr_half * f // 100
+    if net ~= 0 and n < 2 then n = 2 end
+    tr_lum = 90 + f * 165 // 100
+    if net < 0 then tr_len = -n else tr_len = n end
+end
+```
+
+`pct` is the net as a per cent of the turnover (0 to 100), `f` bends it (the first quarter of the turnover takes half of the line, the rest the other half), and the brightness grows with the line. A small colony (income 40, upkeep 20) and a large one (4,000 and 2,000) show the same half line. The effect on the collector is measurable: in the profile run of chapter 14, the heap grew by about 3 words a frame during play. The game over screen, which builds a string every frame, is the counter-example (chapter 14 shows its cost).
 
 ## Keyboard and mouse: v32io devices
 
@@ -209,7 +254,7 @@ Most players have neither device, and a real gamepad may be plugged into the emu
 
 - A keyboard is **on** after the first real key press (`kbd.connected()` and `keyp()` together), a mouse after its first movement or click. Until then no code runs but that test, no pointer is drawn, no hotkey labels are shown.
 - A device that goes away (the port is unplugged) is dropped again.
-- A plain gamepad left in Gamepad 3 or 4 would produce random keys or clicks as soon as someone pressed its buttons, and then looks like a keyboard. The START menu's last row, KBD/MOUSE, set to OFF, makes the game ignore both devices (it is not saved with the colony).
+- A plain gamepad left in Gamepad 3 or 4 would produce random keys or clicks as soon as someone pressed its buttons, and then looks like a keyboard. The START menu's KBD/MOUSE row, set to OFF, makes the game ignore both devices (it is not saved with the colony).
 
 ```lua
 -- src/devices.lua
@@ -265,7 +310,9 @@ The mapping is the README's table. Held keys are polled with `key("name")`:
 -- src/devices.lua
     local ctrl = key("ctrl")
     in_fast = key("shift")
-    local shift = in_fast
+    kb_ctrl = ctrl
+    kb_shift = in_fast
+    kb_tab = key("tab")
     kv_h[VB_LEFT] = key("left") or (not ctrl and key("a"))
     kv_h[VB_RIGHT] = key("right") or (not ctrl and key("d"))
     kv_h[VB_UP] = key("up") or (not ctrl and key("w"))
@@ -273,7 +320,7 @@ The mapping is the README's table. Held keys are polled with `key("name")`:
     kv_h[VB_A] = key("enter") or key("space")
 ```
 
-Arrows and WASD both move, Enter and Space build, Shift moves 4 tiles at a time (like holding B), Q and E (or Shift+Tab and Tab) change the tool. `not ctrl and key("s")` matters: Ctrl+S is "save", and without the test it would also move the cursor down. Keys that are not buttons come through the event queue, once per press (`kbd.event()` returns a key code on press, and the same negative on release):
+Arrows and WASD both move, Enter and Space build, Shift moves 4 tiles at a time (like holding B), Q and E change the tool. Ctrl, Shift and Tab are also kept in `kb_ctrl`, `kb_shift` and `kb_tab` for the mouse's combos (below); Tab used to be "next tool" and no longer is, because the mouse needed a modifier more than the keyboard needed a second way to change tools. `not ctrl and key("s")` matters: Ctrl+S is "save", and without the test it would also move the cursor down. Keys that are not buttons come through the event queue, once per press (`kbd.event()` returns a key code on press, and the same negative on release):
 
 ```lua
 -- src/devices.lua
@@ -325,16 +372,16 @@ function mo_pick(mx, my)
 
 `(px + 2*py + 16) // 32` is `((a + b) / 2)` rounded: `px + 2*py = 16a + 16b`, divided by 32 is `(a + b) / 2`, and the `+ 16` is the half. The example of chapter 15 runs the same formula on a self-test over every tile of a small map, in all four rotations, and picks all of them back (576 of 576). One limit is documented in the code: it picks the **floor diamond** under the pointer, and the height of buildings is ignored, so clicking the top of a tall building picks the tile behind it.
 
-The mouse buttons follow the table of the README. Left held is a virtual A (it paints), a right click shows the info, a right drag of more than 3 pixels pans the camera (`cam_pan`, which also sets `cam_free` so the cursor stops dragging the camera back), and a middle click picks the tool of the building under the pointer (an eyedropper). The cursor follows the pointer until the gamepad or keyboard moves it again (`cur_by_mouse`).
+The mouse buttons follow the table of the README. Left held is a virtual A (it paints), a right click shows the info, a right drag of more than 3 pixels pans the camera (`cam_pan`, which also sets `cam_free` so the cursor stops dragging the camera back), and a middle click picks the tool of the building under the pointer (an eyedropper). The cursor follows the pointer until the gamepad or keyboard moves it again (`cur_by_mouse`). With a keyboard the modifier keys add to this (*The side strip and the combos*).
 
 ## Clickable menus
 
-The rectangles recorded by `menu_item` are used here. Every frame the mouse code finds which recorded row the pointer is over, makes it the selection, and a click presses A on it, or LEFT or RIGHT when the row is a value (a click on the left or right half of the SPEED or TAX row changes the value down or up):
+The rectangles recorded by `menu_item` are used here. Every frame the mouse code finds which recorded row the pointer is over, makes it the selection, and a click presses A on it, or LEFT or RIGHT when the row is a value (a click on the left or right half of an adjustable row, SPEED, TAX, MUSIC, SOUND FX or MOUSE CLICK, changes the value down or up: `menu_adjustable(row)`):
 
 ```lua
 -- src/devices.lua
     if ml and not pl and mo_row > 0 then
-        if gs == GS_PLAY and menu == MENU_PAUSE and (mo_row == 2 or mo_row == 3) then
+        if gs == GS_PLAY and menu == MENU_PAUSE and menu_adjustable(mo_row) then
             if mo_x < mi_x[mo_row] + mi_w[mo_row] // 2 then mv_h[VB_LEFT] = true else mv_h[VB_RIGHT] = true end
         else
             mv_h[VB_A] = true
@@ -347,8 +394,65 @@ A right click is B (back). The menus themselves were not touched: they read `IN_
 
 ![The tool strip with the mouse's buttons](images/iso-colony.png)
 
+## The side strip and the combos
+
+The first version of the mouse's six buttons (MENU, BUILD, INFO, LAYER, VIEW, PAUSE) sat on the bottom bar between the tool strip and the demand bars, where the keyboard and gamepad hints also cycled, and the bar was the busiest place on the screen. They now form a **vertical strip at the right edge of the map**, shown only while the mouse is on and no menu is open, with two more buttons: TURN < and TURN >, the mouse's missing rotate (they are dim in the overhead view, which cannot turn). Its place is data, so the hit test is arithmetic:
+
+```lua
+-- src/devices.lua
+function mo_button_at(x, y)
+    if x < MB_X or x >= MB_X + MB_W or y < MB_Y then return 0 end
+    local k = (y - MB_Y) // MB_DY
+    if k >= MB_N or (y - MB_Y) % MB_DY >= MB_H then return 0 end
+    return k + 1
+end
+```
+
+`mo_play` asks it every frame (`mo_btn`); the same number says that the pointer is not "on the map" while it is over a button, so a click on a button never builds, and the info panel on the right moves left by the strip's width while the mouse is on. The bottom bar keeps the tool strip, the tool's name and price, the demand bars, and the message line: when no message is up, the line shows **one** short hint chosen by `dev_hint()` for the device used last (`dev_last`: 0 gamepad, 1 keyboard, 2 mouse, set where the device's input is read) and for the tile under the cursor: an upgrade ready, outside the dome, a tile in use, else the plain hint. The texts are in `src/text.lua` (`HINT_*`); nothing cycles.
+
+The combos, with a keyboard and a mouse together:
+
+- **Tab held + moving the pointer** pans the view. In `mo_play`: `if panning and (mo_dx ~= 0 or mo_dy ~= 0) then cam_pan(-mo_dx, -mo_dy) end`, the same `cam_pan` a right drag uses, and while Tab is down the cursor does not follow the pointer, clicks do nothing and the screen edges do not scroll.
+- **Ctrl + click** builds (and Ctrl + drag paints), **Shift + click** upgrades the building under the pointer whatever the tool (`mo_upgrade_click` picks the tile with `mo_pick` and calls `upgrade_tile`).
+- A plain left click builds by default, as in any mouse game, and a mouse-only player has nothing else; the option **START > MOUSE CLICK < SELECTS >** (`set_click`) makes it only choose the tile, so that building needs Ctrl + click: for anybody who clicks while thinking. The branch is the one in `mo_play`:
+
+```lua
+-- src/devices.lua
+        elseif on_map and not panning then
+            if kb_shift and not kb_ctrl then
+                mo_upgrade_click()
+            elseif kb_ctrl or set_click == 0 then
+                mo_left_map = true
+            else
+                snd(snd_click)
+            end
+        end
+```
+
+`mo_left_map` then holds a virtual A for as long as the button is down, exactly as before, so Ctrl + drag paints. Alt is not used: many window systems take Alt + click for themselves.
+
+## Settings: volume and the click mode
+
+The options menu has two volume rows, MUSIC and SOUND FX, 0 to 10, drawn as ten cells between arrows (`draw_volume_bar`), adjusted with LEFT and RIGHT (or the two halves of the row with the mouse; A steps up and wraps from 10 to 0). Both start at 10, which is full volume, as the game always sounded. A level l plays at (l / 10) squared, so every step is about as loud as the next, and the call is where the volume goes in:
+
+```lua
+-- src/util.lua
+function snd(id)
+    if set_sfx > 0 then sfx.play(id, nil, float(set_sfx * set_sfx) / 100.0) end
+end
+
+-- The music channel's volume after set_music changed.
+function music_apply()
+    music.volume(float(set_music * set_music) / 100.0, 0)
+end
+```
+
+`sfx.play(id, nil, vol)` takes the volume as its third argument (the second, the channel, stays `nil` so the effects keep rotating over channels 1 to 15) and `music.volume(vol, 0)` sets channel 0, which the music owns; `play_music` passes the same value as the fourth argument of `music.play`, so a track that starts later starts at the right volume. The float expression is one of the few floats of the program: the sound functions of integer mode take integers, and a fraction has to come from `float()`. Level 0 does not play the effect at all.
+
+The settings (the two volumes, the click mode, and a reserved field for a language) are saved on the memory card, in a **record of their own at words 0 to 7, before the slots**, which is the subject of chapter 13.
+
 ## What you have now
 
-A game you can play with a gamepad, a keyboard, a mouse, or any mix, with no change to the game rules, and which behaves as it did when none of those is plugged in. `tools/mousekbd_test.py` drives it in v32sim and checks 81 things (chapter 16).
+A game you can play with a gamepad, a keyboard, a mouse, or any mix, with no change to the game rules, and which behaves as it did when none of those is plugged in. `tools/mousekbd_test.py` drives it in v32sim and checks about 150 things (chapter 16).
 
 Previous: [9. The simulation](09-the-simulation.md). Next: [11. Disasters and defence](11-disasters-and-defence.md).

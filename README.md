@@ -9,10 +9,10 @@ one menu item away.
 
 | Site | Dome | Power / air | Threats |
 |---|---|---|---|
-| **Abyssal Trench** | bubble dome on the sea floor | thermal taps (strong) / kelp farms | leviathans, seaquakes, hull breaches (flooding) |
+| **Abyssal Trench** | bubble dome on the sea floor | thermal taps (strong) / nodule fields (slow: "dark oxygen" from metal nodules on the sea floor) | leviathans, seaquakes, hull breaches (flooding) |
 | **High Orbit** | shield ring | solar arrays (weak, clean) / hydroponics | meteor showers, pirate raids, solar flares |
 | **Ember Moon** | heat dome | geo plants (strong, dirty) / O2 crackers (scarce) | eruptions (lava bombs), magma worms, quakes |
-| **Deep Chasm** | cavern dome | crystal taps (clean, modest) / moss farms (plentiful) | cave-ins (falling rock), crawler swarms, gas vents (toxic gas spreads like fire), tremors |
+| **Deep Chasm** | cavern dome | crystal taps (clean, modest) / spore lungs (plentiful: glowing fungus that breathes air out) | cave-ins (falling rock), crawler swarms, gas vents (toxic gas spreads like fire), tremors |
 
 ## Playing
 
@@ -23,22 +23,22 @@ the memory card (3 slots).
 | Action | Gamepad | Keyboard | Mouse |
 |---|---|---|---|
 | Move the cursor | D-pad: one tile per press, slow repeat when held (hold **B**: 4 tiles at a time); see *Views* | arrows or WASD (**Shift**: 4 tiles; same timing) | move the pointer: the cursor follows it in both views |
-| Build with the tool; **upgrade** a building of the tool's kind | **A**; hold A and move to paint corridors and zones | Enter or Space | left click; drag to paint |
-| Upgrade the building under the cursor, whatever the tool | | **U** | |
+| Build with the tool; **upgrade** a building of the tool's kind | **A**; hold A and move to paint corridors and zones | Enter or Space | left click (drag to paint); **Ctrl**+click builds in either click mode (START > MOUSE CLICK) |
+| Upgrade the building under the cursor, whatever the tool | | **U** | **Shift**+click (the tile under the pointer) |
 | Info panels | **B** (tap): the tile under the cursor and a colony report | B or I | right click (toggles) |
-| Previous / next tool (locked tools are skipped) | **L / R** | Q / E (Shift+Tab / Tab) | click the tool strip; middle click picks the tool of the building under the pointer (corridor, a building type, rubble = bulldoze) |
+| Previous / next tool (locked tools are skipped) | **L / R** | Q / E | click the tool strip; middle click picks the tool of the building under the pointer (corridor, a building type, rubble = bulldoze) |
 | Pick a tool directly | | `1 2 3 4 5 6 7 8 9 0 - = \ [ ] ;` (tools 1 to 16, shown in the build menu) | |
 | Build menu | **X** (tap; opens on release) | X | BUILD button |
-| Turn the isometric view (4 orientations) | hold **X** + **L / R** | Z / C (or X + Q / E) | |
+| Turn the isometric view (4 orientations) | hold **X** + **L / R** | Z / C (or X + Q / E) | TURN < / TURN > buttons |
 | Switch view ISO / TOP | hold **X** + **UP** (top) / **DOWN** (iso) | V (or X + W / S) | |
 | Overlay: network, services, pollution, land value, defense (ranges of every gun, a colour per kind) | **Y** | O | LAYER button |
 | Switch view ISO / TOP (alternative) | START menu | V | VIEW button |
 | Speed | START menu (speed) | `,` slower, `.` faster | click the speed arrows (top right) |
 | Pause | START menu (speed) | P | PAUSE button |
-| Options menu (speed, tax rate, expand the dome, disasters, save, load, **view (ISO / TOP)**, quit) | **START** | **M** | MENU button |
+| Options menu (speed, tax rate, expand the dome, disasters, save, load, **view (ISO / TOP)**, **music and sound effects volume**, mouse click, keyboard / mouse, quit) | **START** | **M** | MENU button |
 | Back out of a menu, cancel | **B** | **Backspace** | right click |
 | Quick save | | Ctrl+S (to the slot last saved or loaded; slot 1 at first) | |
-| Scroll the map | the cursor pushes the camera | (same) | right-drag, or push the pointer against a screen edge |
+| Scroll the map | the cursor pushes the camera | (same); hold **Tab** and move the mouse to pan | right-drag, hold **Tab** and move the pointer, or push the pointer against a screen edge |
 | In menus | D-pad, **A** | arrows, Enter | hover and click (left or right half of a row to change it) |
 
 Escape still works as it did (it opens the options menu, and backs out of a menu), but on some systems it
@@ -62,7 +62,11 @@ How a colony works:
   holds, hits are absorbed; once it is down, buildings take them. The
   **build tree** (below) adds three more defences and upgrades.
 * Money is **credits** (`12,345 cr`). Income is taxes on residents and jobs;
-  services cost upkeep every month (`-8 cr/mo`).
+  services cost upkeep every month (`-8 cr/mo`). The thin **trend line** under the credits in the top bar is last month's balance
+  (income less upkeep): a tick in the middle, and a green line to the right for a surplus or a red one to the left for a deficit,
+  at most as long as the credits' text on each side, longer and brighter the bigger the balance is compared with the month's
+  turnover (`hud_trend`, `draw_trend` in `src/ui.lua`; a small surplus still shows: the first quarter of the turnover takes half
+  of the line).
   Twelve months in debt (or a debt over 8,000 cr) and the colony is lost.
   Milestones at 500, 2,000, 5,000 and 10,000 colonists pay a bonus of 1,000 cr
   times their number (1,000, 2,000, 3,000, 4,000 cr).
@@ -76,15 +80,16 @@ garden, turret, shield pylon). The rest is unlocked by the colony's size (its pe
 has built; the build menu (X) shows a locked item dimmed, with a padlock and what it needs, and a message announces
 each unlock. An unlock is kept for good (it is saved with the colony).
 
-**Upgrades.** Every building that is not a zone has three levels, **Mk I** (as built), **Mk II** and **Mk III**
+**Upgrades.** Every building that is not a zone has three levels, **Tier 1** (as built), **Tier 2** and **Tier 3**
 (`m_lvl` 0 to 2; zones keep using `m_lvl` for their density). To upgrade, use the building's *own tool* on it (A, Enter,
-a click: the tool strip shows `UPGRADE Mk II` and the price while the cursor is on such a building, the info panel the
+a click: the tool strip shows `UPGRADE Tier 2` and the price while the cursor is on such a building, the info panel the
 price and the effect), or press **U** on the keyboard with the cursor on it, whatever tool is selected. A held A that
-paints over buildings never upgrades. An upgrade costs 50% (Mk II) or 90% (Mk III) of the building's price, raises its
-upkeep (x1.4, x1.8) and its power use (x1.3, x1.6), and shows as two silver (Mk II) or three gold (Mk III) pips on the
-building in both views (and a tint on the gun heads).
+paints over buildings never upgrades. An upgrade costs 50% (Tier 2) or 90% (Tier 3) of the building's price, raises its
+upkeep (x1.4, x1.8) and its power use (x1.3, x1.6), and shows as two silver (Tier 2) or three gold (Tier 3) pips on the
+building in both views (and a tint on the gun heads). **Shift**+click (mouse) upgrades the building under the pointer too, with any
+tool. The tile under the cursor glows **yellow** while the building on it can be upgraded (see *Views*).
 
-| Item | Cost | Upkeep | Power use | Unlocked by | Mk I | Mk II | Mk III |
+| Item | Cost | Upkeep | Power use | Unlocked by | Tier 1 | Tier 2 | Tier 3 |
 |---|---|---|---|---|---|---|---|
 | Power plant | 400 cr | 8 cr/mo | - | start | output as the site says | +50% output | +100% output |
 | Air plant | 350 cr | 6 cr/mo | 3 | start | as the site says | +50% | +100% |
@@ -97,8 +102,8 @@ building in both views (and a tint on the gun heads).
 | **Flak tower** | 700 cr | 10 cr/mo | 5 | 250 colonists and a turret | range 130, damage 1, 0.1 s; light targets only (meteors, lava, rocks, bolts, crawlers) | range 150, 0.08 s | range 170, 0.07 s |
 | **Missile battery** | 1,800 cr | 25 cr/mo | 12 | 1,000 colonists and a repair bay | range 340, damage 14 (half to the neighbours within 26 px), reload 2.3 s; heavy targets and crawlers | range 380, damage 20, 1.9 s | range 420, damage 28, 1.5 s |
 | **Tesla coil** | 1,500 cr | 20 cr/mo | 14 | 3,000 colonists and a shield pylon | pulse every 2.2 s: damage 3 and slows everything within 130 px for 1.3 s | 150 px, damage 5, 1.75 s | 170 px, damage 8, 1.3 s |
-| Mk II upgrades | 50% | | | 500 colonists | | | |
-| Mk III upgrades | 90% | | | 2,000 colonists and a hospital (a Mk II clinic) | | | |
+| Tier 2 upgrades | 50% | | | 500 colonists | | | |
+| Tier 3 upgrades | 90% | | | 2,000 colonists and a hospital (a Tier 2 clinic) | | | |
 
 Cooldowns are `DEF_CD` in frames (60 a second), ranges `DEF_RANGE` in world pixels (20 a tile). All numbers are in
 `src/const.lua` (`BUILD_COST`, `UPKEEP`, `POWER_USE`, `UPG_*`, `DEF_*`, `UNL_POP`); the words are in `src/text.lua`.
@@ -131,13 +136,26 @@ emulator's own *Keyboard* gamepad device is not one.
   (`mouse.bounds`) and moves 3 pixels per mouse step. The wheel is not used.
   Hovering moves the tile cursor in both views (the isometric pick accounts for
   the camera, the diamond and the half tile offset); the camera stops following
-  the cursor until the gamepad or keyboard moves it again. Holding the left
-  button paints like a held A, a drag of more than 3 pixels with the right button
-  pans the view (a plain right click toggles the info panels), and the six
-  buttons beside the tool strip (MENU BUILD INFO LAYER VIEW PAUSE) appear while
-  the mouse is on. Menus, the title and site screens and HOW TO PLAY are clickable.
+  the cursor until the gamepad or keyboard moves it again. A **strip of eight buttons at the right edge of the map**
+  (MENU, BUILD, INFO, LAYER, VIEW, PAUSE, TURN <, TURN >) appears while the mouse is on; the bottom bar stays for the tool strip,
+  the tool's name and price, the demand bars and one short hint. Menus, the title and site screens and HOW TO PLAY are clickable.
+* **Mouse and keyboard together.** A mouse alone does everything (the strip has a rotate button, a drag with the right
+  button pans); with a keyboard as well, modifier keys held while the mouse is used add:
+
+  | Keys | What the mouse does |
+  |---|---|
+  | (none) | left click builds, or upgrades a building of the tool's kind; drag paints; right click: info; right drag or an edge of the screen: scroll; middle click: pick the tool under the pointer |
+  | **Ctrl** + left click / drag | builds / paints, in either click mode |
+  | **Shift** + left click | upgrades the building under the pointer, whatever the tool (a new build tool is never needed for this) |
+  | **Tab** held + moving the pointer | pans the view: the map follows the pointer; the cursor, the clicks and the screen edges rest meanwhile |
+
+  **Plain click: builds or selects.** START > MOUSE CLICK < BUILDS | SELECTS >. The default, BUILDS, keeps the usual way of a mouse
+  game (and every mouse-only player's way: nothing but the pointer is needed to build); a stray click costs at worst a 10 cr
+  corridor, which the bulldozer takes back. SELECTS makes a plain click only choose the tile, so that building needs Ctrl +
+  click (or A / Enter): for people who click while they think. Both are saved on the memory card (*Settings*). Tab used to be
+  "next tool"; Q and E stay the tool keys, Tab is the pan modifier.
 * **Keyboard.** Keys act as the matching gamepad buttons (the *Playing* table).
-  **M** is START (the options menu), **Backspace** is back, **U** upgrades, the hotkeys for tools are
+  **M** is START (the options menu), **Backspace** is back, **U** upgrades (and **Shift**+click, with the mouse), **Tab** held pans the view with the mouse, the hotkeys for tools are
   `1 2 3 4 5 6 7 8 9 0 - = \ [ ] ;` and Ctrl+S quick-saves. Speed is `,` and `.`
   rather than `+` `-` because the letters belong to WASD. Keys repeat like the
   d-pad (initial delay, then steady).
@@ -181,8 +199,16 @@ straight line on the screen:
   view and back. The cursor does not move and the tool does not change
   while X is held. The overhead view cannot be turned.
 * The tile under the cursor has a soft glow in both views (and a light column
-  in ISO), cool when the tool can be used there and red when it cannot, over the
-  outline cursor.
+  in ISO) and an outline, in one of three colours (`cursor_state`, `src/ui.lua`): **cool** (the biome's glow colour) when the
+  tool can be used there, **yellow** when the building on it can be upgraded right now, **red** when nothing can be done.
+  Yellow means the tier is unlocked, the building is below Tier 3 and not damaged, and the player can ask for it: the
+  tool is the building's own (A, a click), or a keyboard is on (U, Shift+click work with any tool). It does not wait for the
+  money: a price the colony cannot pay yet is still yellow (the tool strip then shows the price in orange, and the message
+  says what is missing when it is tried). In the ISO view the cursor is drawn *inside* the tile pass, in its place in the
+  back-to-front order: on an empty tile the whole diamond glows; on a tile with a building the column of light is drawn
+  first (so the building stands in front of it) and, after the building, only the two **front edges** of the diamond
+  (`RI_TEDGE` glow, `RI_CURSORF` outline), so nothing draws through the building; a taller column (`RI_LCOL`, 32 x 92)
+  shows above and around it.
 
 Overlays are translucent diamonds over every tile, the turret ranges (DEFENSE)
 are ellipses, attackers keep their ground positions (falling meteors, rocks and
@@ -283,8 +309,11 @@ screen-sized ring sprite.
   sprite is drawn at the tile's `(sx, sy)` and taller ones rise above.
   * *Depth:* floor blocks first, then the tiles row by row (y outer, x inner),
     which is back to front for sprites that only rise and are one tile wide;
-    the back of the dome first, the front of it after the guns, then cursor,
-    overlay, then (atlas texture again) attackers and effects. Two texture switches a frame.
+    the back of the dome first, the front of it after the guns, then overlay,
+    then (atlas texture again) attackers and effects. Two texture switches a frame. The cursor is part of the tile
+    pass: `iso_tiles_with_cursor()` runs the row pass (`iso_pass_tiles()`, the assembly) in up to three runs by cutting
+    the u range of the cursor's row (the tiles before the cursor's, the cursor's own, the rest), and draws the cursor's
+    column of light and its glow or front edges between them.
   * *GPU budget:* a sprite is charged for its whole rectangle (and a 128x64
     floor block for twice its diamond), so the building sprites have the biome's
     floor plate baked into their diamond (one set per biome, `RIB_BASE[biome] +
@@ -323,6 +352,19 @@ screen-sized ring sprite.
     element and the tests assume the title is up by cartridge frame 30. On the optimized cart: a maxed colony costs about
     1.2 points of CPU more than before and 58 to 65% of the GPU (64 to 67% before; the removed background pays for the
     ground), and the medium colony of `playscript.py` about 2 points of CPU and 2.5 of GPU more.
+* **Settings.** START > MUSIC and SOUND FX (0 to 10, a level l plays at (l / 10) squared: 10 is full volume, as before; the
+  effects take it in `snd()` as `sfx.play`'s third argument, the music in `music.play`'s fourth and in `music_apply()`) and
+  MOUSE CLICK (BUILDS or SELECTS) are kept on the memory card in a **settings record at words 0 to 7, in front of the three
+  slots** (which start at word 32), written by `settings_save()` after the menu is left (a change sets `set_dirty`) and read at
+  boot by `settings_load()`; both go through `card_ok()`, so no card means the defaults and nothing written:
+
+  | Word | Content |
+  |---|---|
+  | 0 | `SET_MAGIC` 0x41525331 (`ARS1`); a card without it has no settings |
+  | 1 | bits 0-3 music volume (0..10), bits 4-7 sound effects volume (0..10), bit 8 mouse click (0 builds, 1 selects), bits 12-15 **language** (0 = English; reserved for a language setting: the field is `set_lang`), the other bits 0 |
+  | 2-7 | reserved, 0 |
+
+  A new setting takes a few bits of word 1 (or a reserved word) and never a record of its own.
 * HUD and info-panel strings are rebuilt only when their values change, so
   the collector runs rarely (no stalls in play).
 * Save format (memory card): slots of 2,048 words from word 32; a 64-word
@@ -331,8 +373,7 @@ screen-sized ring sprite.
   in ISO; in word 34 the isometric orientation 0..3, 0 in older saves; in word 35 the unlocked build-tree items,
   bits `U_*`, 0 in older saves, which work them out again from the colony when they are loaded) and one word per tile
   (`type | level << 5 | damage << 7 | floor << 11`). The type takes 5 bits (0 to 17 are used; `load_game` turns an
-  unknown one into empty ground); the level is a zone's density (0 to 3) or a building's upgrade (0 to 2 for Mk I to Mk
-  III; anything higher is cut to 2, and to 0 on a type that cannot be upgraded). Old saves load unchanged. The header's
+  unknown one into empty ground); the level is a zone's density (0 to 3) or a building's upgrade (0 to 2 for Tier 1 to Tier 3; anything higher is cut to 2, and to 0 on a type that cannot be upgraded). Old saves load unchanged. The header's
   `n_pylon` is now in pylon points (2, 3 or 4 a pylon) and is worked out again at the next month.
 
 ## Testing tools
@@ -341,16 +382,19 @@ screen-sized ring sprite.
   VIEW `iso` (default) or `top`) writes a v32sim `--input` script
   that plays a whole session: builds a town, speeds up, summons a disaster,
   saves to slot 1, quits and loads it back. In `top` it first switches the view in
-  the START menu; in `iso` it steps the cursor with the same d-pad directions as `top`.
+  the START menu; in `iso` it steps the cursor with the same d-pad directions as `top`. EVENT is the row of the
+  DISASTERS menu: `python3 tools/playscript.py 1 3` summons the High Orbit's solar flare (the flash, the streaks and the
+  warm power reading).
 * `tools/make_bigsave.py card.memc [biome [iso|top]]` writes a card with a maxed
   colony in slot 1 (the worst case for drawing): run it with the input
   `DOWN@30,A@40,A@60` (CONTINUE, slot 1). A fourth argument sets the rotation (0..3), a fifth the speed and a sixth the
   dome's radius (7 to 16, default 16; a smaller colony leaves ground to see).
 * `tools/upgrade_test.py` (about 4 minutes) writes crafted cards and drives the keyboard in v32sim: locked items and
-  locked upgrades are refused, an upgrade raises `m_lvl` and costs the scaled price, Mk III waits for the hospital and the
+  locked upgrades are refused, an upgrade raises `m_lvl` and costs the scaled price, Tier 3 waits for the hospital and the
   colonists, the missile battery unlocks a month after the colonists are there, a save keeps upgrades and unlocks,
-  every new defence destroys attackers in the biomes that send them, and the card guard holds (v32sim with no card, a
-  card pulled out while playing).
+  every new defence destroys attackers in the biomes that send them, the cursor's colour (cool / yellow / red, global
+  `cur_state`) and Shift + click, and the card guard holds (v32sim with no card, a card pulled out while playing, also for
+  the volume rows).
 * `tools/movetest.py` runs 38 headless input scripts: every direction held N
   repeats moves exactly N tiles on one axis in all four rotations, taps move one
   tile, X tap opens the menu, X + L/R rotates, X + UP/DOWN switches the view,
@@ -358,8 +402,10 @@ screen-sized ring sprite.
 * `tools/mousekbd_test.py [--rom ROM] [--out DIR] [--view iso|top|both]` drives v32sim (`--batch`, with
   `--v32kbd=2 --v32mouse=3`) with a pointer and keys: title and site clicks, the tool
   strip, hover picking the tile in both views, painting corridors and zones, hotkeys,
-  right click, middle pick, pan and edge scroll, the M / Backspace menu, locked tools, Ctrl+S, and the gamepad
-  working alongside. Screenshots go to the output folder; exit status 0 when all
+  right click, middle pick, pan and edge scroll, the M / Backspace menu, locked tools, Ctrl+S, the gamepad
+  working alongside, and the combos: Tab + pointer pans (and Tab is not a tool key), Ctrl + click and Ctrl + drag build in the
+  SELECTS click mode, the side strip's buttons (INFO, TURN < >) and that a click on it builds nothing, the MUSIC / SOUND FX rows,
+  the settings word on the card and its reload at the next boot. Screenshots go to the output folder; exit status 0 when all
   checks pass. Needs a built cartridge.
 * Rotation in the code: the isometric view works in a rotated frame (u,v)
   (`iso_uv`/`iso_xy`); the assembly passes read the start index and strides

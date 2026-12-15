@@ -38,14 +38,22 @@ def check(name, cond, detail=''):
     print('  %-64s %s %s' % (name, 'ok' if cond else 'FAIL', detail))
     if not cond: fails.append(name)
 
+def card_word(path, n):
+    """word n of the card (positions count from the settings record at 0; the slots start at 32)"""
+    with open(path, 'rb') as f: data = f.read()
+    off = 8 + 4 * (24 + n)
+    return int.from_bytes(data[off:off + 4], 'little')
+
+
 def s32(v):
     return v - (1 << 32) if v >= (1 << 31) else v
 
 
 class Sim:
-    def __init__(self, tag):
-        self.card = os.path.join(out, tag + '.memc')
-        with open(self.card, 'wb') as f: f.write(b'V32-MEMC' + bytes(262144 * 4))
+    def __init__(self, tag, card=None):
+        self.card = card or os.path.join(out, tag + '.memc')
+        if not card:
+            with open(self.card, 'wb') as f: f.write(b'V32-MEMC' + bytes(262144 * 4))
         self.log = open(os.path.join(out, tag + '.log'), 'w')
         cmd = ['v32sim', '--batch', '--fast', '--gpu-eager', '-M', self.card, '--v32kbd=2', '--v32mouse=3', rom]
         self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log, text=True, bufsize=1)
@@ -127,6 +135,121 @@ def rotation_checks(s):
     check('... and back to rotation 0', s.g('iso_rot') == 0)
 
 
+def strip_y(k): return 28 + k * 17 + 7          # the middle of button k (0..7) of the strip at the side of the map
+
+
+def scheme_checks(s, view):
+    """the strip of buttons at the side of the map, Tab + pointer pans, Ctrl + click builds, volume rows, settings"""
+    s.mouse_to(320, 180); s.run(2)
+    # ---- Tab is not "next tool" any more; Tab + moving the pointer pans, the cursor and the clicks rest
+    tool0 = s.g('tool')
+    t_before = [s.tile(x, 19) for x in range(27, 31)]
+    s.key('tab')
+    check('a tap of Tab no longer changes the tool', s.g('tool') == tool0)
+    cam0 = (s.g('cam_x'), s.g('cam_y')); cur0 = (s.g('cur_x'), s.g('cur_y'))
+    s.cmd('kbd key tab down'); s.run(3)
+    s.cmd('mouse move -20 -10'); s.run(8)
+    cam1 = (s.g('cam_x'), s.g('cam_y'))
+    cur1 = (s.g('cur_x'), s.g('cur_y'))
+    check('Tab held + moving the pointer pans the view (the map follows the pointer)', cam1[0] > cam0[0] and cam1[1] > cam0[1], '%s -> %s' % (cam0, cam1))
+    check('... and the tile cursor rests', cur1 == cur0, '%s -> %s' % (cur0, cur1))
+    s.click()
+    check('... and a click while Tab is held builds nothing', [s.tile(x, 19) for x in range(27, 31)] == t_before)
+    s.cmd('kbd key tab up'); s.run(3)
+    cam2 = (s.g('cam_x'), s.g('cam_y'))
+    s.cmd('mouse move 10 10'); s.run(6)
+    check('with Tab up the pointer no longer pans', (s.g('cam_x'), s.g('cam_y')) == cam2)
+
+    # ---- click mode: a plain click builds (default) or only selects; Ctrl + click always builds
+    s.mouse_to(320, 180); s.run(2)
+    check('the plain click mode is BUILDS at first (set_click 0)', s.g('set_click') == 0)
+    s.cmd('kbd type 2'); s.run(4)
+    s.mouse_tile(28, 19); s.run(3); s.click()
+    check('plain click builds a corridor (CLICK: BUILDS)', s.tile(28, 19) == 1)
+    s.key('m')
+    check('M opens the options menu', s.g('menu') == 1)
+    for _ in range(10): s.key('down')
+    check('ten DOWN: the MOUSE CLICK row (11)', s.g('menu_sel') == 11)
+    s.key('right')
+    check('RIGHT changes it to SELECTS (set_click 1)', s.g('set_click') == 1)
+    s.shot('menu_click')
+    s.key('m')
+    check('M closes the menu', s.g('menu') == 0)
+    s.mouse_tile(29, 19); s.run(3); s.click()
+    check('SELECTS: a plain click only chooses the tile', s.tile(29, 19) == 0 and (s.g('cur_x'), s.g('cur_y')) == (29, 19))
+    s.cmd('kbd key ctrl down'); s.run(3)
+    s.click()
+    s.cmd('kbd key ctrl up'); s.run(3)
+    check('... Ctrl + click builds', s.tile(29, 19) == 1)
+    s.cmd('kbd key ctrl down'); s.run(3)
+    s.cmd('mouse down left'); s.run(3)
+    for x in (30, 31): s.mouse_tile(x, 19)
+    s.cmd('mouse up left'); s.run(3)
+    s.cmd('kbd key ctrl up'); s.run(3)
+    check('... and Ctrl + drag paints', s.tile(30, 19) == 1 and s.tile(31, 19) == 1, '%s' % [s.tile(x, 19) for x in (30, 31)])
+
+    # ---- volume rows (MUSIC row 9, SOUND FX row 10), saved on the card
+    s.key('m')
+    for _ in range(8): s.key('down')
+    check('the MUSIC row is 9', s.g('menu_sel') == 9)
+    check('music starts at 10', s.g('set_music') == 10)
+    s.key('left'); s.key('left')
+    check('LEFT twice: music 8', s.g('set_music') == 8)
+    s.key('right')
+    check('RIGHT: music 9', s.g('set_music') == 9)
+    s.key('enter'); s.key('enter')
+    check('Enter steps up and wraps: 9 -> 10 -> 0', s.g('set_music') == 0)
+    s.key('right'); s.key('right'); s.key('right'); s.key('right'); s.key('right'); s.key('right'); s.key('right')
+    check('RIGHT seven times: music 7', s.g('set_music') == 7)
+    s.key('down')
+    check('the SOUND FX row is 10', s.g('menu_sel') == 10)
+    s.key('left'); s.key('left'); s.key('left')
+    check('LEFT three times: sound effects 7', s.g('set_sfx') == 7)
+    s.shot('menu_volume')
+    s.key('backspace'); s.run(10)
+    check('Backspace closes the menu', s.g('menu') == 0)
+    magic = card_word(s.card, 0)
+    word = card_word(s.card, 1)
+    check('the settings are on the card: word 0 is the magic "ARS1"', magic == 0x41525331, hex(magic))
+    check('... and word 1 holds music 7, effects 7, click 1', word == (7 | (7 << 4) | (1 << 8)), hex(word))
+    check('... and the colony saved before (Ctrl+S) is still in slot 1', card_word(s.card, 32) == 0x41525631)
+
+    # (last, because walking the pointer to the strip leaves the cursor far from the colony)
+    s.cmd('kbd type 2'); s.run(4)
+    # ---- the strip: where it is, that a click on it does not build, its buttons
+    info0 = s.g('info_on')
+    s.mouse_to(613, strip_y(2)); s.run(2)
+    check('the pointer over the INFO button of the side strip (mo_btn 3)', s.g('mo_btn') == 3)
+    s.shot('strip')
+    s.click()
+    check('a click on INFO toggles the info panels', s.g('info_on') != info0)
+    s.click()
+    check('... and back', s.g('info_on') == info0)
+    t_before = [s.tile(x, 19) for x in range(27, 31)]
+    s.mouse_to(613, strip_y(3)); s.click(); s.click()                       # LAYER twice (cycles the overlay)
+    check('clicks on the strip build nothing', [s.tile(x, 19) for x in range(27, 31)] == t_before)
+    rot0 = s.g('iso_rot')
+    s.mouse_to(613, strip_y(7)); s.click()
+    if view == 'iso':
+        check('TURN > turns the isometric view right', s.g('iso_rot') == (rot0 + 1) % 4)
+        s.mouse_to(613, strip_y(6)); s.click()
+        check('TURN < turns it back', s.g('iso_rot') == rot0)
+        s.shot('strip_iso')
+    else:
+        check('in the overhead view TURN > does not turn it', s.g('iso_rot') == rot0 and s.g('view_mode') == 0)
+
+
+def reload_check(card):
+    """a new run on the same card: the settings come back at boot"""
+    s = Sim('reload', card)
+    try:
+        s.run(330)
+        check('after a restart the music volume is 7, effects 7, click SELECTS', (s.g('set_music'), s.g('set_sfx'), s.g('set_click')) == (7, 7, 1),
+              '%s' % ((s.g('set_music'), s.g('set_sfx'), s.g('set_click')),))
+    finally:
+        s.close()
+
+
 def session(view):
     print('=== %s view' % view)
     s = Sim(view)
@@ -149,7 +272,7 @@ def session(view):
             # the START menu by M, the VIEW row by mouse
             s.key('m')
             check('M opens the options menu', s.g('menu') == 1)
-            s.mouse_to(300, 96 + 7 * 16 + 5); s.run(2)
+            s.mouse_to(300, 28 + 26 + 7 * 16 + 5); s.run(2)
             check('hover selects the VIEW row', s.g('menu_sel') == 8)
             s.shot('menu')
             s.click()
@@ -269,6 +392,7 @@ def session(view):
         magic = int.from_bytes(data[8 + 4 * (24 + 32):8 + 4 * (24 + 32) + 4], 'little')
         check('Ctrl+S saves the colony to slot 1', magic == 0x41525631, hex(magic))
         if view == 'iso': rotation_checks(s)
+        scheme_checks(s, view)
         s.cmd('kbd type v'); s.run(5)
         check('V toggles the view', s.g('view_mode') == (0 if view == 'iso' else 1))
         s.shot('final')
@@ -278,5 +402,6 @@ def session(view):
 
 
 for v in views: session(v)
+if 'iso' in views: reload_check(os.path.join(out, 'iso.memc'))
 print('FAILED: %s' % ', '.join(fails) if fails else 'all checks passed')
 sys.exit(1 if fails else 0)

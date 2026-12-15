@@ -20,10 +20,10 @@ A colony sits under a dome on a 48 by 36 tile map. The dome starts with a radius
 
 | Site | Power / air | Threats |
 |---|---|---|
-| Abyssal Trench | thermal taps / kelp farms | leviathans, seaquakes, hull breaches |
+| Abyssal Trench | thermal taps / nodule fields | leviathans, seaquakes, hull breaches |
 | High Orbit | solar arrays / hydroponics | meteor showers, pirate raids, solar flares |
 | Ember Moon | geo plants / O2 crackers | eruptions, magma worms, quakes |
-| Deep Chasm | crystal taps / moss farms | cave-ins, crawlers, gas vents, tremors |
+| Deep Chasm | crystal taps / spore lungs | cave-ins, crawlers, gas vents, tremors |
 
 The default view is isometric (2:1 diamond tiles). The first version of the game was flat and top-down, and that view is still there, one menu item away:
 

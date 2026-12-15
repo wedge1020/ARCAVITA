@@ -141,7 +141,7 @@ function sim_month()
 
 ## Power and air
 
-Each connected power plant supplies a biome-dependent number of power units, scaled by its level (`acc_power_pct` adds 100, 130 or 160 per plant for Mk I, II, III, so the `// 100`) (`POWER_OUT` in `biome.lua`: 150, 110, 190 and 125 for the four sites), each air plant a number of residents (`AIR_OUT`). Supply and demand become a **ratio** in per cent, capped at 100:
+Each connected power plant supplies a biome-dependent number of power units, scaled by its level (`acc_power_pct` adds 100, 130 or 160 per plant for Tier 1, II, III, so the `// 100`) (`POWER_OUT` in `biome.lua`: 150, 110, 190 and 125 for the four sites), each air plant a number of residents (`AIR_OUT`). Supply and demand become a **ratio** in per cent, capped at 100:
 
 ```lua
 -- src/sim.lua

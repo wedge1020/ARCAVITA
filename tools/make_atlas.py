@@ -387,10 +387,15 @@ def power(b):
 def air(b):
     def f():
         if b == 'abyss':
-            rrect(2, 3, 16, 15, 3, '#1a4a5a'); rrect(3, 4, 14, 13, 2, '#2a7a7a')
-            for x in (5, 8, 11, 14):
-                line(x, 16, x + 1, 6, '#6bff9a', 1.2); circ(x + 1, 6, 1, '#b8ffd0')
-            circ(14, 5, 0.8, '#e8ffff')
+            # a nodule bed: dark potato-sized polymetallic nodules on the sea floor, faint bubbles of "dark oxygen" above them
+            rrect(1, 2, 18, 17, 3, '#0f2c34'); rrect(2, 3, 16, 15, 2, '#1b4852')
+            for (x, y, rx, ry) in [(5, 6, 3.0, 2.3), (11.5, 5, 2.6, 2.1), (15.5, 9.5, 2.3, 2.6), (7, 11.5, 3.2, 2.5),
+                                   (12.5, 14, 3.0, 2.3), (4.5, 15.5, 2.1, 1.7), (9.5, 17, 2.2, 1.5), (16, 15.5, 1.7, 1.5)]:
+                ell(x + 0.6, y + 0.9, rx, ry, '#000000', 0.4)
+                ell(x, y, rx, ry, '#2b2622'); ell(x - 0.5, y - 0.6, rx * 0.62, ry * 0.5, '#54463c')
+                circ(x - rx * 0.35, y - ry * 0.45, 0.6, '#9a8878')
+            for (x, y, r) in [(6.5, 3.2, 0.9), (12, 2.3, 0.7), (16.5, 5.5, 0.8), (9.5, 8.3, 0.6), (3, 9, 0.7)]:
+                circ(x, y, r + 0.8, '#bff4ff', 0.18); circ(x, y, r, '#d8fbff', 0.8)
         elif b == 'orbit':
             rrect(1, 2, 18, 16, 3, '#3a6a4a'); rrect(2, 3, 16, 14, 2, '#a8d8ff', 0.5)
             for y in (5, 9, 13): rect(3, y, 14, 2, '#4aff8a')
@@ -403,6 +408,8 @@ def air(b):
                 col(c); cx.arc(x, y, r, math.pi, 2 * math.pi); cx.fill()
                 rect(x - r, y - 0.5, 2 * r, 1.5, '#2a2a40', 0.5)
                 circ(x - r * 0.35, y - r * 0.5, 0.9, '#ffffff', 0.8)
+            for (x, y, c) in [(3, 5, '#5ae8c8'), (17, 4, '#c07aff'), (9, 2, '#c07aff'), (18, 12, '#5ae8c8'), (2, 11, '#c07aff')]:
+                circ(x, y, 1.8, c, 0.18); circ(x, y, 0.8, '#ffffff', 0.7)           # drifting spores
         else:
             for (x, y) in [(6, 7), (14, 7), (10, 14)]:
                 circ(x, y, 4.5, '#8a9aa8'); circ(x, y, 3, '#5ab8ff'); circ(x - 1, y - 1, 1, '#e8f8ff')

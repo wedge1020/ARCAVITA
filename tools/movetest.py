@@ -110,7 +110,7 @@ def save_load(name, pre, post, expect):
     t += 30
     s1 += post(t)                                                       # change the view after the save: loading must undo it
     t += 80
-    s2, t = taps(t, ['START'] + ['DOWN'] * 8 + ['A'], gap=6)            # QUIT TO TITLE
+    s2, t = taps(t, ['START'] + ['DOWN'] * 12 + ['A'], gap=6)           # QUIT TO TITLE (the last row of the options menu)
     t += 40
     s3, t = taps(t, ['DOWN', 'A'], gap=8)                              # CONTINUE
     s4, t = taps(t + 10, ['A'], gap=8)                                  # slot 1
@@ -136,7 +136,7 @@ def go(t):
 
 if __name__ == '__main__':
     fails = 0
-    with ThreadPoolExecutor(max_workers=8) as ex:
+    with ThreadPoolExecutor(max_workers=int(os.environ.get('MOVETEST_WORKERS', '3'))) as ex:
         for name, bad, got in ex.map(go, tests):
             print('%-4s %s' % ('ok' if not bad else 'FAIL', name) + ('' if not bad else '   (got, wanted) %s   state %s' % (bad, got)))
             fails += bool(bad)

@@ -260,7 +260,22 @@ function rep_move(v)
     return v == 1 or move_repeat(v)
 end
 
--- ------------------------------------------------------------ sound
+-- ------------------------------------------------------------ sound and its volume
+-- The player's settings (START menu, kept on the memory card: save.lua, settings_load / settings_save): two volumes
+-- 0..10 and what a plain click of the mouse does. A level l plays at (l / 10) squared, so every step is about as loud
+-- as the next (10: full, as the game always played, 5: a quarter, 1: a hundredth). The effects take their volume at
+-- every play (sfx.play's third argument) and the music at its start (music.play's fourth) and when the level changes.
+set_music = 10
+set_sfx = 10
+set_click = 0            -- the mouse's plain left click: 0 builds, 1 only selects the tile (Ctrl + click builds)
+set_lang = 0             -- reserved for a language (0 = English): the settings word has room for it
+set_dirty = false        -- a setting changed and is not on the card yet
+
 function snd(id)
-    sfx.play(id)
+    if set_sfx > 0 then sfx.play(id, nil, float(set_sfx * set_sfx) / 100.0) end
+end
+
+-- The music channel's volume after set_music changed.
+function music_apply()
+    music.volume(float(set_music * set_music) / 100.0, 0)
 end
