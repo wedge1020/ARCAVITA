@@ -236,7 +236,7 @@ try:
     s.key('backspace')
     check('Backspace closes it', s.g('menu') == 0)
     s.key('m')
-    for _ in range(12): s.key('down')
+    for _ in range(13): s.key('down')
     s.key('enter'); s.run(30)
     check('QUIT TO TITLE', s.g('gs') == 0)
     s.boot()

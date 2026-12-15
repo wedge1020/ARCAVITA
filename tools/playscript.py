@@ -4,18 +4,24 @@ builds a small town, speeds up, summons a leviathan, saves to slot 1, quits to
 the title and loads the save again. Prints the script and, on stderr, the
 cartridge frames worth a screenshot.
 
-    python3 tools/playscript.py [BIOME [EVENT [VIEW]]]     BIOME 0..3, EVENT = row of the DISASTERS menu,
-                                                          VIEW iso (default) or top (switches the view in the START menu)
+    python3 tools/playscript.py [BIOME [EVENT [VIEW [plain]]]]     BIOME 0..3, EVENT = row of the DISASTERS menu,
+                                                          VIEW iso (default) or top (switches the view in the START menu),
+                                                          plain: for bin/arcavita.v32 (see below)
     v32sim --turbo -x -r -M card.memc --max-frames=N \\
-           --input="$(python3 tools/playscript.py)" bin/arcavita.v32
+           --input="$(python3 tools/playscript.py)" bin/arcavitaOpt.v32
+
+The script presses its first button at cartridge frame 30, when the optimized cartridge (bin/arcavitaOpt.v32) has its title
+up. The plain cartridge (bin/arcavita.v32) boots about two frames later and would miss that press (every later input would
+then land on the wrong screen: a BIOME or EVENT that comes out as another one): use `plain`, which starts at frame 40.
 """
 import sys
 
 VIEW = sys.argv[3] if len(sys.argv) > 3 else 'iso'        # 'iso' (the default view) or 'top'
 ISO = VIEW != 'top'
+PLAIN = 'plain' in sys.argv[1:]                            # the plain cartridge boots later than the optimized one
 
 ev = []          # (button or BUTTON+BUTTON, first, last)
-f = 30           # first frame to act on (title is up by then)
+f = 40 if PLAIN else 30   # first frame to act on (the title is up by then)
 cur = [24, 20]   # cursor start in a new colony
 tool = [2]       # corridor
 marks = {}
@@ -133,8 +139,8 @@ mark('after')
 menu(5, 2)
 wait(30)
 mark('saved')
-# quit to title: START, down 12 (QUIT TO TITLE, the last row), A
-menu(12, 1)
+# quit to title: START, down 13 (QUIT TO TITLE, the last row), A
+menu(13, 1)
 wait(40)
 mark('title2')
 # continue -> slot 1

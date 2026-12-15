@@ -395,7 +395,7 @@ function event_start(ev)
     disaster_penalty = disaster_penalty + 4
     local p = pop
     if ev == EV_LEVI then
-        say("LEVIATHAN approaching the dome! Turrets to the rim!", 3)
+        say(MSG_LEVI, 3)
         local n = 1
         if p > 3000 then n = 2 end
         for j = 1, n do
@@ -404,9 +404,7 @@ function event_start(ev)
         end
         snd(snd_roar)
     elseif ev == EV_QUAKE then
-        if biome == B_ABYSS then say("SEAQUAKE! Hull breaches are flooding the dome!", 3)
-        elseif biome == B_CHASM then say("TREMOR! Gas pockets are venting in the colony!", 3)
-        else say("QUAKE! Fires have broken out across the colony!", 3) end
+        say(MSG_QUAKE[biome], 3)
         shake_t = 100
         local n = 3 + p // 1200
         if n > 8 then n = 8 end
@@ -417,23 +415,23 @@ function event_start(ev)
         snd(snd_boom)
         event_active = false
     elseif ev == EV_METEOR then
-        say("METEOR SHOWER inbound! Shield to full!", 3)
+        say(MSG_METEOR, 3)
         spawn_left = clamp(12 + p // 250, 12, 40)
         spawn_timer = 30
     elseif ev == EV_ERUPT then
-        say("ERUPTION! Lava bombs are raining on the dome!", 3)
+        say(MSG_ERUPT, 3)
         spawn_left = clamp(10 + p // 250, 10, 36)
         spawn_timer = 30
         shake_t = 60
     elseif ev == EV_PIRATE then
-        say("PIRATE RAID! Hostile ships closing on the ring!", 3)
+        say(MSG_PIRATE, 3)
         local n = clamp(3 + p // 1000, 3, 7)
         for j = 1, n do
             spawn_ring_point(dome_px() + 380 + j * 20)
             local k = enemy_new(EK_PIRATE, rnd_px, rnd_py, 8 + p // 1500)
         end
     elseif ev == EV_WORMS then
-        say("MAGMA WORMS are burrowing toward the dome!", 3)
+        say(MSG_WORMS, 3)
         local n = clamp(2 + p // 1500, 2, 5)
         for j = 1, n do
             spawn_ring_point(dome_px() + 160 + j * 30)
@@ -441,12 +439,12 @@ function event_start(ev)
         end
         shake_t = 40
     elseif ev == EV_CAVEIN then
-        say("CAVE-IN! Rocks are falling on the dome!", 3)
+        say(MSG_CAVEIN, 3)
         spawn_left = clamp(10 + p // 250, 10, 34)
         spawn_timer = 30
         shake_t = 50
     elseif ev == EV_CRAWL then
-        say("CRAWLERS are swarming up the cavern walls!", 3)
+        say(MSG_CRAWL, 3)
         local n = clamp(6 + p // 500, 6, 14)
         local a0 = math.random(0, 255)
         for j = 1, n do
@@ -456,7 +454,7 @@ function event_start(ev)
             if k > 0 then e_a[k] = j * 7 end
         end
     elseif ev == EV_GAS then
-        say("GAS VENT! Toxic spores are seeping through the colony!", 3)
+        say(MSG_GAS, 3)
         shake_t = 20
         local gi = random_building(0)
         if gi > 0 then
@@ -479,11 +477,11 @@ function event_start(ev)
     elseif ev == EV_FLARE then
         fl_start()
         if shield * 2 >= shield_max and shield_max >= 80 then
-            say("SOLAR FLARE! The shield took the worst of it.", 2)
+            say(MSG_FLARE_SOFT, 2)
             shield = shield // 3
             flare_months = 1
         else
-            say("SOLAR FLARE! Solar output halved for 4 months.", 3)
+            say(MSG_FLARE_HARD, 3)
             shield = 0
             flare_months = 4
         end
@@ -493,9 +491,7 @@ function event_start(ev)
         if i == 0 then i = random_building(0) end
         if i > 0 then
             m_dmg[i] = 1
-            if biome == B_ABYSS then say("A pipe burst: flooding in the colony!", 2)
-            elseif biome == B_CHASM then say("A gas pocket burst in the workshops!", 2)
-            else say("An industrial fire broke out!", 2) end
+            say(MSG_FIRE[biome], 2)
         end
         event_active = false
     end
@@ -874,7 +870,7 @@ function events_update()
     if tur_n > 0 then turrets_update() end
     if event_active and enemy_n <= 0 and spawn_left <= 0 then
         event_active = false
-        say("Threat over. Check the damage.", 1)
+        say(MSG_THREAT_OVER, 1)
     end
     -- shield regeneration
     shield_regen_t = shield_regen_t + 1

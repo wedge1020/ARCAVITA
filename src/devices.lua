@@ -527,6 +527,16 @@ function mo_screen(ml, mr, pl, pr_)
         end
         if mo_row > 0 and (mo_dx ~= 0 or mo_dy ~= 0 or (ml and not pl)) then title_sel = mo_row end
         if ml and not pl and mo_row > 0 then mv_h[VB_A] = true end
+        -- the language names at the foot of the title (draw_lang_bar): a click chooses one
+        if ml and not pl and mo_y >= LANG_Y - 3 and mo_y < LANG_Y + 23 then
+            for k = 1, LANG_N do
+                if mo_x >= LANG_X[k] - 62 and mo_x < LANG_X[k] + 62 and set_lang ~= k - 1 then
+                    lang_set(k - 1)
+                    set_dirty = true
+                    snd(snd_click)
+                end
+            end
+        end
     elseif gs == GS_BIOME then
         if ml and not pl then
             if mo_x >= 90 and mo_x < 243 and mo_y >= 60 and mo_y < 260 then mv_h[VB_LEFT] = true

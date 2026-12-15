@@ -196,17 +196,38 @@ end
 
 It worked and it was slow, and the CPU grew faster than the length of the text. The reason is in v32lua: a string carries **no length**. It is a row of words ending in a zero word, so `string.byte(s, i)` first has to find the end of the string (to check that `i` is in range), which is a scan of the whole thing. Per call that scan is as long as the string, and a loop calls it once per character: the cost of drawing a line is proportional to the **square** of its length. A game that draws dozens of lines with 40 characters is spending most of its time looking for string ends.
 
-The fix is to do the work once per string, not once per draw. Each string's character codes are looked up **once** and stored as region numbers in an integer array (the first element is the length), in a cache keyed by the string:
+The fix is to do the work once per string, not once per draw. Each string's character codes are looked up **once** and stored as region numbers in an integer array (the first element is the number of characters), in a cache keyed by the string. `glyphs_sub` is the loop that does it; the `elseif` branch is for the accented letters of chapter 18, which are two bytes in the source and one glyph on the screen (a reader of this chapter can skip it: for plain ASCII the loop is a table lookup per byte):
 
 ```lua
 -- src/util.lua
--- Small atlas font, FONT_W pixels per character.
 -- string.byte(s, i) measures the string on every call (strings are scanned
 -- for their end), so drawing text char by char is quadratic. Each string's
--- codes are cached once in an integer array (g[1] = length), keyed by the
--- string; the cache starts over past 300 strings.
+-- codes are cached once in an integer array (g[1] = the number of characters),
+-- keyed by the string; the cache starts over past 300 strings.
 GLYPH = {}
 glyph_n = 0
+
+function glyphs_sub(s, a, b)
+    local g = {}
+    g[1] = 0
+    local k = 1
+    local i = a
+    while i <= b do
+        local c = string.byte(s, i)
+        local r = -1
+        if c > 32 and c < 127 then
+            r = R_FONT + c - 32
+        elseif c >= 194 then
+            i = i + 1
+            r = font_region(c, string.byte(s, i))
+        end
+        k = k + 1
+        g[k] = r
+        i = i + 1
+    end
+    g[1] = k - 1
+    return g
+end
 
 function glyphs_of(s)
     local g = GLYPH[s]
@@ -215,13 +236,7 @@ function glyphs_of(s)
             GLYPH = {}
             glyph_n = 0
         end
-        local n = #s
-        g = {}
-        g[1] = n
-        for i = 1, n do
-            local c = string.byte(s, i)
-            if c > 32 and c < 127 then g[i + 1] = R_FONT + c - 32 else g[i + 1] = -1 end
-        end
+        g = glyphs_sub(s, 1, #s)
         GLYPH[s] = g
         glyph_n = glyph_n + 1
     end

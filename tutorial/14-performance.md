@@ -112,8 +112,8 @@ Three words a frame is the sign of a loop that is mostly clean. The measurement 
 
 ```lua
 -- src/screens.lua
-    txtc(320, 186, "Survived " .. (lost_month // 12) .. " years, " .. (lost_month % 12) ..
-         " months.  Peak population " .. fmt_num(pop_peak) .. ".")
+    txtc(320, 182, TXT_L_SURV_A .. (lost_month // 12) .. TXT_L_SURV_B .. (lost_month % 12) .. TXT_L_SURV_C)
+    txtc(320, 198, TXT_L_PEAK .. fmt_num(pop_peak) .. ".")
 ```
 
 On that screen the program makes about 213 words of garbage per frame, and a collection runs every 307 frames or so, with the heap at about 127,000 words at its peak. It is harmless (the screen is static, and a collection of a heap this size fits in a frame), but it is exactly the pattern that the rest of the game avoids, and the fix would be the HUD's: build the line once when the screen is entered. It has not been done, and it is in the list of loose ends in chapter 17.

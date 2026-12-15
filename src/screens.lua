@@ -45,7 +45,7 @@ function start_play(fresh)
         events_reset()
         net_update()
         turrets_rebuild()
-        say("Welcome to " .. BIOME_NAME[biome] .. ". Lay corridors, then zone HABITAT.", 1)
+        say(TXT_WELCOME .. BIOME_NAME[biome] .. TXT_WELCOME_B, 1)
     end
     iso_hint_t = 180
     camera_update(true)
@@ -72,6 +72,8 @@ end
 function title_update()
     if anim % 480 == 0 then title_biome = title_biome % BIOME_COUNT + 1 end
     local n = 3
+    if pr(IN_LEFT) then lang_step(-1) end                 -- the language: LEFT / RIGHT anywhere on the title
+    if pr(IN_RIGHT) then lang_step(1) end
     if rep(IN_UP) then
         title_sel = title_sel - 1
         if title_sel < 1 then title_sel = n end
@@ -107,12 +109,10 @@ function title_update()
     col_white()
     draw(R_LOGO, 120, 46)
     col(190, 230, 255, 255)
-    txtc(320, 136, "A COLONY UNDER GLASS")
-    local labels = 0
+    txtc(320, 136, TXT_TAGLINE)
     for k = 1, 3 do
         local y = 190 + (k - 1) * 26
-        local s = "NEW COLONY"
-        if k == 2 then s = "CONTINUE" elseif k == 3 then s = "HOW TO PLAY" end
+        local s = TXT_T_ITEMS[k]
         if k == title_sel then
             col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 110)
             box(220, y - 4, 200, 26)
@@ -126,8 +126,35 @@ function title_update()
     end
     col(150, 170, 200, 255)
     if not card_ok() then txtc(320, 290, TXT_NO_CARD_TITLE) end
-    txtc(320, 336, "v32lua  -  integer runtime  -  mark & sweep GC")
+    draw_lang_bar()
+    col(150, 170, 200, 255)
+    txtc(320, 340, "v32lua  -  integer runtime  -  mark & sweep GC")
     col_white()
+end
+
+-- The language selector at the foot of the title: the three languages in their own words (the BIOS font has the
+-- accents), the chosen one lit, "<" and ">" at the sides; LEFT / RIGHT, or a click on a name (devices.lua, LANG_X).
+LANG_X = { 190, 320, 450 }              -- the centres of the three names
+LANG_Y = 306
+tb_age = 0                              -- title frames drawn so far: the bar waits 3 frames so the boot frame stays light
+function draw_lang_bar()
+    if tb_age < 3 then
+        tb_age = tb_age + 1
+        return
+    end
+    for k = 1, LANG_N do
+        if k == set_lang + 1 then
+            col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 110)
+            box(LANG_X[k] - 62, LANG_Y - 3, 124, 26)
+            col(255, 255, 255, 255)
+        else
+            col(130, 150, 180, 255)
+        end
+        bigtxtc(LANG_X[k], LANG_Y, LANG_NAME[k], 1)
+    end
+    col(190, 210, 230, 255)
+    bigtxtc(LANG_X[1] - 80, LANG_Y, "<", 1)
+    bigtxtc(LANG_X[3] + 80, LANG_Y, ">", 1)
 end
 
 function biome_update()
@@ -155,7 +182,7 @@ function biome_update()
     backdrop(biome_sel)
     panel(90, 60, 460, 200)
     col(255, 255, 255, 255)
-    txtc(320, 70, "CHOOSE A SITE")
+    txtc(320, 70, TXT_S_CHOOSE)
     col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 255)
     bigtxtc(320, 96, "< " .. BIOME_NAME[biome] .. " >", 1)
     col(255, 255, 255, 255)
@@ -170,7 +197,7 @@ function biome_update()
     draw(AIR_REGION[biome], 300, 214)
     draw(R_HUB, 330, 214)
     col(150, 170, 200, 255)
-    txtc(320, 242, "A start   B back   LEFT/RIGHT choose")
+    txtc(320, 242, TXT_S_KEYS)
     col_white()
 end
 
@@ -208,14 +235,20 @@ function slots_update()
 end
 
 -- ------------------------------------------------------------ the help pages
--- HELP_PAGE (text.lua) is laid out once per page, the first time it is shown: every paragraph is wrapped to
--- HELP_COLS characters and justified (the extra width of a line is shared out between its words, the last line of a
--- paragraph stays left aligned), table rows have their label in a first column and their text wrapped and justified in
--- the second. The result is kept as one entry per word: hl_x, hl_y (pixels), hl_g (the word's glyphs, util.lua),
--- hl_c (colour: 0 text, 1 heading, 2 label). Drawing a page is then a loop with no allocation.
-HELP_X0 = 61               -- the text box: HELP_COLS * FONT_W = 518 pixels wide, centred in the panel (40, 560 wide)
-HELP_Y0 = 46
-HELP_LINE = 14
+-- HELP_PAGE (text.lua, or the language's file) is laid out once per page, the first time it is shown (and again after
+-- a change of language): every paragraph is wrapped to HELP_COLS characters and justified (the extra width of a line
+-- is shared out between its words, the last line of a paragraph stays left aligned), table rows have their label in a
+-- first column and their text wrapped and justified in the second. A character is one glyph (an accented letter is two
+-- bytes of the UTF-8 source), a word ends at a space (a no-break space does not end it). The result is kept as one entry
+-- per word: hl_x, hl_y (pixels), hl_g (the word's glyphs, util.lua), hl_c (colour: 0 text, 1 heading, 2 label).
+-- Drawing a page is then a loop with no allocation. A page's line height is HELP_LH[page] (14 pixels, 13 for a page of
+-- a language whose words are longer: tools/langcheck.py checks that every page ends above the footer).
+HELP_COLS = 77             -- characters per line: HELP_COLS * FONT_W = 539 pixels wide, centred in the panel (40, 560 wide)
+HELP_LABEL_COLS = 18       -- the first column of a table row
+HELP_X0 = 50
+HELP_Y0 = 42
+HELP_FOOT_Y = 320          -- the footer line
+help_lh = 14               -- the line height of the page being laid out
 help_page = 1
 help_n = {}                -- per page: the number of words, and the arrays
 help_x = {}
@@ -226,10 +259,10 @@ help_built = {}
 HELP_N = #HELP_PAGE
 for k = 1, HELP_N do help_built[k] = false end
 
--- Words of s (a table of start and end positions), wrapped to `cols` characters; calls add(a, b, justify, last)
--- through the arrays below. Returns the y after the paragraph.
+-- Words of s: start and end byte, and the number of characters (hw_c), in the arrays below.
 hw_a = {}
 hw_b = {}
+hw_c = {}
 hw_n = 0
 
 function help_words(s)
@@ -240,10 +273,15 @@ function help_words(s)
         while i <= n and string.byte(s, i) == 32 do i = i + 1 end
         if i > n then break end
         local a = i
-        while i <= n and string.byte(s, i) ~= 32 do i = i + 1 end
+        local chars = 0
+        while i <= n and string.byte(s, i) ~= 32 do
+            if (string.byte(s, i) & 192) ~= 128 then chars = chars + 1 end         -- (not a continuation byte)
+            i = i + 1
+        end
         hw_n = hw_n + 1
         hw_a[hw_n] = a
         hw_b[hw_n] = i - 1
+        hw_c[hw_n] = chars
     end
 end
 
@@ -255,10 +293,10 @@ function help_para(pg, s, x, y, cols, c)
     while w <= total do
         -- as many words as fit
         local first = w
-        local chars = hw_b[w] - hw_a[w] + 1
+        local chars = hw_c[w]
         local last = w
         while last < total do
-            local nxt = hw_b[last + 1] - hw_a[last + 1] + 1
+            local nxt = hw_c[last + 1]
             if chars + 1 + nxt > cols then break end
             chars = chars + 1 + nxt
             last = last + 1
@@ -266,7 +304,7 @@ function help_para(pg, s, x, y, cols, c)
         local count = last - first + 1
         local is_last = last >= total
         local letters = 0
-        for j = first, last do letters = letters + hw_b[j] - hw_a[j] + 1 end
+        for j = first, last do letters = letters + hw_c[j] end
         -- the gaps: even when justified (the remainder spread along the line), one space on the last line
         local gaps = count - 1
         local free = cols * FONT_W - letters * FONT_W
@@ -284,20 +322,21 @@ function help_para(pg, s, x, y, cols, c)
             help_y[pg][n] = y
             help_g[pg][n] = glyphs_sub(s, hw_a[j], hw_b[j])
             help_c[pg][n] = c
-            px = px + (hw_b[j] - hw_a[j] + 1) * FONT_W + each
+            px = px + hw_c[j] * FONT_W + each
             -- the extra pixels go to the gaps evenly (gap g gets one when the running share crosses a whole number)
             if rem > 0 and not is_last then
                 local g = j - first + 1
                 if (g * rem) // gaps > ((g - 1) * rem) // gaps then px = px + 1 end
             end
         end
-        y = y + HELP_LINE
+        y = y + help_lh
         w = last + 1
     end
     return y
 end
 
 function help_layout(pg)
+    help_lh = HELP_LH[pg]
     help_n[pg] = 0
     help_x[pg] = {}
     help_y[pg] = {}
@@ -325,7 +364,7 @@ function help_layout(pg)
             help_y[pg][n] = y
             help_g[pg][n] = glyphs_sub(s, 2, #s)
             help_c[pg][n] = 1
-            y = y + HELP_LINE
+            y = y + help_lh
         elseif sep then
             local y0 = y
             local n = help_n[pg] + 1
@@ -377,7 +416,7 @@ function help_update()
         txt_g(help_x[pg][n], help_y[pg][n], help_g[pg][n])
     end
     col(150, 170, 200, 255)
-    if help_page < HELP_N then txtc(320, 318, HELP_FOOT_FIRST) else txtc(320, 318, HELP_FOOT_LAST) end
+    if help_page < HELP_N then txtc(320, HELP_FOOT_Y, HELP_FOOT_FIRST) else txtc(320, HELP_FOOT_Y, HELP_FOOT_LAST) end
     col_white()
 end
 
@@ -400,12 +439,12 @@ function lost_update()
     backdrop(biome)
     panel(140, 100, 360, 140)
     col(255, 90, 80, 255)
-    bigtxtc(320, 118, "COLONY LOST", 2)
+    bigtxtc(320, 118, TXT_L_TITLE, 2)
     col(210, 220, 240, 255)
-    txtc(320, 168, "The colony went bankrupt and was abandoned.")
-    txtc(320, 186, "Survived " .. (lost_month // 12) .. " years, " .. (lost_month % 12) ..
-         " months.  Peak population " .. fmt_num(pop_peak) .. ".")
+    txtc(320, 166, TXT_L_1)
+    txtc(320, 182, TXT_L_SURV_A .. (lost_month // 12) .. TXT_L_SURV_B .. (lost_month % 12) .. TXT_L_SURV_C)
+    txtc(320, 198, TXT_L_PEAK .. fmt_num(pop_peak) .. ".")
     col(150, 170, 200, 255)
-    txtc(320, 214, "Press A")
+    txtc(320, 220, TXT_L_PRESS)
     col_white()
 end

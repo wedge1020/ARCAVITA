@@ -42,10 +42,11 @@ A game needs a script of thousands of frames, so it is written by a program. `to
 
 ```python
 # tools/playscript.py
-    python3 tools/playscript.py [BIOME [EVENT [VIEW]]]     BIOME 0..3, EVENT = row of the DISASTERS menu,
-                                                          VIEW iso (default) or top (switches the view in the START menu)
+    python3 tools/playscript.py [BIOME [EVENT [VIEW [plain]]]]     BIOME 0..3, EVENT = row of the DISASTERS menu,
+                                                          VIEW iso (default) or top (switches the view in the START menu),
+                                                          plain: for bin/arcavita.v32 (see below)
     v32sim --turbo -x -r -M card.memc --max-frames=N \\
-           --input="$(python3 tools/playscript.py)" bin/arcavita.v32
+           --input="$(python3 tools/playscript.py)" bin/arcavitaOpt.v32
 ```
 
 Inside, the script keeps a model of the game's state, the cursor's position and the selected tool, and writes the *buttons* that would get from one to the next. To build a street it calls `line(18, 21, 30, 21)`, which steps the cursor to the start (a few frames per step), holds A, and steps to the end. The spacing between presses, three frames in the top-down view and four in the isometric one, comes straight from the input code of chapters 4 and 15: a button must be held for the frame the game reads it, and the isometric view needs one more frame to decide whether two directions together are one move (chapter 15). The d-pad goes the same way in both views, one direction per grid step, so the script needs no table for the isometric one.

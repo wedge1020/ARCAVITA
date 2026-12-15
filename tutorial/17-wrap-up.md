@@ -90,4 +90,4 @@ These appeared in several chapters, which is why they are listed again.
 
 The code of the game is in `src/`, 15 files of 67 to 771 lines; `arcavita.lua` is the entry point and the place where the hints are. `README.md` in the game's folder is a reference for the controls, the formats and the tools. If you want to read one file after this book, read `events.lua`: it is the one that mixes the most of the ideas, and the one that is most fun to change.
 
-Previous: [16. Testing headless](16-testing-headless.md). Back to the [README](README.md).
+Previous: [16. Testing headless](16-testing-headless.md). Next: [18. Translations](18-translations.md). Back to the [README](README.md).

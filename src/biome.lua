@@ -1,28 +1,8 @@
 -- Arcavita: the four biomes. Index with the biome id (1..4).
 
-BIOME_NAME   = { "ABYSSAL TRENCH", "HIGH ORBIT", "EMBER MOON", "DEEP CHASM" }
-BIOME_SHORT  = { "ABYSS", "ORBIT", "EMBER", "CHASM" }
-BIOME_DOME   = { "BUBBLE DOME", "SHIELD RING", "HEAT DOME", "CAVERN DOME" }
-BIOME_DESC1  = { "A pressure bubble on the sea floor, 3 km down.",
-                 "A station ring held together by a force field.",
-                 "A cooled dome on a moon of molten rock.",
-                 "A glass vault in a chasm of glowing stone." }
-BIOME_DESC2  = { "Thermal taps give strong power. Nodule fields are slow.",
-                 "Solar arrays are weak but clean. Watch flares.",
-                 "Geo plants run hot and dirty. Air is scarce.",
-                 "Crystal taps are clean but weak. Spore lungs are plentiful." }
-BIOME_THREAT = { "Threats: leviathans, quakes, hull breaches.",
-                 "Threats: meteor showers, pirates, solar flares.",
-                 "Threats: eruptions, magma worms, quakes.",
-                 "Threats: cave-ins, crawlers, gas vents, tremors." }
-
-POWER_NAME = { "THERMAL TAP", "SOLAR ARRAY", "GEO PLANT", "CRYSTAL TAP" }
-AIR_NAME   = { "NODULE FIELD", "HYDROPONICS", "O2 CRACKER", "SPORE LUNG" }
--- What the air plant of each site does (the build menu's line under the list), 54 characters at most
-AIR_DESC   = { "Metal nodules split seawater into dark oxygen.",
-               "Grow-beds under glass turn station light into air.",
-               "Cracks oxygen out of moon rock: scarce and hot.",
-               "Glowing fungus breathes air out into the cavern." }
+-- The words (names, descriptions, threat lines, the plants' names, the disasters' names) are in text.lua and the other
+-- languages' files: BIOME_NAME, BIOME_SHORT, BIOME_DOME, BIOME_DESC1, BIOME_DESC2, BIOME_THREAT, POWER_NAME, AIR_NAME,
+-- AIR_DESC, EV_NAME.
 POWER_OUT  = { 150, 110, 190, 125 }     -- power units per plant
 AIR_OUT    = { 120, 140, 95, 135 }      -- residents per air plant
 POWER_POLL = { 1, 0, 3, 0 }           -- pollution weight of a plant
@@ -53,10 +33,6 @@ BIOME_EV = {
 function biome_event(b, k)
     return BIOME_EV[(b - 1) * 4 + k]
 end
-
-EV_NAME = { "LEVIATHAN", "QUAKE", "METEOR SHOWER", "PIRATE RAID",
-            "SOLAR FLARE", "ERUPTION", "MAGMA WORMS", "FIRE",
-            "CAVE-IN", "CRAWLERS", "GAS VENT" }
 
 function biome_damage_iregion(b)
     if b == B_ABYSS then return RI_FLOOD_0 end

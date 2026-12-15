@@ -291,7 +291,7 @@ def session(view):
     s = Sim(view)
     try:
         s.run(330)
-        s.cmd('gamepad 0 connect')
+        s.cmd('gamepad 0 connect'); s.cmd('kbd sync on')
         s.FALSE = s.g('info_on')                 # the word of a boolean false (booleans are boxed values)
         check('title screen', s.g('gs') == 0)
         # the pointer shows up once it moves; NEW COLONY is the first row

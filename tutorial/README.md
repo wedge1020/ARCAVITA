@@ -31,6 +31,7 @@ Each chapter has an introduction, a contents list, step sections and an ending c
 | 15 | [The isometric view](15-isometric.md) | projection, draw order, GPU budget, the land around the dome, the dome, a diamond-grid cursor, turning the view | `ch15-iso` |
 | 16 | [Testing headless](16-testing-headless.md) | scripted input, screenshots, reading variables, 81 pointer checks, the controls' timing | |
 | 17 | [Wrap-up](17-wrap-up.md) | the release build, loose ends, ideas | |
+| 18 | [Translations](18-translations.md) | text tables, switching language, UTF-8 and accented glyphs, boot cost, fitting the words | |
 
 The examples are in `examples/chNN-name/`. Each is one Lua file (plus a small script that makes its picture, where it has one) and is complete: it compiles and runs on its own.
 

@@ -1,0 +1,37 @@
+# ARCAVITA (español)
+
+> Traducción parcial: esta página resume la parte para jugadores. La documentación técnica completa (código, herramientas,
+> formato de la tarjeta, rendimiento) está solo en inglés: [README.md](README.md). Los textos del juego en español no han
+> sido revisados por un hablante nativo.
+
+Un constructor de colonias para la consola Vircon32, escrito en Lua con **v32lua**. Levanta una ciudad bajo una cúpula en uno
+de cuatro lugares hostiles, mantenla con aire y energía, y defiende la cúpula. La colonia se ve en **isométrico**; la vista
+cenital está a un elemento del menú.
+
+| Lugar | Cúpula | Energía / aire | Amenazas |
+|---|---|---|---|
+| **Fosa Abisal** | burbuja en el fondo del mar | tomas térmicas / campos de nódulos | leviatanes, maremotos, brechas |
+| **Órbita Alta** | anillo de escudo | paneles solares / hidroponía | meteoros, piratas, llamaradas solares |
+| **Luna Ascua** | cúpula térmica | plantas geotérmicas / craqueadores de O2 | erupciones, gusanos de magma, terremotos |
+| **Abismo Profundo** | cúpula en la caverna | tomas de cristal / pulmones de esporas | derrumbes, enjambres, gas tóxico, temblores |
+
+## Cómo se juega
+
+Basta el mando; también se pueden usar teclado y ratón. El progreso se guarda en la tarjeta de memoria (3 ranuras).
+
+* **Cruceta**: mueve el cursor una casilla. **A**: construye con la herramienta, o mejora un edificio de su tipo.
+  **B**: información (toque) e informe de la colonia. **L / R**: herramienta anterior / siguiente. **X**: menú de construcción;
+  con **X** pulsada, **L / R** gira la vista y **ARRIBA / ABAJO** cambia entre cenital e ISO. **Y**: capas; con **Y** pulsada,
+  **ARRIBA / ABAJO** acerca o aleja. **START**: opciones (velocidad, impuestos, ampliar la cúpula, desastres, guardar, cargar,
+  vista, volumen, clic del ratón, teclado/ratón, **idioma**, salir).
+* Teclado: flechas o WASD, Intro/Espacio construye, **U** mejora, **M** abre las opciones, **Retroceso** vuelve, **Ctrl+S** guarda.
+* Ratón: la barra de botones a la derecha (MENÚ, OBRAS, INFO, CAPAS, VISTA, PAUSA, GIRO, ZOOM), clic izquierdo para construir.
+* Los **pasillos** llevan todo desde el **núcleo**; los **edificios** solo funcionan si tocan un pasillo enlazado con él.
+  Las **zonas** (hábitat, talleres, mercados) crecen solas si hay demanda, energía, aire y valor del suelo.
+* El dinero son **créditos** (`12.345 cr`). Con doce meses de deuda, o una deuda de más de 8.000 cr, la colonia se pierde.
+
+## Idioma
+
+En el título, **IZQUIERDA / DERECHA** (o un clic en el nombre) cambian entre ENGLISH, ESPAÑOL y FRANÇAIS. En una colonia está la
+fila **IDIOMA** del menú START. Se guarda en la tarjeta de memoria junto con los demás ajustes; sin tarjeta, vale para la sesión.
+Cómo funcionan los textos, las letras con acento (UTF-8) y cómo añadir un idioma: sección *Languages* de [README.md](README.md).

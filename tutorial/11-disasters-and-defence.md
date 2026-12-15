@@ -108,7 +108,7 @@ function event_start(ev)
     disaster_penalty = disaster_penalty + 4
     local p = pop
     if ev == EV_LEVI then
-        say("LEVIATHAN approaching the dome! Turrets to the rim!", 3)
+        say(MSG_LEVI, 3)
         local n = 1
         if p > 3000 then n = 2 end
         for j = 1, n do

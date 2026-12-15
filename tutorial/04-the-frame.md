@@ -123,7 +123,7 @@ function start_play(fresh)
         events_reset()
         net_update()
         turrets_rebuild()
-        say("Welcome to " .. BIOME_NAME[biome] .. ". Lay corridors, then zone HABITAT.", 1)
+        say(TXT_WELCOME .. BIOME_NAME[biome] .. TXT_WELCOME_B, 1)
     end
     camera_update(true)
     play_music(biome_music(biome))

@@ -273,7 +273,7 @@ function sim_month()
     if disaster_penalty > 0 then disaster_penalty = max_i(0, disaster_penalty - 2) end
     if flare_months > 0 then
         flare_months = flare_months - 1
-        if flare_months == 0 then say("Solar flare over. Arrays back to full output.", 1) end
+        if flare_months == 0 then say(MSG_FLARE_OVER, 1) end
     end
 
     month_total = month_total + 1
@@ -294,12 +294,12 @@ end
 
 function sim_warnings()
     if month_total % 3 ~= 0 then return end
-    if air_ratio < 100 and pop > 0 then say("AIR SHORTAGE! Build another " .. AIR_NAME[biome] .. ".", 3)
-    elseif power_ratio < 100 then say("Brownout: power demand exceeds supply.", 2)
-    elseif credits < 0 then say("The colony is in debt. Raise taxes or cut costs.", 3)
-    elseif dem_hab > 40 and type_count[T_HAB + 1] < 4 then say("Colonists are waiting: zone HABITAT next to corridors.", 1)
-    elseif dem_work > 40 then say("Workers need jobs: zone WORKSHOPS.", 1)
-    elseif dem_mkt > 40 then say("Residents want shops: zone MARKETS.", 1)
+    if air_ratio < 100 and pop > 0 then say(TXT_AIR_SHORT .. AIR_NAME[biome] .. ".", 3)
+    elseif power_ratio < 100 then say(TXT_BROWNOUT, 2)
+    elseif credits < 0 then say(TXT_IN_DEBT, 3)
+    elseif dem_hab > 40 and type_count[T_HAB + 1] < 4 then say(TXT_WAIT_HAB, 1)
+    elseif dem_work > 40 then say(TXT_WAIT_WORK, 1)
+    elseif dem_mkt > 40 then say(TXT_WAIT_MKT, 1)
     end
 end
 
@@ -386,8 +386,8 @@ end
 function date_str()
     local y = month_total // 12 + 1
     local m = month_total % 12 + 1
-    if m < 10 then return "Y" .. y .. " M0" .. m end
-    return "Y" .. y .. " M" .. m
+    if m < 10 then return TXT_YEAR .. y .. " " .. TXT_MONTH .. "0" .. m end
+    return TXT_YEAR .. y .. " " .. TXT_MONTH .. m
 end
 
 -- Expanding the dome: cost grows with the radius.

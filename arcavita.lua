@@ -45,6 +45,8 @@
 --#include "src/const.lua"
 --#include "src/biome.lua"
 --#include "src/text.lua"
+--#include "src/lang_es.lua"
+--#include "src/lang_fr.lua"
 --#include "src/util.lua"
 --#include "src/zoom.lua"
 --#include "src/map.lua"
@@ -73,7 +75,8 @@ function init()
     events_alloc()
     amb_init()
     ioports.spu.volume = 1.0
-    settings_load()                   -- volumes and the mouse's click, from the memory card (the defaults without one)
+    settings_load()                   -- volumes, the mouse's click and the language, from the memory card (the defaults without one)
+    if set_lang ~= 0 then lang_set(set_lang) end      -- (English is loaded already, by text.lua)
     go_title()
 end
 

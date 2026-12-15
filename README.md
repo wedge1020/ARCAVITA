@@ -36,7 +36,7 @@ the memory card (3 slots).
 | Switch view ISO / TOP (alternative) | START menu | V | VIEW button |
 | Speed | START menu (speed) | `,` slower, `.` faster | click the speed arrows (top right) |
 | Pause | START menu (speed) | P | PAUSE button |
-| Options menu (speed, tax rate, expand the dome, disasters, save, load, **view (ISO / TOP)**, **music and sound effects volume**, mouse click, keyboard / mouse, quit) | **START** | **M** | MENU button |
+| Options menu (speed, tax rate, expand the dome, disasters, save, load, **view (ISO / TOP)**, **music and sound effects volume**, mouse click, keyboard / mouse, **language**, quit) | **START** | **M** | MENU button |
 | Back out of a menu, cancel | **B** | **Backspace** | right click |
 | Quick save | | Ctrl+S (to the slot last saved or loaded; slot 1 at first) | |
 | Scroll the map | the cursor pushes the camera | (same); hold **Tab** and move the mouse to pan | right-drag, hold **Tab** and move the pointer, or push the pointer against a screen edge |
@@ -73,6 +73,9 @@ How a colony works:
   times their number (1,000, 2,000, 3,000, 4,000 cr).
 * **Expand the dome** from the START menu as the colony grows (radius 7 to 16).
 * **Disasters...** in the START menu summons any of the site's disasters.
+* **Language**: English, Spanish (Español) or French (Français). On the title, LEFT / RIGHT (or a click on a name) change it;
+  in a colony it is the LANGUAGE row of the START menu (row 13). It is kept on the memory card with the other settings;
+  with no card it lasts for the session. See *Languages* below.
 
 ## The build tree
 
@@ -375,7 +378,7 @@ screen-sized ring sprite.
   | Word | Content |
   |---|---|
   | 0 | `SET_MAGIC` 0x41525331 (`ARS1`); a card without it has no settings |
-  | 1 | bits 0-3 music volume (0..10), bits 4-7 sound effects volume (0..10), bit 8 mouse click (0 builds, 1 selects), bits 12-15 **language** (0 = English; reserved for a language setting: the field is `set_lang`), the other bits 0 |
+  | 1 | bits 0-3 music volume (0..10), bits 4-7 sound effects volume (0..10), bit 8 mouse click (0 builds, 1 selects), bits 12-15 **language** (0 = English, 1 = Spanish, 2 = French; the field is `set_lang`; a value this version does not know reads as English), the other bits 0 |
   | 2-7 | reserved, 0 |
 
   A new setting takes a few bits of word 1 (or a reserved word) and never a record of its own.
@@ -431,15 +434,68 @@ screen-sized ring sprite.
   A solar flare with the options menu open on the maxed orbit colony peaks at 92% of the GPU at 1x and 97% at 5/4x; in the
   worst case (5/4x, rotations 1 and 2) the world's last rows are left out while the flash is on, so the HUD is never dropped.
 
+## Languages
+
+ARCAVITA speaks English (the default), Spanish and French. Everything the player reads is in `src/text.lua` (English),
+`src/lang_es.lua` and `src/lang_fr.lua`; the code has no player-visible literal left (the file names and the
+"v32lua ... mark & sweep GC" credit line are not translated).
+
+* **One function per language** assigns every text global: `lang_load_en()` (called once, at the end of `text.lua`, so the
+  boot has the English tables as plain constants), `lang_load_es()`, `lang_load_fr()`. Tables are indexed by integers (a
+  tool, a biome, an event), never by strings, and a language function that is never called costs nothing. `lang_set(l)`
+  (`util.lua`) calls the function, defines the accented glyphs if needed and calls `lang_refresh()`, which empties every
+  cache that holds text or text widths (the glyph cache, the HUD strings, the help layout, the info panel, the tool-name
+  cache). `lang_step(d)` is what LEFT / RIGHT call. Nothing builds a string per frame that it did not build before.
+* **Numbers**: `NUM_SEP` is the thousands separator (English `12,345 cr`, Spanish `12.345 cr`, French `12 345 cr` with a
+  no-break space) and `TXT_DEC` the decimal mark (`.` in English, `,` in Spanish and French). "cr" stays the currency
+  suffix in all three (`TXT_CR`), "Tier" is "Nivel" / "Niveau", ARCAVITA and the colony names stay.
+* **Encoding**: the sources are UTF-8, and v32lua keeps the bytes as they are (one word per byte, so `#"é"` is 2). Text
+  is drawn from *glyph arrays* (`glyphs_of(s)` in `util.lua`, cached per string): element 1 is the number of
+  characters, the others the atlas regions. `glyphs_sub` decodes the two-byte sequences whose lead byte is `0xC2`, `0xC3`
+  (Latin-1 Supplement, U+00A0..U+00FF) or `0xC5` (the ligatures oe / OE) into one glyph each, so a text width is
+  `g[1] * FONT_W`, never `#s`. U+00A0 (the no-break space, written `\194\160` in the French file where an editor
+  would turn it into a plain space) is a blank glyph that the help layout never breaks at: it is the French space before
+  `: ; ! ?` and the thousands separator. The rest of the table is arithmetic (`font_region`), no lookup per
+  character: the accent regions `R_FONTX + 0..63` are U+00C0..U+00FF in order, then `+64` "¡", `+65` "«", `+66` "»",
+  `+67` "¿", `+68` "œ", `+69` "Œ". Lower and upper case, and every accent a Spanish or French text can use.
+* **The font** is in `assets/atlas.png`, generated by `tools/make_atlas.py` (it draws the base letter and the accent
+  marks into an 8 x 14 cell with the hotspot lowered by 2 px, so that a capital with an accent has room above it).
+  The accent regions are defined by `atlas_define_fontx()` in the generated `src/atlas.lua`, straight-line code that runs
+  only when a language that needs it is chosen (`atlas_define_accents()`), or the START menu is opened (it names the
+  languages in their own letters); `atlas_define()` does the base regions the same way, because a table constructor costs
+  the boot about 160 cycles an element (the old `ATLAS_RECTS` table was a good part of a frame). The BIOS font (the title
+  and the big numbers, `bigtxt`) is Windows-1252: `bios_code` maps an accent region to its code there.
+* **Settings**: the language is word 1 bits 12-15 of the settings record (see *Notes on the code*), saved with the
+  volumes when no game is being played.
+* **Layout**: the help is six pages laid out by `help_layout` (`screens.lua`): `HELP_COLS = 77` columns, fully justified
+  (the extra pixels go into the gaps), a line height per page and language (`HELP_LH`: 13 or 14 px), so that each page
+  ends above the footer. Mouse-strip labels are at most 6 characters. `tools/langcheck.py` checks all of it.
+* **Adding a language**: copy `lang_es.lua` to `lang_xx.lua` and rename the function; translate (keep the table shapes:
+  `langcheck.py` compares them with English); add its name to `LANG_NAME` and raise `LANG_N` in `text.lua`; add the
+  `--#include` line in `arcavita.lua`; add a branch for it in `lang_set` (and a `LANG_X` entry in `screens.lua` for the title's selector); if it needs glyphs that are not in the atlas, add them to `FONTX_CHARS` in `make_atlas.py` and to
+  `font_region` / `bios_code` in `util.lua`, then run `python3 tools/make_atlas.py`. Run `python3 tools/langcheck.py`, then
+  look at the six help pages and the menus: `tools/langtest.py` and the screenshots (`--gpu-eager`) show what is cut.
+* **Not reviewed by a native speaker**: the Spanish (neutral, Latin American friendly) and French texts were written for
+  this project and need a native read.
+
 ## Testing tools
 
-* `tools/playscript.py [BIOME [EVENT [VIEW]]]` (BIOME 0..3: abyss, orbit, ember, chasm;
+* `tools/playscript.py [BIOME [EVENT [VIEW [plain]]]]` (BIOME 0..3: abyss, orbit, ember, chasm;
   VIEW `iso` (default) or `top`) writes a v32sim `--input` script
   that plays a whole session: builds a town, speeds up, summons a disaster,
   saves to slot 1, quits and loads it back. In `top` it first switches the view in
   the START menu; in `iso` it steps the cursor with the same d-pad directions as `top`. EVENT is the row of the
   DISASTERS menu: `python3 tools/playscript.py 1 3` summons the High Orbit's solar flare (the flash, the streaks and the
-  warm power reading).
+  warm power reading; it starts around cart frame 2700, look at frames 2740 to 2780). The script presses its first
+  button at cart frame 30, when the optimized ROM (`bin/arcavitaOpt.v32`) has its title up; the plain ROM
+  (`bin/arcavita.v32`) boots about two frames later, so its first press is lost and every later one lands on the wrong
+  screen (a different biome, a different disaster: this was the "solar flare gives an Ember colony with a quake" report).
+  For the plain ROM add the word `plain` (it starts at frame 40): `python3 tools/playscript.py 1 3 iso plain`.
+* `tools/langtest.py` drives v32sim's batch prompt: the title selector, the settings record's bits 12-15 on the card, a
+  restart on the same card, the START menu's LANGUAGE row, and a run with no card. `tools/langcheck.py` (no emulator) reads the
+  three language functions and checks that they have the same names and shapes, that every string fits its box (tool and
+  message widths, narrow mouse-strip labels, menu rows, info panels) and that each of the six help pages, laid out like
+  `help_layout` does, fits above its footer (`-v` prints the heights).
 * `tools/make_bigsave.py card.memc [biome [iso|top]]` writes a card with a maxed
   colony in slot 1 (the worst case for drawing): run it with the input
   `DOWN@30,A@40,A@60` (CONTINUE, slot 1). A fourth argument sets the rotation (0..3), a fifth the speed and a sixth the

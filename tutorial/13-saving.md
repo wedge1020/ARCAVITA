@@ -97,7 +97,7 @@ and at the end:
 -- src/save.lua
     memcard[b + 13] = sum
     memcard[b] = SAVE_MAGIC
-    say("Colony saved to slot " .. (s + 1) .. ".", 4)
+    say(TXT_SAVED .. (s + 1) .. ".", 4)
 ```
 
 This is the whole safety idea, in two lines at the two ends. A slot is *valid* when word 0 holds the magic. The first thing a save does is to write 0 there, so from that moment the old save is gone and the half-written new one is not valid. The last thing it does is to write the magic. If the power fails in between, the slot reads as empty and not as a mixture of the old and new colony. The cost is that an interrupted save loses the previous save in that slot, which is the lesser evil, and the reason the game has three slots.
@@ -129,7 +129,7 @@ A load does not start by changing the game. It first reads the slot twice: once 
         p = p + 1
     end
     if sum ~= memcard[b + 13] then
-        say("That save is damaged and cannot be loaded.", 3)
+        say(TXT_DAMAGED, 3)
         snd(snd_error)
         return false
     end

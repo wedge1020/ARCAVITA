@@ -18,8 +18,6 @@ MENU_LOAD = 5
 menu = MENU_NONE
 menu_sel = 1
 
-OV_NAME = { "", "NETWORK", "SERVICES", "POLLUTION", "LAND VALUE", "DEFENSE" }
-SPEED_NAME = { "PAUSED", "SLOW", "NORMAL", "FAST" }
 
 function tool_name(k)
     if k == 6 then return POWER_NAME[biome] end
@@ -69,7 +67,7 @@ end
 -- Pick tool k (a hotkey, the build menu, a click on the strip). A tool that is still locked is refused with what it needs.
 function select_tool(k)
     if tool_locked(k) then
-        say(tool_name(k) .. TXT_LOCKED_IS .. TOOL_REQ_LONG[k] .. ".", 2)
+        say(TXT_LOCKED_PRE .. tool_name(k) .. TXT_LOCKED_IS .. TOOL_REQ_LONG[k] .. ".", 2)
         snd(snd_error)
         return false
     end
@@ -372,7 +370,7 @@ function cam_turn(d)
     if view_mode == VM_ISO then
         iso_turn(d)
     else
-        say("Switch to the isometric view (X + DOWN) to rotate.", 2)
+        say(TXT_NEED_ISO, 2)
         snd(snd_error)
     end
 end
@@ -383,6 +381,7 @@ function menu_open(m)
     iso_pend = 0
     menu_sel = 1
     snd(snd_select)
+    if m == MENU_PAUSE then atlas_define_accents() end            -- (the language row writes ESPAÑOL, FRANÇAIS)
     if m == MENU_SAVE or m == MENU_LOAD then slots_scan() end            -- (slots_scan looks for the card itself)
 end
 
@@ -392,9 +391,11 @@ function menu_close()
 end
 
 -- The options menu's rows: 1 resume, 2 speed, 3 tax, 4 expand the dome, 5 disasters, 6 save, 7 load, 8 view, 9 music,
--- 10 sound effects, 11 mouse click, 12 keyboard / mouse, 13 quit. The adjustable ones take LEFT / RIGHT (a click on
--- the left or the right half of the row, with the mouse) and A.
-PAUSE_ROWS = 13
+-- 10 sound effects, 11 mouse click, 12 keyboard / mouse, 13 language, 14 quit. The adjustable ones take LEFT / RIGHT (a
+-- click on the left or the right half of the row, with the mouse) and A.
+PAUSE_ROWS = 14
+PAUSE_X = 180                         -- the panel: 280 pixels wide, rows of 272 (38 characters)
+PAUSE_W = 280
 
 -- A volume level after LEFT / RIGHT (lr, stops at 0 and 10) or after A (wraps from 10 to 0).
 function vol_step(v, lr, wrap)
@@ -403,7 +404,7 @@ function vol_step(v, lr, wrap)
 end
 
 function menu_adjustable(row)
-    return row == 2 or row == 3 or (row >= 9 and row <= 11)
+    return row == 2 or row == 3 or (row >= 9 and row <= 11) or row == 13
 end
 
 function menu_count()
@@ -466,6 +467,9 @@ function menu_input()
             snd(snd_click)
         elseif menu_sel == 12 and lr ~= 0 then
             dev_toggle_mode()
+        elseif menu_sel == 13 and (lr ~= 0 or a) then
+            if lr == 0 then lr = 1 end
+            lang_step(lr)
         elseif a then
             if menu_sel == 1 then menu_close()
             elseif menu_sel == 2 then
@@ -480,7 +484,7 @@ function menu_input()
             elseif menu_sel == 7 then menu_open(MENU_LOAD)
             elseif menu_sel == 8 then toggle_view()
             elseif menu_sel == 12 then dev_toggle_mode()
-            elseif menu_sel == 13 then
+            elseif menu_sel == 14 then
                 menu = MENU_NONE
                 go_title()
             end
@@ -495,7 +499,7 @@ function menu_input()
                 menu = MENU_PAUSE
                 menu_sel = 5
             elseif event_active then
-                say("Deal with the current threat first.", 2)
+                say(TXT_THREAT_FIRST, 2)
                 snd(snd_error)
             else
                 event_start(biome_event(biome, menu_sel))
@@ -537,7 +541,7 @@ end
 
 function expand_dome()
     if dome_r >= DOME_MAX then
-        say("The dome is at its largest.", 2)
+        say(TXT_DOME_MAX, 2)
         snd(snd_error)
         return
     end
@@ -551,7 +555,7 @@ function expand_dome()
     dome_set(dome_r + 1)
     net_dirty = true
     shake_t = 20
-    say(BIOME_DOME[biome] .. " expanded. New land is open for building.", 4)
+    say(BIOME_DOME[biome] .. TXT_DOME_DONE, 4)
     snd(snd_shield)
 end
 
@@ -646,7 +650,7 @@ function hud_strings()
     end
     if overlay ~= hc_ov then
         hc_ov = overlay
-        hs_ov = "OVERLAY: " .. OV_NAME[overlay + 1]
+        hs_ov = TXT_OVERLAY .. OV_NAME[overlay + 1]
     end
 end
 
@@ -659,7 +663,7 @@ end
 function hud_trend()
     hc_inc = income_last
     hc_upk = upkeep_last
-    local w = #hs_cred * FONT_W
+    local w = glyphs_of(hs_cred)[1] * FONT_W
     hc_trw = w
     tr_half = clamp(w // 2, TR_MINHALF, TR_MAXHALF)
     tr_cx = TR_X + w // 2
@@ -724,7 +728,7 @@ function draw_hud()
     -- speed / alert
     if event_active and (anim // 15) % 2 == 0 then
         col(255, 70, 60, 255)
-        txt(566, 5, "ALERT")
+        txt(566, 5, TXT_ALERT)
     end
     col(200, 220, 240, 255)
     local sp = ">"
@@ -803,7 +807,7 @@ function draw_hud()
     end
     if overlay ~= OV_NONE then
         col(6, 12, 22, 200)
-        box(4, 26, 150, 14)
+        box(4, 26, max_i(150, glyphs_of(hs_ov)[1] * FONT_W + 8), 14)
         col(255, 255, 255, 255)
         txt(8, 27, hs_ov)
     end
@@ -982,9 +986,9 @@ function info_build()
     local i = idx(cur_x, cur_y)
     local t = m_type[i]
     if not inside(cur_x, cur_y) then
-        info_line(1, "OUTSIDE THE DOME", 1)
-        info_line(2, "Expand the dome to build here.", 0)
-        info_line(3, "Next expansion: " .. fmt_cr(dome_cost()), 0)
+        info_line(1, TXT_I_OUT, 1)
+        info_line(2, TXT_I_OUT2, 0)
+        info_line(3, TXT_I_NEXT .. fmt_cr(dome_cost()), 0)
     else
         if t > T_MKT and UPG_OK[t + 1] == 1 then info_line(1, type_name_lvl(t, m_lvl[i]), 1)
         else info_line(1, type_name(t), 1) end
@@ -999,9 +1003,7 @@ function info_build()
             k = k + 1
         end
         if m_dmg[i] > 0 then
-            if biome == B_ABYSS then info_line(k, "FLOODING!", 3)
-            elseif biome == B_CHASM then info_line(k, "TOXIC GAS!", 3)
-            else info_line(k, "ON FIRE!", 3) end
+            info_line(k, TXT_DMG[biome], 3)
             k = k + 1
         end
         local dk = DEF_KIND[t + 1]
@@ -1010,15 +1012,15 @@ function info_build()
             local di = (dk - 1) * 3 + m_lvl[i] + 1
             local rl = DEF_CD[di] * 10 // 60
             info_line(k, TXT_RANGE .. DEF_RANGE[di] // TILE .. TXT_TILES .. DEF_DMG[di], 0)
-            info_line(k + 1, TXT_RELOAD .. rl // 10 .. "." .. rl % 10 .. " s", 0)
+            info_line(k + 1, TXT_RELOAD .. rl // 10 .. TXT_DEC .. rl % 10 .. " s", 0)
             k = k + 2
         elseif t == T_EMPTY or t == T_RUBBLE or t <= T_MKT or t == T_HUB then
-            info_line(k, "Land value " .. land_value(i, T_HAB) .. "   Pollution " .. cov_poll[i], 0)
-            info_line(k + 1, "Health " .. cov_health[i] .. "  Safety " .. cov_safety[i], 0)
-            info_line(k + 2, "Repair " .. cov_repair[i] .. "  Garden " .. cov_park[i], 0)
+            info_line(k, TXT_I_LAND .. land_value(i, T_HAB) .. TXT_I_POLL .. cov_poll[i], 0)
+            info_line(k + 1, TXT_I_HEALTH .. cov_health[i] .. TXT_I_SAFETY .. cov_safety[i], 0)
+            info_line(k + 2, TXT_I_REPAIR .. cov_repair[i] .. TXT_I_GARDEN .. cov_park[i], 0)
             k = k + 3
         else
-            info_line(k, "Land value " .. land_value(i, T_HAB) .. "   Pollution " .. cov_poll[i], 0)
+            info_line(k, TXT_I_LAND .. land_value(i, T_HAB) .. TXT_I_POLL .. cov_poll[i], 0)
             k = k + 1
         end
         if UPG_OK[t + 1] == 1 then
@@ -1031,15 +1033,15 @@ function info_build()
             end
         end
     end
-    info_line(9, "COLONY REPORT", 1)
-    info_line(10, "Residents " .. fmt_num(pop) .. "  Workers " .. fmt_num(workers), 0)
-    info_line(11, "Jobs: industry " .. fmt_num(jobs_work) .. " shops " .. fmt_num(jobs_mkt), 0)
-    info_line(12, "Power " .. power_sup .. " / " .. power_dem, 0)
-    info_line(13, "Air " .. air_sup .. " / " .. air_dem, 0)
-    info_line(14, "Shield " .. shield .. " / " .. shield_max .. "  pylons " .. type_count[T_PYLON + 1], 0)
-    info_line(15, "Income " .. fmt_cr(income_last) .. "  upkeep " .. fmt_cr(upkeep_last), 0)
-    info_line(16, "Tax " .. tax .. "%  Dome radius " .. dome_r, 0)
-    info_line(17, "Demand H" .. dem_hab .. " W" .. dem_work .. " M" .. dem_mkt, 0)
+    info_line(9, TXT_I_REPORT, 1)
+    info_line(10, TXT_I_RES .. fmt_num(pop) .. TXT_I_WORKERS .. fmt_num(workers), 0)
+    info_line(11, TXT_I_JOBS .. fmt_num(jobs_work) .. TXT_I_SHOPS .. fmt_num(jobs_mkt), 0)
+    info_line(12, TXT_I_POWER .. power_sup .. " / " .. power_dem, 0)
+    info_line(13, TXT_I_AIR .. air_sup .. " / " .. air_dem, 0)
+    info_line(14, TXT_I_SHIELD .. shield .. " / " .. shield_max .. TXT_I_PYLONS .. type_count[T_PYLON + 1], 0)
+    info_line(15, TXT_I_INCOME .. fmt_cr(income_last) .. TXT_I_UPKEEP .. fmt_cr(upkeep_last), 0)
+    info_line(16, TXT_I_TAX .. tax .. TXT_I_DOME .. dome_r, 0)
+    info_line(17, TXT_I_DEM[1] .. dem_hab .. TXT_I_DEM[2] .. dem_work .. TXT_I_DEM[3] .. dem_mkt, 0)
 end
 
 function info_col(c)
@@ -1097,37 +1099,35 @@ end
 function draw_menu()
     if menu == MENU_NONE then return end
     if menu == MENU_PAUSE then
-        local x = 200
+        local x = PAUSE_X
         local y = 28
-        panel(x, y, 240, 40 + PAUSE_ROWS * 16)
+        local w = PAUSE_W - 8
+        panel(x, y, PAUSE_W, 40 + PAUSE_ROWS * 16)
         col(255, 255, 255, 255)
-        txtc(320, y + 6, "COLONY OPTIONS")
+        txtc(320, y + 6, TXT_M_TITLE)
         local yy = y + 26
-        menu_item(x + 4, yy, 232, 1, "RESUME")
-        menu_item(x + 4, yy + 16, 232, 2, "SPEED      < " .. SPEED_NAME[speed + 1] .. " >")
-        menu_item(x + 4, yy + 32, 232, 3, "TAX RATE   < " .. tax .. "% >")
-        menu_item(x + 4, yy + 48, 232, 4, hs_dome)
-        menu_item(x + 4, yy + 64, 232, 5, "DISASTERS...")
-        menu_item(x + 4, yy + 80, 232, 6, "SAVE COLONY...")
-        menu_item(x + 4, yy + 96, 232, 7, "LOAD COLONY...")
-        if view_mode == VM_ISO then
-            menu_item(x + 4, yy + 112, 232, 8, "VIEW       < ISO >")
-        else
-            menu_item(x + 4, yy + 112, 232, 8, "VIEW       < TOP >")
-        end
-        menu_item(x + 4, yy + 128, 232, 9, TXT_MUSIC)
+        menu_item(x + 4, yy, w, 1, TXT_M_RESUME)
+        menu_item(x + 4, yy + 16, w, 2, TXT_M_SPEED .. "< " .. SPEED_NAME[speed + 1] .. " >")
+        menu_item(x + 4, yy + 32, w, 3, TXT_M_TAX .. "< " .. tax .. "% >")
+        menu_item(x + 4, yy + 48, w, 4, hs_dome)
+        menu_item(x + 4, yy + 64, w, 5, TXT_M_DISASTERS)
+        menu_item(x + 4, yy + 80, w, 6, TXT_M_SAVE)
+        menu_item(x + 4, yy + 96, w, 7, TXT_M_LOAD)
+        menu_item(x + 4, yy + 112, w, 8, TXT_M_VIEW .. "< " .. VIEW_NAME[view_mode == VM_ISO and 1 or 2] .. " >")
+        menu_item(x + 4, yy + 128, w, 9, TXT_MUSIC)
         draw_volume_bar(x + 4, yy + 128, 9, set_music)
-        menu_item(x + 4, yy + 144, 232, 10, TXT_SFX)
+        menu_item(x + 4, yy + 144, w, 10, TXT_SFX)
         draw_volume_bar(x + 4, yy + 144, 10, set_sfx)
-        menu_item(x + 4, yy + 160, 232, 11, TXT_CLICK .. " < " .. CLICK_NAME[set_click + 1] .. " >")
-        menu_item(x + 4, yy + 176, 232, 12, dev_label())
-        menu_item(x + 4, yy + 192, 232, 13, "QUIT TO TITLE")
+        menu_item(x + 4, yy + 160, w, 11, TXT_CLICK .. " < " .. CLICK_NAME[set_click + 1] .. " >")
+        menu_item(x + 4, yy + 176, w, 12, dev_label())
+        menu_item(x + 4, yy + 192, w, 13, TXT_M_LANG .. "< " .. LANG_NAME[set_lang + 1] .. " >")
+        menu_item(x + 4, yy + 208, w, 14, TXT_M_QUIT)
     elseif menu == MENU_BUILD then
         local x = 130
         local y = 6
         panel(x, y, 380, 306)
         col(255, 255, 255, 255)
-        txtc(320, y + 5, "BUILD")
+        txtc(320, y + 5, TXT_M_BUILD)
         for k = 1, TOOL_COUNT do
             local yy = y + 20 + (k - 1) * 16
             local locked = tool_locked(k)
@@ -1147,10 +1147,10 @@ function draw_menu()
             else
                 if kb_on then
                     col(140, 160, 190, 255)
-                    txt(x + 150, yy, HOTKEY_LABEL[k])
+                    txt(x + 176, yy, HOTKEY_LABEL[k])
                 end
                 col(255, 220, 110, 255)
-                txtr(x + 300, yy, tool_cost_part(k, 1))
+                txtr(x + 284, yy, tool_cost_part(k, 1))
                 if k > 1 and UPKEEP[TOOL_TYPE[k] + 1] > 0 then
                     col(255, 150, 120, 255)
                     txtr(x + 372, yy, tool_cost_part(k, 2))
@@ -1170,11 +1170,11 @@ function draw_menu()
         local y = 90
         panel(x, y, 200, 40 + (n + 1) * 16)
         col(255, 255, 255, 255)
-        txtc(320, y + 6, "SUMMON A DISASTER")
+        txtc(320, y + 6, TXT_M_DISTITLE)
         for k = 1, n do
             menu_item(x + 4, y + 26 + (k - 1) * 16, 192, k, EV_NAME[biome_event(biome, k)])
         end
-        menu_item(x + 4, y + 26 + n * 16, 192, n + 1, "BACK")
+        menu_item(x + 4, y + 26 + n * 16, 192, n + 1, TXT_M_BACK)
     else
         draw_slots_menu(150, 90, menu == MENU_SAVE)
     end
@@ -1202,7 +1202,7 @@ end
 function draw_slots_menu(x, y, saving)
     panel(x, y, 340, 112)
     col(255, 255, 255, 255)
-    if saving then txtc(320, y + 6, "SAVE TO MEMORY CARD") else txtc(320, y + 6, "LOAD FROM MEMORY CARD") end
+    if saving then txtc(320, y + 6, TXT_M_SAVET) else txtc(320, y + 6, TXT_M_LOADT) end
     if not card_ok() then
         col(255, 110, 90, 255)
         txtc(320, y + 92, TXT_NO_CARD_MENU)
@@ -1210,5 +1210,5 @@ function draw_slots_menu(x, y, saving)
     for k = 1, SAVE_SLOTS do
         menu_item(x + 4, y + 26 + (k - 1) * 16, 332, k, slot_label(k))
     end
-    menu_item(x + 4, y + 26 + SAVE_SLOTS * 16, 332, SAVE_SLOTS + 1, "BACK")
+    menu_item(x + 4, y + 26 + SAVE_SLOTS * 16, 332, SAVE_SLOTS + 1, TXT_M_BACK)
 end

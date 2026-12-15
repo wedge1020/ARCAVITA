@@ -128,7 +128,7 @@ def save_load(name, pre, post, expect):
     t += 30
     s1 += post(t)                                                       # change the view after the save: loading must undo it
     t += 80
-    s2, t = taps(t, ['START'] + ['DOWN'] * 12 + ['A'], gap=6)           # QUIT TO TITLE (the last row of the options menu)
+    s2, t = taps(t, ['START'] + ['DOWN'] * 13 + ['A'], gap=6)           # QUIT TO TITLE (the last row of the options menu)
     t += 40
     s3, t = taps(t, ['DOWN', 'A'], gap=8)                              # CONTINUE
     s4, t = taps(t + 10, ['A'], gap=8)                                  # slot 1

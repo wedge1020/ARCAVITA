@@ -27,13 +27,13 @@ B_CHASM = 4
 BIOME_COUNT = 4
 ```
 
-Everything else is in `src/biome.lua`, whose first line says how to use it: "Index with the biome id (1..4)". Names and descriptions are plain tables of strings:
+Everything else is in `src/biome.lua`, whose first line says how to use it: "Index with the biome id (1..4)". The names and descriptions are plain tables of strings too, but they live with the other words of the game in `src/text.lua` (chapter 18), inside the function that loads a language:
 
 ```lua
--- src/biome.lua
-BIOME_NAME   = { "ABYSSAL TRENCH", "HIGH ORBIT", "EMBER MOON", "DEEP CHASM" }
-BIOME_SHORT  = { "ABYSS", "ORBIT", "EMBER", "CHASM" }
-BIOME_DOME   = { "BUBBLE DOME", "SHIELD RING", "HEAT DOME", "CAVERN DOME" }
+-- src/text.lua
+    BIOME_NAME   = { "ABYSSAL TRENCH", "HIGH ORBIT", "EMBER MOON", "DEEP CHASM" }
+    BIOME_SHORT  = { "ABYSS", "ORBIT", "EMBER", "CHASM" }                -- the slot labels
+    BIOME_DOME   = { "BUBBLE DOME", "SHIELD RING", "HEAT DOME", "CAVERN DOME" }
 ```
 
 Lua tables start at 1 in the language, and a biome number is also an index, so there is no `+ 1` anywhere: `BIOME_NAME[biome]` is the name. The site-selection screen (`screens.lua`) shows the four with one loop over `BIOME_COUNT`, and the title screen cycles its backdrop through them with `title_biome % BIOME_COUNT + 1`. Neither knows the names.
@@ -147,7 +147,7 @@ The update for a rock is *the same branch* as for a meteor and for lava (`kind =
 
 **Music.** One more hint in `arcavita.lua`, `--#sound mus_chasm "assets/music/chasm.m4a"`, one line in `biome_music(b)`, and the file. As the README says, sound hints are positional: a new sound goes at the end of the list, because the order of the hints is the order of the sound ids in the cartridge.
 
-**Texts.** The strings the player reads, in the arrays of `biome.lua` (name, three description lines, `POWER_NAME`, `AIR_NAME`) and in the messages of `event_start`.
+**Texts.** The strings the player reads, in the arrays of `text.lua` and its translations (name, three description lines, `POWER_NAME`, `AIR_NAME`) and in the messages of `event_start`.
 
 ## Where the code still asks which biome
 
@@ -155,9 +155,7 @@ Not everything can be a table. A search for `B_CHASM` in the source finds these 
 
 ```lua
 -- src/events.lua
-        if biome == B_ABYSS then say("SEAQUAKE! Hull breaches are flooding the dome!", 3)
-        elseif biome == B_CHASM then say("TREMOR! Gas pockets are venting in the colony!", 3)
-        else say("QUAKE! Fires have broken out across the colony!", 3) end
+        say(MSG_QUAKE[biome], 3)
 ```
 
 The *event* is the same quake (3 to 8 buildings take damage); the word and the picture change. There are two ways to avoid the `if`: another table of messages per event and biome, or keeping the `if`. Tables win when the rows are many and the same everywhere; here there are three messages, and the `if` is shorter and easier to find. The rule of thumb in this code base is: **a number or a picture that a designer would want to change is a table row; a sentence of one place is allowed to be an `if`**.

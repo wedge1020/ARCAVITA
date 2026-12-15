@@ -130,11 +130,11 @@ The panels' text is built by `info_build()` into an array of 18 strings (`info_s
 
 ```lua
 -- src/ui.lua
-    info_line(9, "COLONY REPORT", 1)
-    info_line(10, "Residents " .. fmt_num(pop) .. "  Workers " .. fmt_num(workers), 0)
-    info_line(11, "Jobs: industry " .. fmt_num(jobs_work) .. " shops " .. fmt_num(jobs_mkt), 0)
-    info_line(12, "Power " .. power_sup .. " / " .. power_dem, 0)
-    info_line(13, "Air " .. air_sup .. " / " .. air_dem, 0)
+    info_line(9, TXT_I_REPORT, 1)
+    info_line(10, TXT_I_RES .. fmt_num(pop) .. TXT_I_WORKERS .. fmt_num(workers), 0)
+    info_line(11, TXT_I_JOBS .. fmt_num(jobs_work) .. TXT_I_SHOPS .. fmt_num(jobs_mkt), 0)
+    info_line(12, TXT_I_POWER .. power_sup .. " / " .. power_dem, 0)
+    info_line(13, TXT_I_AIR .. air_sup .. " / " .. air_dem, 0)
 ```
 
 ## Overlays
@@ -214,7 +214,7 @@ The same cache idea shows the **credit trend**: a thin line under the credits, f
 function hud_trend()
     hc_inc = income_last
     hc_upk = upkeep_last
-    local w = #hs_cred * FONT_W
+    local w = glyphs_of(hs_cred)[1] * FONT_W
     hc_trw = w
     tr_half = clamp(w // 2, TR_MINHALF, TR_MAXHALF)
     tr_cx = TR_X + w // 2

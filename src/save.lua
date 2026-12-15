@@ -15,7 +15,7 @@ slot_pop = {}
 -- a few bits of word 1 and never a word of its own):
 --   word 0: SET_MAGIC ("ARS1"); a card without it has no settings and the defaults stand
 --   word 1: bits 0-3 music volume (0..10), bits 4-7 sound effects volume (0..10), bit 8 mouse click (0 builds,
---           1 selects), bits 12-15 language (0 English; reserved), the other bits 0
+--           1 selects), bits 12-15 language (0 English, 1 Spanish, 2 French), the other bits 0
 --   words 2 to 7: reserved (0)
 SET_MAGIC = 0x41525331
 
@@ -33,6 +33,7 @@ function settings_load()
     set_sfx = clamp((w >> 4) & 15, 0, 10)
     set_click = (w >> 8) & 1
     set_lang = (w >> 12) & 15
+    if set_lang >= LANG_N then set_lang = 0 end         -- (a language this version does not know: English)
 end
 
 function settings_save()
@@ -66,10 +67,10 @@ function slots_scan()
 end
 
 function slot_label(k)
-    if not slot_ok[k] then return "SLOT " .. k .. "   - empty -" end
+    if not slot_ok[k] then return TXT_SLOT .. k .. TXT_SLOT_EMPTY end
     local m = slot_month[k]
-    return "SLOT " .. k .. "   " .. BIOME_SHORT[slot_biome[k]] .. "  Y" .. (m // 12 + 1) ..
-           " M" .. (m % 12 + 1) .. "  pop " .. fmt_num(slot_pop[k])
+    return TXT_SLOT .. k .. "   " .. BIOME_SHORT[slot_biome[k]] .. "  " .. TXT_YEAR .. (m // 12 + 1) ..
+           " " .. TXT_MONTH .. (m % 12 + 1) .. "  " .. TXT_POP .. fmt_num(slot_pop[k])
 end
 
 function any_save()
@@ -138,7 +139,7 @@ function save_game(s)
     memcard[b + 13] = sum
     memcard[b + 35] = unlocked            -- the build tree (0 in older saves: worked out again on loading)
     memcard[b] = SAVE_MAGIC
-    say("Colony saved to slot " .. (s + 1) .. ".", 4)
+    say(TXT_SAVED .. (s + 1) .. ".", 4)
     snd(snd_select)
 end
 
@@ -161,7 +162,7 @@ function load_game(s)
         p = p + 1
     end
     if sum ~= memcard[b + 13] then
-        say("That save is damaged and cannot be loaded.", 3)
+        say(TXT_DAMAGED, 3)
         snd(snd_error)
         return false
     end
@@ -228,7 +229,7 @@ function load_game(s)
     net_update()
     turrets_rebuild()
     quick_slot = s
-    say("Colony loaded from slot " .. (s + 1) .. ".", 4)
+    say(TXT_LOADED .. (s + 1) .. ".", 4)
     snd(snd_select)
     start_play(false)
     return true

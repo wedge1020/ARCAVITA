@@ -223,232 +223,2058 @@ R_FONT_124 = 218
 R_FONT_125 = 219
 R_FONT_126 = 220
 R_FONT = 126
+R_FONTX = 221
+FONTX_N = 70
 ATLAS_COUNT = 221
 TILE = 20
 FONT_W = 7
 FONT_H = 12
 
--- x, y, w, h, hotspot x, hotspot y (texture pixels), one region per row
-ATLAS_RECTS = {
-  0, 0, 368, 240, 0, 0,
-  0, 240, 368, 240, 0, 0,
-  0, 480, 368, 240, 0, 0,
-  0, 720, 368, 240, 0, 0,
-  369, 0, 20, 20, 0, 0,
-  390, 0, 20, 20, 0, 0,
-  411, 0, 20, 20, 0, 0,
-  432, 0, 20, 20, 0, 0,
-  453, 0, 20, 20, 0, 0,
-  474, 0, 20, 20, 0, 0,
-  495, 0, 20, 20, 0, 0,
-  516, 0, 20, 20, 0, 0,
-  537, 0, 20, 20, 0, 0,
-  558, 0, 20, 20, 0, 0,
-  579, 0, 4, 4, 0, 0,
-  584, 0, 80, 80, 0, 0,
-  665, 0, 80, 80, 0, 0,
-  746, 0, 80, 80, 0, 0,
-  827, 0, 80, 80, 0, 0,
-  908, 0, 80, 80, 0, 0,
-  369, 81, 80, 80, 0, 0,
-  450, 81, 80, 80, 0, 0,
-  531, 81, 80, 80, 0, 0,
-  612, 81, 6, 6, 0, 0,
-  619, 81, 20, 20, 0, 0,
-  640, 81, 20, 20, 0, 0,
-  661, 81, 20, 20, 0, 0,
-  682, 81, 20, 20, 0, 0,
-  703, 81, 20, 20, 0, 0,
-  724, 81, 20, 20, 0, 0,
-  745, 81, 20, 20, 0, 0,
-  766, 81, 20, 20, 0, 0,
-  787, 81, 20, 20, 0, 0,
-  808, 81, 20, 20, 0, 0,
-  829, 81, 20, 20, 0, 0,
-  850, 81, 20, 20, 0, 0,
-  871, 81, 20, 20, 0, 0,
-  892, 81, 20, 20, 0, 0,
-  913, 81, 20, 20, 0, 0,
-  934, 81, 20, 20, 0, 0,
-  955, 81, 20, 20, 0, 0,
-  976, 81, 20, 20, 0, 0,
-  997, 81, 20, 20, 0, 0,
-  369, 162, 20, 20, 0, 0,
-  390, 162, 20, 20, 0, 0,
-  411, 162, 20, 20, 0, 0,
-  432, 162, 20, 20, 0, 0,
-  453, 162, 20, 20, 0, 0,
-  474, 162, 20, 20, 0, 0,
-  495, 162, 20, 20, 0, 0,
-  516, 162, 20, 20, 0, 0,
-  537, 162, 20, 20, 0, 0,
-  558, 162, 20, 20, 0, 0,
-  579, 162, 20, 20, 0, 0,
-  600, 162, 20, 20, 0, 0,
-  621, 162, 20, 20, 0, 0,
-  642, 162, 20, 20, 0, 0,
-  663, 162, 20, 20, 0, 0,
-  684, 162, 20, 20, 0, 0,
-  705, 162, 20, 20, 0, 0,
-  726, 162, 20, 20, 0, 0,
-  747, 162, 20, 20, 0, 0,
-  768, 162, 20, 20, 0, 0,
-  789, 162, 20, 20, 0, 0,
-  810, 162, 20, 20, 0, 0,
-  831, 162, 20, 20, 0, 0,
-  852, 162, 20, 20, 0, 0,
-  873, 162, 20, 20, 0, 0,
-  894, 162, 20, 20, 0, 0,
-  915, 162, 20, 20, 0, 0,
-  936, 162, 16, 8, 4, 4,
-  953, 162, 20, 20, 0, 0,
-  974, 162, 20, 20, 0, 0,
-  995, 162, 20, 20, 0, 0,
-  369, 183, 18, 10, 4, 5,
-  388, 183, 14, 8, 4, 4,
-  403, 183, 10, 4, 5, 2,
-  414, 183, 5, 5, 2, 2,
-  420, 183, 5, 5, 2, 2,
-  426, 183, 8, 9, 0, 0,
-  435, 183, 20, 20, 0, 0,
-  456, 183, 20, 20, 0, 0,
-  477, 183, 20, 20, 0, 0,
-  498, 183, 20, 20, 0, 0,
-  519, 183, 20, 20, 0, 0,
-  540, 183, 20, 20, 0, 0,
-  561, 183, 20, 20, 0, 0,
-  582, 183, 20, 20, 0, 0,
-  603, 183, 20, 20, 0, 0,
-  624, 183, 20, 20, 0, 0,
-  645, 183, 20, 20, 0, 0,
-  666, 183, 20, 20, 0, 0,
-  687, 183, 24, 24, 2, 2,
-  712, 183, 64, 32, 32, 16,
-  777, 183, 64, 32, 32, 16,
-  842, 183, 18, 14, 9, 7,
-  861, 183, 12, 12, 6, 6,
-  874, 183, 12, 12, 6, 6,
-  887, 183, 12, 12, 6, 6,
-  900, 183, 15, 10, 7, 5,
-  916, 183, 15, 10, 7, 5,
-  932, 183, 18, 16, 8, 8,
-  951, 183, 12, 12, 6, 6,
-  964, 183, 10, 3, 5, 1,
-  975, 183, 4, 3, 0, 1,
-  980, 183, 32, 32, 16, 16,
-  369, 216, 32, 32, 16, 16,
-  402, 216, 32, 32, 16, 16,
-  435, 216, 32, 32, 16, 16,
-  468, 216, 32, 32, 16, 16,
-  501, 216, 8, 8, 4, 4,
-  510, 216, 24, 24, 12, 12,
-  535, 216, 48, 48, 24, 24,
-  584, 216, 17, 23, 1, 1,
-  602, 216, 16, 16, 8, 8,
-  619, 216, 6, 6, 3, 3,
-  626, 216, 28, 28, 4, 4,
-  655, 216, 56, 28, 28, 14,
-  712, 216, 14, 14, 0, 0,
-  727, 216, 14, 14, 0, 0,
-  742, 216, 14, 14, 0, 0,
-  757, 216, 14, 14, 0, 0,
-  772, 216, 14, 14, 0, 0,
-  787, 216, 14, 14, 0, 0,
-  802, 216, 14, 14, 0, 0,
-  369, 290, 400, 84, 0, 0,
-  770, 290, 8, 12, 0, 0,
-  779, 290, 8, 12, 0, 0,
-  788, 290, 8, 12, 0, 0,
-  797, 290, 8, 12, 0, 0,
-  806, 290, 8, 12, 0, 0,
-  815, 290, 8, 12, 0, 0,
-  824, 290, 8, 12, 0, 0,
-  833, 290, 8, 12, 0, 0,
-  842, 290, 8, 12, 0, 0,
-  851, 290, 8, 12, 0, 0,
-  860, 290, 8, 12, 0, 0,
-  869, 290, 8, 12, 0, 0,
-  878, 290, 8, 12, 0, 0,
-  887, 290, 8, 12, 0, 0,
-  896, 290, 8, 12, 0, 0,
-  905, 290, 8, 12, 0, 0,
-  914, 290, 8, 12, 0, 0,
-  923, 290, 8, 12, 0, 0,
-  932, 290, 8, 12, 0, 0,
-  941, 290, 8, 12, 0, 0,
-  950, 290, 8, 12, 0, 0,
-  959, 290, 8, 12, 0, 0,
-  968, 290, 8, 12, 0, 0,
-  977, 290, 8, 12, 0, 0,
-  986, 290, 8, 12, 0, 0,
-  995, 290, 8, 12, 0, 0,
-  1004, 290, 8, 12, 0, 0,
-  1013, 290, 8, 12, 0, 0,
-  369, 375, 8, 12, 0, 0,
-  378, 375, 8, 12, 0, 0,
-  387, 375, 8, 12, 0, 0,
-  396, 375, 8, 12, 0, 0,
-  405, 375, 8, 12, 0, 0,
-  414, 375, 8, 12, 0, 0,
-  423, 375, 8, 12, 0, 0,
-  432, 375, 8, 12, 0, 0,
-  441, 375, 8, 12, 0, 0,
-  450, 375, 8, 12, 0, 0,
-  459, 375, 8, 12, 0, 0,
-  468, 375, 8, 12, 0, 0,
-  477, 375, 8, 12, 0, 0,
-  486, 375, 8, 12, 0, 0,
-  495, 375, 8, 12, 0, 0,
-  504, 375, 8, 12, 0, 0,
-  513, 375, 8, 12, 0, 0,
-  522, 375, 8, 12, 0, 0,
-  531, 375, 8, 12, 0, 0,
-  540, 375, 8, 12, 0, 0,
-  549, 375, 8, 12, 0, 0,
-  558, 375, 8, 12, 0, 0,
-  567, 375, 8, 12, 0, 0,
-  576, 375, 8, 12, 0, 0,
-  585, 375, 8, 12, 0, 0,
-  594, 375, 8, 12, 0, 0,
-  603, 375, 8, 12, 0, 0,
-  612, 375, 8, 12, 0, 0,
-  621, 375, 8, 12, 0, 0,
-  630, 375, 8, 12, 0, 0,
-  639, 375, 8, 12, 0, 0,
-  648, 375, 8, 12, 0, 0,
-  657, 375, 8, 12, 0, 0,
-  666, 375, 8, 12, 0, 0,
-  675, 375, 8, 12, 0, 0,
-  684, 375, 8, 12, 0, 0,
-  693, 375, 8, 12, 0, 0,
-  702, 375, 8, 12, 0, 0,
-  711, 375, 8, 12, 0, 0,
-  720, 375, 8, 12, 0, 0,
-  729, 375, 8, 12, 0, 0,
-  738, 375, 8, 12, 0, 0,
-  747, 375, 8, 12, 0, 0,
-  756, 375, 8, 12, 0, 0,
-  765, 375, 8, 12, 0, 0,
-  774, 375, 8, 12, 0, 0,
-  783, 375, 8, 12, 0, 0,
-  792, 375, 8, 12, 0, 0,
-  801, 375, 8, 12, 0, 0,
-  810, 375, 8, 12, 0, 0,
-  819, 375, 8, 12, 0, 0,
-  828, 375, 8, 12, 0, 0,
-  837, 375, 8, 12, 0, 0,
-  846, 375, 8, 12, 0, 0,
-  855, 375, 8, 12, 0, 0,
-  864, 375, 8, 12, 0, 0,
-  873, 375, 8, 12, 0, 0,
-  882, 375, 8, 12, 0, 0,
-  891, 375, 8, 12, 0, 0,
-  900, 375, 8, 12, 0, 0,
-  909, 375, 8, 12, 0, 0,
-  918, 375, 8, 12, 0, 0,
-  927, 375, 8, 12, 0, 0,
-  936, 375, 8, 12, 0, 0,
-  945, 375, 8, 12, 0, 0,
-  954, 375, 8, 12, 0, 0,
-  963, 375, 8, 12, 0, 0,
-}
+-- The regions defined at boot (one block of port writes each; see make_atlas.py)
+function atlas_define()
+    ioports.gpu.texture = atlas
+    ioports.gpu.region = 0
+    ioports.gpu.minX = 0
+    ioports.gpu.minY = 0
+    ioports.gpu.maxX = 367
+    ioports.gpu.maxY = 239
+    ioports.gpu.hotX = 0
+    ioports.gpu.hotY = 0
+    ioports.gpu.region = 1
+    ioports.gpu.minX = 0
+    ioports.gpu.minY = 240
+    ioports.gpu.maxX = 367
+    ioports.gpu.maxY = 479
+    ioports.gpu.hotX = 0
+    ioports.gpu.hotY = 240
+    ioports.gpu.region = 2
+    ioports.gpu.minX = 0
+    ioports.gpu.minY = 480
+    ioports.gpu.maxX = 367
+    ioports.gpu.maxY = 719
+    ioports.gpu.hotX = 0
+    ioports.gpu.hotY = 480
+    ioports.gpu.region = 3
+    ioports.gpu.minX = 0
+    ioports.gpu.minY = 720
+    ioports.gpu.maxX = 367
+    ioports.gpu.maxY = 959
+    ioports.gpu.hotX = 0
+    ioports.gpu.hotY = 720
+    ioports.gpu.region = 4
+    ioports.gpu.minX = 369
+    ioports.gpu.minY = 0
+    ioports.gpu.maxX = 388
+    ioports.gpu.maxY = 19
+    ioports.gpu.hotX = 369
+    ioports.gpu.hotY = 0
+    ioports.gpu.region = 5
+    ioports.gpu.minX = 390
+    ioports.gpu.minY = 0
+    ioports.gpu.maxX = 409
+    ioports.gpu.maxY = 19
+    ioports.gpu.hotX = 390
+    ioports.gpu.hotY = 0
+    ioports.gpu.region = 6
+    ioports.gpu.minX = 411
+    ioports.gpu.minY = 0
+    ioports.gpu.maxX = 430
+    ioports.gpu.maxY = 19
+    ioports.gpu.hotX = 411
+    ioports.gpu.hotY = 0
+    ioports.gpu.region = 7
+    ioports.gpu.minX = 432
+    ioports.gpu.minY = 0
+    ioports.gpu.maxX = 451
+    ioports.gpu.maxY = 19
+    ioports.gpu.hotX = 432
+    ioports.gpu.hotY = 0
+    ioports.gpu.region = 8
+    ioports.gpu.minX = 453
+    ioports.gpu.minY = 0
+    ioports.gpu.maxX = 472
+    ioports.gpu.maxY = 19
+    ioports.gpu.hotX = 453
+    ioports.gpu.hotY = 0
+    ioports.gpu.region = 9
+    ioports.gpu.minX = 474
+    ioports.gpu.minY = 0
+    ioports.gpu.maxX = 493
+    ioports.gpu.maxY = 19
+    ioports.gpu.hotX = 474
+    ioports.gpu.hotY = 0
+    ioports.gpu.region = 10
+    ioports.gpu.minX = 495
+    ioports.gpu.minY = 0
+    ioports.gpu.maxX = 514
+    ioports.gpu.maxY = 19
+    ioports.gpu.hotX = 495
+    ioports.gpu.hotY = 0
+    ioports.gpu.region = 11
+    ioports.gpu.minX = 516
+    ioports.gpu.minY = 0
+    ioports.gpu.maxX = 535
+    ioports.gpu.maxY = 19
+    ioports.gpu.hotX = 516
+    ioports.gpu.hotY = 0
+    ioports.gpu.region = 12
+    ioports.gpu.minX = 537
+    ioports.gpu.minY = 0
+    ioports.gpu.maxX = 556
+    ioports.gpu.maxY = 19
+    ioports.gpu.hotX = 537
+    ioports.gpu.hotY = 0
+    ioports.gpu.region = 13
+    ioports.gpu.minX = 558
+    ioports.gpu.minY = 0
+    ioports.gpu.maxX = 577
+    ioports.gpu.maxY = 19
+    ioports.gpu.hotX = 558
+    ioports.gpu.hotY = 0
+    ioports.gpu.region = 14
+    ioports.gpu.minX = 579
+    ioports.gpu.minY = 0
+    ioports.gpu.maxX = 582
+    ioports.gpu.maxY = 3
+    ioports.gpu.hotX = 579
+    ioports.gpu.hotY = 0
+    ioports.gpu.region = 15
+    ioports.gpu.minX = 584
+    ioports.gpu.minY = 0
+    ioports.gpu.maxX = 663
+    ioports.gpu.maxY = 79
+    ioports.gpu.hotX = 584
+    ioports.gpu.hotY = 0
+    ioports.gpu.region = 16
+    ioports.gpu.minX = 665
+    ioports.gpu.minY = 0
+    ioports.gpu.maxX = 744
+    ioports.gpu.maxY = 79
+    ioports.gpu.hotX = 665
+    ioports.gpu.hotY = 0
+    ioports.gpu.region = 17
+    ioports.gpu.minX = 746
+    ioports.gpu.minY = 0
+    ioports.gpu.maxX = 825
+    ioports.gpu.maxY = 79
+    ioports.gpu.hotX = 746
+    ioports.gpu.hotY = 0
+    ioports.gpu.region = 18
+    ioports.gpu.minX = 827
+    ioports.gpu.minY = 0
+    ioports.gpu.maxX = 906
+    ioports.gpu.maxY = 79
+    ioports.gpu.hotX = 827
+    ioports.gpu.hotY = 0
+    ioports.gpu.region = 19
+    ioports.gpu.minX = 908
+    ioports.gpu.minY = 0
+    ioports.gpu.maxX = 987
+    ioports.gpu.maxY = 79
+    ioports.gpu.hotX = 908
+    ioports.gpu.hotY = 0
+    ioports.gpu.region = 20
+    ioports.gpu.minX = 369
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 448
+    ioports.gpu.maxY = 160
+    ioports.gpu.hotX = 369
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 21
+    ioports.gpu.minX = 450
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 529
+    ioports.gpu.maxY = 160
+    ioports.gpu.hotX = 450
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 22
+    ioports.gpu.minX = 531
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 610
+    ioports.gpu.maxY = 160
+    ioports.gpu.hotX = 531
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 23
+    ioports.gpu.minX = 612
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 617
+    ioports.gpu.maxY = 86
+    ioports.gpu.hotX = 612
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 24
+    ioports.gpu.minX = 619
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 638
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 619
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 25
+    ioports.gpu.minX = 640
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 659
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 640
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 26
+    ioports.gpu.minX = 661
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 680
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 661
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 27
+    ioports.gpu.minX = 682
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 701
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 682
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 28
+    ioports.gpu.minX = 703
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 722
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 703
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 29
+    ioports.gpu.minX = 724
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 743
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 724
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 30
+    ioports.gpu.minX = 745
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 764
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 745
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 31
+    ioports.gpu.minX = 766
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 785
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 766
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 32
+    ioports.gpu.minX = 787
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 806
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 787
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 33
+    ioports.gpu.minX = 808
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 827
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 808
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 34
+    ioports.gpu.minX = 829
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 848
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 829
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 35
+    ioports.gpu.minX = 850
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 869
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 850
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 36
+    ioports.gpu.minX = 871
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 890
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 871
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 37
+    ioports.gpu.minX = 892
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 911
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 892
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 38
+    ioports.gpu.minX = 913
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 932
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 913
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 39
+    ioports.gpu.minX = 934
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 953
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 934
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 40
+    ioports.gpu.minX = 955
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 974
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 955
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 41
+    ioports.gpu.minX = 976
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 995
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 976
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 42
+    ioports.gpu.minX = 997
+    ioports.gpu.minY = 81
+    ioports.gpu.maxX = 1016
+    ioports.gpu.maxY = 100
+    ioports.gpu.hotX = 997
+    ioports.gpu.hotY = 81
+    ioports.gpu.region = 43
+    ioports.gpu.minX = 369
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 388
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 369
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 44
+    ioports.gpu.minX = 390
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 409
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 390
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 45
+    ioports.gpu.minX = 411
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 430
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 411
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 46
+    ioports.gpu.minX = 432
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 451
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 432
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 47
+    ioports.gpu.minX = 453
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 472
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 453
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 48
+    ioports.gpu.minX = 474
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 493
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 474
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 49
+    ioports.gpu.minX = 495
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 514
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 495
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 50
+    ioports.gpu.minX = 516
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 535
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 516
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 51
+    ioports.gpu.minX = 537
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 556
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 537
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 52
+    ioports.gpu.minX = 558
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 577
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 558
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 53
+    ioports.gpu.minX = 579
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 598
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 579
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 54
+    ioports.gpu.minX = 600
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 619
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 600
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 55
+    ioports.gpu.minX = 621
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 640
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 621
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 56
+    ioports.gpu.minX = 642
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 661
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 642
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 57
+    ioports.gpu.minX = 663
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 682
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 663
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 58
+    ioports.gpu.minX = 684
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 703
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 684
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 59
+    ioports.gpu.minX = 705
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 724
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 705
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 60
+    ioports.gpu.minX = 726
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 745
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 726
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 61
+    ioports.gpu.minX = 747
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 766
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 747
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 62
+    ioports.gpu.minX = 768
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 787
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 768
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 63
+    ioports.gpu.minX = 789
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 808
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 789
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 64
+    ioports.gpu.minX = 810
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 829
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 810
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 65
+    ioports.gpu.minX = 831
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 850
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 831
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 66
+    ioports.gpu.minX = 852
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 871
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 852
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 67
+    ioports.gpu.minX = 873
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 892
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 873
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 68
+    ioports.gpu.minX = 894
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 913
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 894
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 69
+    ioports.gpu.minX = 915
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 934
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 915
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 70
+    ioports.gpu.minX = 936
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 951
+    ioports.gpu.maxY = 169
+    ioports.gpu.hotX = 940
+    ioports.gpu.hotY = 166
+    ioports.gpu.region = 71
+    ioports.gpu.minX = 953
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 972
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 953
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 72
+    ioports.gpu.minX = 974
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 993
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 974
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 73
+    ioports.gpu.minX = 995
+    ioports.gpu.minY = 162
+    ioports.gpu.maxX = 1014
+    ioports.gpu.maxY = 181
+    ioports.gpu.hotX = 995
+    ioports.gpu.hotY = 162
+    ioports.gpu.region = 74
+    ioports.gpu.minX = 369
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 386
+    ioports.gpu.maxY = 192
+    ioports.gpu.hotX = 373
+    ioports.gpu.hotY = 188
+    ioports.gpu.region = 75
+    ioports.gpu.minX = 388
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 401
+    ioports.gpu.maxY = 190
+    ioports.gpu.hotX = 392
+    ioports.gpu.hotY = 187
+    ioports.gpu.region = 76
+    ioports.gpu.minX = 403
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 412
+    ioports.gpu.maxY = 186
+    ioports.gpu.hotX = 408
+    ioports.gpu.hotY = 185
+    ioports.gpu.region = 77
+    ioports.gpu.minX = 414
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 418
+    ioports.gpu.maxY = 187
+    ioports.gpu.hotX = 416
+    ioports.gpu.hotY = 185
+    ioports.gpu.region = 78
+    ioports.gpu.minX = 420
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 424
+    ioports.gpu.maxY = 187
+    ioports.gpu.hotX = 422
+    ioports.gpu.hotY = 185
+    ioports.gpu.region = 79
+    ioports.gpu.minX = 426
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 433
+    ioports.gpu.maxY = 191
+    ioports.gpu.hotX = 426
+    ioports.gpu.hotY = 183
+    ioports.gpu.region = 80
+    ioports.gpu.minX = 435
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 454
+    ioports.gpu.maxY = 202
+    ioports.gpu.hotX = 435
+    ioports.gpu.hotY = 183
+    ioports.gpu.region = 81
+    ioports.gpu.minX = 456
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 475
+    ioports.gpu.maxY = 202
+    ioports.gpu.hotX = 456
+    ioports.gpu.hotY = 183
+    ioports.gpu.region = 82
+    ioports.gpu.minX = 477
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 496
+    ioports.gpu.maxY = 202
+    ioports.gpu.hotX = 477
+    ioports.gpu.hotY = 183
+    ioports.gpu.region = 83
+    ioports.gpu.minX = 498
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 517
+    ioports.gpu.maxY = 202
+    ioports.gpu.hotX = 498
+    ioports.gpu.hotY = 183
+    ioports.gpu.region = 84
+    ioports.gpu.minX = 519
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 538
+    ioports.gpu.maxY = 202
+    ioports.gpu.hotX = 519
+    ioports.gpu.hotY = 183
+    ioports.gpu.region = 85
+    ioports.gpu.minX = 540
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 559
+    ioports.gpu.maxY = 202
+    ioports.gpu.hotX = 540
+    ioports.gpu.hotY = 183
+    ioports.gpu.region = 86
+    ioports.gpu.minX = 561
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 580
+    ioports.gpu.maxY = 202
+    ioports.gpu.hotX = 561
+    ioports.gpu.hotY = 183
+    ioports.gpu.region = 87
+    ioports.gpu.minX = 582
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 601
+    ioports.gpu.maxY = 202
+    ioports.gpu.hotX = 582
+    ioports.gpu.hotY = 183
+    ioports.gpu.region = 88
+    ioports.gpu.minX = 603
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 622
+    ioports.gpu.maxY = 202
+    ioports.gpu.hotX = 603
+    ioports.gpu.hotY = 183
+    ioports.gpu.region = 89
+    ioports.gpu.minX = 624
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 643
+    ioports.gpu.maxY = 202
+    ioports.gpu.hotX = 624
+    ioports.gpu.hotY = 183
+    ioports.gpu.region = 90
+    ioports.gpu.minX = 645
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 664
+    ioports.gpu.maxY = 202
+    ioports.gpu.hotX = 645
+    ioports.gpu.hotY = 183
+    ioports.gpu.region = 91
+    ioports.gpu.minX = 666
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 685
+    ioports.gpu.maxY = 202
+    ioports.gpu.hotX = 666
+    ioports.gpu.hotY = 183
+    ioports.gpu.region = 92
+    ioports.gpu.minX = 687
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 710
+    ioports.gpu.maxY = 206
+    ioports.gpu.hotX = 689
+    ioports.gpu.hotY = 185
+    ioports.gpu.region = 93
+    ioports.gpu.minX = 712
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 775
+    ioports.gpu.maxY = 214
+    ioports.gpu.hotX = 744
+    ioports.gpu.hotY = 199
+    ioports.gpu.region = 94
+    ioports.gpu.minX = 777
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 840
+    ioports.gpu.maxY = 214
+    ioports.gpu.hotX = 809
+    ioports.gpu.hotY = 199
+    ioports.gpu.region = 95
+    ioports.gpu.minX = 842
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 859
+    ioports.gpu.maxY = 196
+    ioports.gpu.hotX = 851
+    ioports.gpu.hotY = 190
+    ioports.gpu.region = 96
+    ioports.gpu.minX = 861
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 872
+    ioports.gpu.maxY = 194
+    ioports.gpu.hotX = 867
+    ioports.gpu.hotY = 189
+    ioports.gpu.region = 97
+    ioports.gpu.minX = 874
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 885
+    ioports.gpu.maxY = 194
+    ioports.gpu.hotX = 880
+    ioports.gpu.hotY = 189
+    ioports.gpu.region = 98
+    ioports.gpu.minX = 887
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 898
+    ioports.gpu.maxY = 194
+    ioports.gpu.hotX = 893
+    ioports.gpu.hotY = 189
+    ioports.gpu.region = 99
+    ioports.gpu.minX = 900
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 914
+    ioports.gpu.maxY = 192
+    ioports.gpu.hotX = 907
+    ioports.gpu.hotY = 188
+    ioports.gpu.region = 100
+    ioports.gpu.minX = 916
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 930
+    ioports.gpu.maxY = 192
+    ioports.gpu.hotX = 923
+    ioports.gpu.hotY = 188
+    ioports.gpu.region = 101
+    ioports.gpu.minX = 932
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 949
+    ioports.gpu.maxY = 198
+    ioports.gpu.hotX = 940
+    ioports.gpu.hotY = 191
+    ioports.gpu.region = 102
+    ioports.gpu.minX = 951
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 962
+    ioports.gpu.maxY = 194
+    ioports.gpu.hotX = 957
+    ioports.gpu.hotY = 189
+    ioports.gpu.region = 103
+    ioports.gpu.minX = 964
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 973
+    ioports.gpu.maxY = 185
+    ioports.gpu.hotX = 969
+    ioports.gpu.hotY = 184
+    ioports.gpu.region = 104
+    ioports.gpu.minX = 975
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 978
+    ioports.gpu.maxY = 185
+    ioports.gpu.hotX = 975
+    ioports.gpu.hotY = 184
+    ioports.gpu.region = 105
+    ioports.gpu.minX = 980
+    ioports.gpu.minY = 183
+    ioports.gpu.maxX = 1011
+    ioports.gpu.maxY = 214
+    ioports.gpu.hotX = 996
+    ioports.gpu.hotY = 199
+    ioports.gpu.region = 106
+    ioports.gpu.minX = 369
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 400
+    ioports.gpu.maxY = 247
+    ioports.gpu.hotX = 385
+    ioports.gpu.hotY = 232
+    ioports.gpu.region = 107
+    ioports.gpu.minX = 402
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 433
+    ioports.gpu.maxY = 247
+    ioports.gpu.hotX = 418
+    ioports.gpu.hotY = 232
+    ioports.gpu.region = 108
+    ioports.gpu.minX = 435
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 466
+    ioports.gpu.maxY = 247
+    ioports.gpu.hotX = 451
+    ioports.gpu.hotY = 232
+    ioports.gpu.region = 109
+    ioports.gpu.minX = 468
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 499
+    ioports.gpu.maxY = 247
+    ioports.gpu.hotX = 484
+    ioports.gpu.hotY = 232
+    ioports.gpu.region = 110
+    ioports.gpu.minX = 501
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 508
+    ioports.gpu.maxY = 223
+    ioports.gpu.hotX = 505
+    ioports.gpu.hotY = 220
+    ioports.gpu.region = 111
+    ioports.gpu.minX = 510
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 533
+    ioports.gpu.maxY = 239
+    ioports.gpu.hotX = 522
+    ioports.gpu.hotY = 228
+    ioports.gpu.region = 112
+    ioports.gpu.minX = 535
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 582
+    ioports.gpu.maxY = 263
+    ioports.gpu.hotX = 559
+    ioports.gpu.hotY = 240
+    ioports.gpu.region = 113
+    ioports.gpu.minX = 584
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 600
+    ioports.gpu.maxY = 238
+    ioports.gpu.hotX = 585
+    ioports.gpu.hotY = 217
+    ioports.gpu.region = 114
+    ioports.gpu.minX = 602
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 617
+    ioports.gpu.maxY = 231
+    ioports.gpu.hotX = 610
+    ioports.gpu.hotY = 224
+    ioports.gpu.region = 115
+    ioports.gpu.minX = 619
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 624
+    ioports.gpu.maxY = 221
+    ioports.gpu.hotX = 622
+    ioports.gpu.hotY = 219
+    ioports.gpu.region = 116
+    ioports.gpu.minX = 626
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 653
+    ioports.gpu.maxY = 243
+    ioports.gpu.hotX = 630
+    ioports.gpu.hotY = 220
+    ioports.gpu.region = 117
+    ioports.gpu.minX = 655
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 710
+    ioports.gpu.maxY = 243
+    ioports.gpu.hotX = 683
+    ioports.gpu.hotY = 230
+    ioports.gpu.region = 118
+    ioports.gpu.minX = 712
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 725
+    ioports.gpu.maxY = 229
+    ioports.gpu.hotX = 712
+    ioports.gpu.hotY = 216
+    ioports.gpu.region = 119
+    ioports.gpu.minX = 727
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 740
+    ioports.gpu.maxY = 229
+    ioports.gpu.hotX = 727
+    ioports.gpu.hotY = 216
+    ioports.gpu.region = 120
+    ioports.gpu.minX = 742
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 755
+    ioports.gpu.maxY = 229
+    ioports.gpu.hotX = 742
+    ioports.gpu.hotY = 216
+    ioports.gpu.region = 121
+    ioports.gpu.minX = 757
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 770
+    ioports.gpu.maxY = 229
+    ioports.gpu.hotX = 757
+    ioports.gpu.hotY = 216
+    ioports.gpu.region = 122
+    ioports.gpu.minX = 772
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 785
+    ioports.gpu.maxY = 229
+    ioports.gpu.hotX = 772
+    ioports.gpu.hotY = 216
+    ioports.gpu.region = 123
+    ioports.gpu.minX = 787
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 800
+    ioports.gpu.maxY = 229
+    ioports.gpu.hotX = 787
+    ioports.gpu.hotY = 216
+    ioports.gpu.region = 124
+    ioports.gpu.minX = 802
+    ioports.gpu.minY = 216
+    ioports.gpu.maxX = 815
+    ioports.gpu.maxY = 229
+    ioports.gpu.hotX = 802
+    ioports.gpu.hotY = 216
+    ioports.gpu.region = 125
+    ioports.gpu.minX = 369
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 768
+    ioports.gpu.maxY = 373
+    ioports.gpu.hotX = 369
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 126
+    ioports.gpu.minX = 770
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 777
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 770
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 127
+    ioports.gpu.minX = 779
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 786
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 779
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 128
+    ioports.gpu.minX = 788
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 795
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 788
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 129
+    ioports.gpu.minX = 797
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 804
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 797
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 130
+    ioports.gpu.minX = 806
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 813
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 806
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 131
+    ioports.gpu.minX = 815
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 822
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 815
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 132
+    ioports.gpu.minX = 824
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 831
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 824
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 133
+    ioports.gpu.minX = 833
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 840
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 833
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 134
+    ioports.gpu.minX = 842
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 849
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 842
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 135
+    ioports.gpu.minX = 851
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 858
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 851
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 136
+    ioports.gpu.minX = 860
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 867
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 860
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 137
+    ioports.gpu.minX = 869
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 876
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 869
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 138
+    ioports.gpu.minX = 878
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 885
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 878
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 139
+    ioports.gpu.minX = 887
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 894
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 887
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 140
+    ioports.gpu.minX = 896
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 903
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 896
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 141
+    ioports.gpu.minX = 905
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 912
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 905
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 142
+    ioports.gpu.minX = 914
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 921
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 914
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 143
+    ioports.gpu.minX = 923
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 930
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 923
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 144
+    ioports.gpu.minX = 932
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 939
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 932
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 145
+    ioports.gpu.minX = 941
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 948
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 941
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 146
+    ioports.gpu.minX = 950
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 957
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 950
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 147
+    ioports.gpu.minX = 959
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 966
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 959
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 148
+    ioports.gpu.minX = 968
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 975
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 968
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 149
+    ioports.gpu.minX = 977
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 984
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 977
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 150
+    ioports.gpu.minX = 986
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 993
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 986
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 151
+    ioports.gpu.minX = 995
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 1002
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 995
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 152
+    ioports.gpu.minX = 1004
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 1011
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 1004
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 153
+    ioports.gpu.minX = 1013
+    ioports.gpu.minY = 290
+    ioports.gpu.maxX = 1020
+    ioports.gpu.maxY = 301
+    ioports.gpu.hotX = 1013
+    ioports.gpu.hotY = 290
+    ioports.gpu.region = 154
+    ioports.gpu.minX = 369
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 376
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 369
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 155
+    ioports.gpu.minX = 378
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 385
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 378
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 156
+    ioports.gpu.minX = 387
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 394
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 387
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 157
+    ioports.gpu.minX = 396
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 403
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 396
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 158
+    ioports.gpu.minX = 405
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 412
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 405
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 159
+    ioports.gpu.minX = 414
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 421
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 414
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 160
+    ioports.gpu.minX = 423
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 430
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 423
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 161
+    ioports.gpu.minX = 432
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 439
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 432
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 162
+    ioports.gpu.minX = 441
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 448
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 441
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 163
+    ioports.gpu.minX = 450
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 457
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 450
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 164
+    ioports.gpu.minX = 459
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 466
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 459
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 165
+    ioports.gpu.minX = 468
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 475
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 468
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 166
+    ioports.gpu.minX = 477
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 484
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 477
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 167
+    ioports.gpu.minX = 486
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 493
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 486
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 168
+    ioports.gpu.minX = 495
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 502
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 495
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 169
+    ioports.gpu.minX = 504
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 511
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 504
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 170
+    ioports.gpu.minX = 513
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 520
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 513
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 171
+    ioports.gpu.minX = 522
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 529
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 522
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 172
+    ioports.gpu.minX = 531
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 538
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 531
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 173
+    ioports.gpu.minX = 540
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 547
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 540
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 174
+    ioports.gpu.minX = 549
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 556
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 549
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 175
+    ioports.gpu.minX = 558
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 565
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 558
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 176
+    ioports.gpu.minX = 567
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 574
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 567
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 177
+    ioports.gpu.minX = 576
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 583
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 576
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 178
+    ioports.gpu.minX = 585
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 592
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 585
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 179
+    ioports.gpu.minX = 594
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 601
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 594
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 180
+    ioports.gpu.minX = 603
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 610
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 603
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 181
+    ioports.gpu.minX = 612
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 619
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 612
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 182
+    ioports.gpu.minX = 621
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 628
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 621
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 183
+    ioports.gpu.minX = 630
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 637
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 630
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 184
+    ioports.gpu.minX = 639
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 646
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 639
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 185
+    ioports.gpu.minX = 648
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 655
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 648
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 186
+    ioports.gpu.minX = 657
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 664
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 657
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 187
+    ioports.gpu.minX = 666
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 673
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 666
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 188
+    ioports.gpu.minX = 675
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 682
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 675
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 189
+    ioports.gpu.minX = 684
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 691
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 684
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 190
+    ioports.gpu.minX = 693
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 700
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 693
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 191
+    ioports.gpu.minX = 702
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 709
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 702
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 192
+    ioports.gpu.minX = 711
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 718
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 711
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 193
+    ioports.gpu.minX = 720
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 727
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 720
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 194
+    ioports.gpu.minX = 729
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 736
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 729
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 195
+    ioports.gpu.minX = 738
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 745
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 738
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 196
+    ioports.gpu.minX = 747
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 754
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 747
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 197
+    ioports.gpu.minX = 756
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 763
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 756
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 198
+    ioports.gpu.minX = 765
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 772
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 765
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 199
+    ioports.gpu.minX = 774
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 781
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 774
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 200
+    ioports.gpu.minX = 783
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 790
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 783
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 201
+    ioports.gpu.minX = 792
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 799
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 792
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 202
+    ioports.gpu.minX = 801
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 808
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 801
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 203
+    ioports.gpu.minX = 810
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 817
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 810
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 204
+    ioports.gpu.minX = 819
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 826
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 819
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 205
+    ioports.gpu.minX = 828
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 835
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 828
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 206
+    ioports.gpu.minX = 837
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 844
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 837
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 207
+    ioports.gpu.minX = 846
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 853
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 846
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 208
+    ioports.gpu.minX = 855
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 862
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 855
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 209
+    ioports.gpu.minX = 864
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 871
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 864
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 210
+    ioports.gpu.minX = 873
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 880
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 873
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 211
+    ioports.gpu.minX = 882
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 889
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 882
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 212
+    ioports.gpu.minX = 891
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 898
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 891
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 213
+    ioports.gpu.minX = 900
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 907
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 900
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 214
+    ioports.gpu.minX = 909
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 916
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 909
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 215
+    ioports.gpu.minX = 918
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 925
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 918
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 216
+    ioports.gpu.minX = 927
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 934
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 927
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 217
+    ioports.gpu.minX = 936
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 943
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 936
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 218
+    ioports.gpu.minX = 945
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 952
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 945
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 219
+    ioports.gpu.minX = 954
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 961
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 954
+    ioports.gpu.hotY = 375
+    ioports.gpu.region = 220
+    ioports.gpu.minX = 963
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 970
+    ioports.gpu.maxY = 386
+    ioports.gpu.hotX = 963
+    ioports.gpu.hotY = 375
+end
+
+-- The accented letters (regions R_FONTX ... R_FONTX + FONTX_N - 1) are defined when a language that needs them is chosen
+-- (atlas_define_accents in util.lua).
+function atlas_define_fontx()
+    ioports.gpu.texture = atlas
+    ioports.gpu.region = 221
+    ioports.gpu.minX = 972
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 979
+    ioports.gpu.maxY = 388
+    ioports.gpu.hotX = 972
+    ioports.gpu.hotY = 377
+    ioports.gpu.region = 222
+    ioports.gpu.minX = 981
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 988
+    ioports.gpu.maxY = 388
+    ioports.gpu.hotX = 981
+    ioports.gpu.hotY = 377
+    ioports.gpu.region = 223
+    ioports.gpu.minX = 990
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 997
+    ioports.gpu.maxY = 388
+    ioports.gpu.hotX = 990
+    ioports.gpu.hotY = 377
+    ioports.gpu.region = 224
+    ioports.gpu.minX = 999
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 1006
+    ioports.gpu.maxY = 388
+    ioports.gpu.hotX = 999
+    ioports.gpu.hotY = 377
+    ioports.gpu.region = 225
+    ioports.gpu.minX = 1008
+    ioports.gpu.minY = 375
+    ioports.gpu.maxX = 1015
+    ioports.gpu.maxY = 388
+    ioports.gpu.hotX = 1008
+    ioports.gpu.hotY = 377
+    ioports.gpu.region = 226
+    ioports.gpu.minX = 369
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 376
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 369
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 227
+    ioports.gpu.minX = 378
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 385
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 378
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 228
+    ioports.gpu.minX = 387
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 394
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 387
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 229
+    ioports.gpu.minX = 396
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 403
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 396
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 230
+    ioports.gpu.minX = 405
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 412
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 405
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 231
+    ioports.gpu.minX = 414
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 421
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 414
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 232
+    ioports.gpu.minX = 423
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 430
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 423
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 233
+    ioports.gpu.minX = 432
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 439
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 432
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 234
+    ioports.gpu.minX = 441
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 448
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 441
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 235
+    ioports.gpu.minX = 450
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 457
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 450
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 236
+    ioports.gpu.minX = 459
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 466
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 459
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 237
+    ioports.gpu.minX = 468
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 475
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 468
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 238
+    ioports.gpu.minX = 477
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 484
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 477
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 239
+    ioports.gpu.minX = 486
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 493
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 486
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 240
+    ioports.gpu.minX = 495
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 502
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 495
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 241
+    ioports.gpu.minX = 504
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 511
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 504
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 242
+    ioports.gpu.minX = 513
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 520
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 513
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 243
+    ioports.gpu.minX = 522
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 529
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 522
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 244
+    ioports.gpu.minX = 531
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 538
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 531
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 245
+    ioports.gpu.minX = 540
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 547
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 540
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 246
+    ioports.gpu.minX = 549
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 556
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 549
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 247
+    ioports.gpu.minX = 558
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 565
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 558
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 248
+    ioports.gpu.minX = 567
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 574
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 567
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 249
+    ioports.gpu.minX = 576
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 583
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 576
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 250
+    ioports.gpu.minX = 585
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 592
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 585
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 251
+    ioports.gpu.minX = 594
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 601
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 594
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 252
+    ioports.gpu.minX = 603
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 610
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 603
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 253
+    ioports.gpu.minX = 612
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 619
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 612
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 254
+    ioports.gpu.minX = 621
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 628
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 621
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 255
+    ioports.gpu.minX = 630
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 637
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 630
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 256
+    ioports.gpu.minX = 639
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 646
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 639
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 257
+    ioports.gpu.minX = 648
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 655
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 648
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 258
+    ioports.gpu.minX = 657
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 664
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 657
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 259
+    ioports.gpu.minX = 666
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 673
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 666
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 260
+    ioports.gpu.minX = 675
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 682
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 675
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 261
+    ioports.gpu.minX = 684
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 691
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 684
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 262
+    ioports.gpu.minX = 693
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 700
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 693
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 263
+    ioports.gpu.minX = 702
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 709
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 702
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 264
+    ioports.gpu.minX = 711
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 718
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 711
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 265
+    ioports.gpu.minX = 720
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 727
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 720
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 266
+    ioports.gpu.minX = 729
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 736
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 729
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 267
+    ioports.gpu.minX = 738
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 745
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 738
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 268
+    ioports.gpu.minX = 747
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 754
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 747
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 269
+    ioports.gpu.minX = 756
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 763
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 756
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 270
+    ioports.gpu.minX = 765
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 772
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 765
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 271
+    ioports.gpu.minX = 774
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 781
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 774
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 272
+    ioports.gpu.minX = 783
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 790
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 783
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 273
+    ioports.gpu.minX = 792
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 799
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 792
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 274
+    ioports.gpu.minX = 801
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 808
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 801
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 275
+    ioports.gpu.minX = 810
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 817
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 810
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 276
+    ioports.gpu.minX = 819
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 826
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 819
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 277
+    ioports.gpu.minX = 828
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 835
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 828
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 278
+    ioports.gpu.minX = 837
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 844
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 837
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 279
+    ioports.gpu.minX = 846
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 853
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 846
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 280
+    ioports.gpu.minX = 855
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 862
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 855
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 281
+    ioports.gpu.minX = 864
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 871
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 864
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 282
+    ioports.gpu.minX = 873
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 880
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 873
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 283
+    ioports.gpu.minX = 882
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 889
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 882
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 284
+    ioports.gpu.minX = 891
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 898
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 891
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 285
+    ioports.gpu.minX = 900
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 907
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 900
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 286
+    ioports.gpu.minX = 909
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 916
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 909
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 287
+    ioports.gpu.minX = 918
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 925
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 918
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 288
+    ioports.gpu.minX = 927
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 934
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 927
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 289
+    ioports.gpu.minX = 936
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 943
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 936
+    ioports.gpu.hotY = 392
+    ioports.gpu.region = 290
+    ioports.gpu.minX = 945
+    ioports.gpu.minY = 390
+    ioports.gpu.maxX = 952
+    ioports.gpu.maxY = 403
+    ioports.gpu.hotX = 945
+    ioports.gpu.hotY = 392
+end
+
