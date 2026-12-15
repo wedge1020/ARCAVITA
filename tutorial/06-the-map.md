@@ -36,11 +36,13 @@ m_d2 = {}        -- squared distance to the dome centre, in tiles
 m_conn = {}      -- == net_gen when connected to the hub
 m_edge = {}      -- 1 when inside the dome with a neighbour outside
 m_reg = {}       -- atlas region drawn over the floor, -1 for none (kept by tile_reg)
-m_ireg = {}      -- the same for the isometric view (region of isotex; the sprite has the floor plate baked in), -1 for none
+m_ireg = {}      -- the same for the isometric view (region of isotex; the sprite has the floor plate baked in), -1 for none. The second
+                 -- half of the array (index MAP_N + i) is the region of the upper part of a tall building's sprite (iso_top, drawn right
+                 -- after the first), 0 for none, only meaningful where m_ireg[i] >= 0: the assembly pass reads it at a fixed distance from the first
 m_ifl = {}       -- isometric: floor tile drawn when m_ireg is -1 (inside the dome, not under a floor block), -1 for none
 ```
 
-Some of them are **derived**: `m_reg`, `m_ireg` and `m_ifl` say which sprite to draw, and are kept up to date when a tile changes, so drawing never has to work out "what does this tile look like" (chapter 7). `m_conn` is rewritten by the network walk (chapter 8). The rest (`m_type`, `m_lvl`, `m_dmg`, `m_var`) are the actual state, and the only ones that are saved (chapter 13).
+Some of them are **derived**: `m_reg`, `m_ireg` (whose second half holds the upper part of a tall sprite, chapter 15) and `m_ifl` say which sprite to draw, and are kept up to date when a tile changes, so drawing never has to work out "what does this tile look like" (chapter 7). `m_conn` is rewritten by the network walk (chapter 8). The rest (`m_type`, `m_lvl`, `m_dmg`, `m_var`) are the actual state, and the only ones that are saved (chapter 13).
 
 The tile types are small integers:
 

@@ -9,6 +9,7 @@ The first view of ARCAVITA is flat: a grid seen from above, 20-pixel tiles, simp
 - [Depth: draw order is the whole algorithm](#depth-draw-order-is-the-whole-algorithm)
 - [Only draw what is visible](#only-draw-what-is-visible)
 - [The GPU budget: baked floor plates and blocks](#the-gpu-budget-baked-floor-plates-and-blocks)
+- [Paying for pixels: pre-scaled textures and split sprites](#paying-for-pixels-pre-scaled-textures-and-split-sprites)
 - [Flying things](#flying-things)
 - [The glass dome](#the-glass-dome)
 - [The land around the dome](#the-land-around-the-dome)
@@ -106,7 +107,7 @@ The GPU charges for a sprite's whole rectangle, transparent pixels included (cha
                 local reg = m_ireg[i]
                 if reg < 0 then
                     reg = m_ifl[i]
-                    if reg >= 0 then zdraw(reg, sx, sy) end
+                    if reg >= 0 then idraw(reg, sx, sy) end
                 else
 ```
 
@@ -121,6 +122,40 @@ The GPU charges for a sprite's whole rectangle, transparent pixels included (cha
 A block's rectangle is 8,192 pixels, which is also what 16 separate floor sprites of 32 by 16 cost (16 times 512), so the block does not save pixels over plain floor tiles. It saves **draws**: one instead of 16, and a young colony is mostly floor. (The README's wording is that the block is charged "for twice its diamond".) Two numbers from the profile of chapter 14 show the net effect in an ordinary colony: about 430 draws a frame and 535,000 pixels charged, which is 26% of the GPU.
 
 The largest saving is the baked plate: a building with a separate floor costs the floor's 512 pixels on top of its own rectangle, and with the plate baked in it does not. The lesson, once more, is to treat the number of pixels in a sprite's rectangle as its cost.
+
+## Paying for pixels: pre-scaled textures and split sprites
+
+The GPU charges `w * h * (1 + 0.15 if scaled + 0.25 if rotated)` for every rectangle it draws, whatever is in it. Two of the three costs here can be designed away.
+
+**Scaling.** Every zoom level but 1x used to draw each sprite with the GPU's zoom command, so every sprite cost 15% more, and zoomed in there were also more of them on the screen. A 32 by 64 tower is 2,048 pixels at 1x and 3,200 at 5/4x (1.25 squared times 1.15 is 1.8 times the pixels). The remedy is to scale at *build* time: the generator `tools/make_iso.py` takes `--q N` (the level in quarters) and draws the same vector art again at that scale into its own texture, `isotex2`, `isotex3`, `isotex5` and so on, with the same region ids in each and the hotspots scaled (`ceil(hx * s)`), and `tools/make_terrain.py` does the same for `terrtex`. A region is then just a different rectangle of a different texture. The drawing code only has to tell the GPU which texture to read when the level changes:
+
+```lua
+-- src/zoom.lua
+zm_itex = isotex      -- the textures of the level: isometric sprites, terrain
+```
+
+and the passes use the plain `GPUCommand_DrawRegion` at every level. Re-rendering is better than resampling: the art at 1/2x and 3/4x is no longer a nearest-neighbour shrink full of dropped pixels, and the tile diamond is exact at every level (16 by 8, 24 by 12, 32 by 16, 40 by 20, 48 by 24). A texture holds 1024 by 1024 pixels at most: at 3/2x the four biomes' building sets do not fit one, so there are two textures and the biome picks one. The textures are listed in the `--#texture` hints in `arcavita.lua`, in order, and the order is never changed: a hint's position is its texture's id. Defining the regions of a level is straight-line generated code (`iso_define_q5()` and so on), run the first time the level is used: a table of data costs about 160 cycles an element at boot, and only the 1x regions are defined then, so the boot is not slower.
+
+**Transparent pixels.** A tower is a thin body above a wide floor plate, and the plate sets the sprite's width. 31 building sprites at 1x are taller than 36 pixels. Each is cut into two rectangles: the lower part at full width (with the plate) and the upper part trimmed to the bounding box of the body, with a hotspot of its own. The upper region's id is the lower's plus a constant (`iso_top(r)`), so it needs no extra place in the texture. Per tile, the second half of the array `m_ireg` (index `MAP_N + i`) holds the upper part's region, 0 for none, and the assembly pass loads it at a fixed distance from the first with one instruction, then draws it right after the lower part:
+
+```
+MOV R5, [R2+1728]
+JF R5, __ai_p2_notop
+OUT GPU_SelectedRegion, R5
+OUT GPU_Command, R12
+__ai_p2_notop:
+```
+
+(the Lua fallback reads `m_ireg[MAP_N + i]` and does the same). The rule of the generator is that a split is only kept when it saves at least 15% of the sprite's pixels. At 1x the 31 sprites went from 55,008 to 37,830 pixels. An earlier try kept the upper parts in a separate array and cost 1.8 points of CPU; reading the neighbour of the first array is cheaper: the whole thing costs less than 0.6 point on a maxed colony.
+
+The results, on a maxed orbit colony in the isometric view (mean of the GPU in % of its budget; the CPU changed by at most 0.8 point):
+
+| | 1/2x | 3/4x | 1x | 5/4x | 3/2x |
+|---|---|---|---|---|---|
+| before (scaled draws, whole sprites) | 58 | 82 | 76 | 78 | does not fit |
+| after (pre-scaled textures, split sprites) | 50 | 70 | 71 | 62 | 74 |
+
+The same change took the ember colony at 5/4x from 75 to 58% and the abyss from 74 to 58%. What did not change is the rule of the chapter 14: ask how many pixels the rectangle has, and make a sprite the shape of what is in it.
 
 ## Flying things
 
@@ -369,7 +404,7 @@ While X is held the D-pad does not move the cursor and L and R do not change the
 
 ## Zooming
 
-Busy colonies get crowded and a broad view helps to plan, so both views zoom: 1/2x, 3/4x, 1x and 5/4x (hold Y with UP or DOWN on the gamepad, R and F on the keyboard, the ZOOM buttons or Tab with a click on the mouse). Nothing in the simulation knows about it. The whole drawing code works in a **zoomed plane**: every length that was in screen pixels is multiplied by `zm_q / 4` (the level in quarters: 2, 3, 4 or 5), and `cam_x`, `cam_y`, `view_x` and `view_y` are coordinates of that plane. The tile step of the isometric view is no longer the constant 16 by 8 but `iso_tw` by `iso_th`, which `zm_apply()` sets, and the same goes for the floor blocks, the overhead view's tiles and every offset. Lengths that are not a multiple of the step go through one function:
+Busy colonies get crowded and a broad view helps to plan, so both views zoom: 1/2x, 3/4x, 1x, 5/4x and 3/2x (hold Y with UP or DOWN on the gamepad, R and F on the keyboard, the ZOOM buttons or Tab with a click on the mouse). Nothing in the simulation knows about it. The whole drawing code works in a **zoomed plane**: every length that was in screen pixels is multiplied by `zm_q / 4` (the level in quarters: 2, 3, 4, 5 or 6), and `cam_x`, `cam_y`, `view_x` and `view_y` are coordinates of that plane. The tile step of the isometric view is no longer the constant 16 by 8 but `iso_tw` by `iso_th`, which `zm_apply()` sets, and the same goes for the floor blocks, the overhead view's tiles and every offset. Lengths that are not a multiple of the step go through one function:
 
 ```lua
 -- src/zoom.lua
@@ -379,11 +414,11 @@ function zm_s(v)
 end
 ```
 
-Each sprite is drawn with the GPU's zoom command, which scales a region by `scaleX` and `scaleY`. The assembly passes pick the command in a register, so that 1x keeps the plain draw (a scaled draw costs 15% more on the GPU) and the ports are set from Lua before the pass: the assembly never has to touch a float. Three things went wrong on the way, and each is a lesson of its own.
+The first version drew each sprite with the GPU's zoom command, which scales a region by `scaleX` and `scaleY`, and the assembly passes picked the command in a register. That version is gone: the section "Paying for pixels" above explains why every level now has its own texture and the passes draw plainly. Two things went wrong on the way, and each is a lesson of its own.
 
-**A global float is an integer in integer mode.** The first version kept the scale in a global, `zm_f = float(zm_q) / 4.0`. In `--int` mode a global is a 32-bit integer, so 0.75 became 0, every sprite was scaled to nothing and the world vanished while the HUD stayed. A float lives only in a local or in an expression, so the scale is computed where it is used, `float(zm_q) / 4.0`.
+**A global float is an integer in integer mode.** The first version kept the scale in a global, `zm_f = float(zm_q) / 4.0`. In `--int` mode a global is a 32-bit integer, so 0.75 became 0, every sprite was scaled to nothing and the world vanished while the HUD stayed. A float lives only in a local or in an expression, so a scale is computed where it is used, `float(zm_q) / 4.0`. (The dome's rotated strips, the glow and the gun heads still set the scale or angle ports that way.)
 
-**The GPU is the limit, not the CPU.** The GPU charges a sprite for its whole rectangle, on the screen or not, and the 15% more when it is scaled. A tower of 32 by 64 pixels costs 2,048 pixels at 1x and 3,200 at 5/4x. Zoomed out the colony is cheap, but zoomed in the same pixels cover a bigger part of a screen that is still one screen: a maxed orbit colony that used 77% of the GPU at 1x wanted more than 100% at 3/2x (so the top level is 5/4x, and 2x was dropped) and the HUD's draws were refused, since the GPU drops what comes after the budget. Two measures keep the picture whole. The terrain's features (rivers, cracks, deck edges) are not drawn while zoomed in; they are the biggest sprites. And the tile pass reads the GPU's `GPU_RemainingPixels` port at the start of every row and stops when fewer than `zm_res` pixels are left, so the effects, the HUD and a menu always have room (`zm_reserve()` makes the reserve bigger while a menu or the solar flare's flash is up): when a colony is too heavy it is the last rows, nearest to the camera, that go missing, not the interface.
+**The GPU is the limit, not the CPU.** Zoomed out the colony is cheap, but zoomed in the same pixels cover a bigger part of a screen that is still one screen: a maxed orbit colony that used 77% of the GPU at 1x wanted more than 100% at 3/2x with scaled draws, and the HUD's draws were refused, since the GPU drops what comes after the budget. The pre-scaled textures and the split sprites brought it down to 74% at 3/2x, which is why that level exists now (2x still does not fit). Two measures stay as a safety net. The terrain's features (rivers, cracks, deck edges) are not drawn at 5/4x and 3/2x; they are the biggest sprites. And the tile pass reads the GPU's `GPU_RemainingPixels` port at the start of every row and stops when fewer than `zm_res` pixels are left, so the effects, the HUD and a menu always have room (`zm_reserve()` makes the reserve bigger while a menu or the solar flare's flash is up): when a colony is too heavy it is the last rows, nearest to the camera, that go missing, not the interface. With the cheaper draws it rarely has to act: a maxed orbit colony with the flare's flash and a menu open, the worst case, now uses 84% to 92% of the GPU at 5/4x and 3/2x.
 
 **Do not rebuild what you can scale.** The dome's strips (see "The glass dome" above) were computed with square roots and arctangents when the dome or the rotation changed, which took 7 frames: a stall at every zoom step. They are now built once at 1x and a level only scales their positions (`dm_zoom`). The terrain's lists, scanned when the camera moves, are made for a view rounded to 32 pixels and the draw adds the difference (`tr_dx`, `tr_dy`), so scrolling at 1/2x, where four times the chunks are on the screen, does not scan them every frame.
 
@@ -402,7 +437,7 @@ Zooming about a point keeps that point where it is on the screen. The camera is 
 
 The gamepad and the keys use the cursor's tile as the point, the mouse buttons the middle of the map and Tab with a click the pointer. The mouse pick of chapter 10 changed in the same way: the half-step and the divisor of the projection formula carry `zm_q`, so a hover hits the right tile at every level (the test `tools/mousekbd_test.py` points at tiles at each level and compares). The level is saved in header word 36 of the colony, 0 in older saves meaning 1x.
 
-The same colony at 3/4x and 5/4x (the tool bar and the pointer are not zoomed):
+The same colony at 3/4x and 5/4x (3/2x looks the same, bigger; the tool bar and the pointer are not zoomed):
 
 ![Zoomed out, 3/4x](images/iso-zoom-out.png)
 

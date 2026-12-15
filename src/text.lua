@@ -210,7 +210,7 @@ function lang_load_en()
 
     -- The zoom level's label in the corner of the map, and the name of each level (1/2x .. 5/4x)
     TXT_ZOOM = "ZOOM "
-    ZM_NAME = { "1/2x", "3/4x", "1x", "5/4x" }
+    ZM_NAME = { "1/2x", "3/4x", "1x", "5/4x", "3/2x" }
 
     -- The top bar and the overlay label (at most 20 characters)
     TXT_ALERT = "ALERT"
@@ -330,7 +330,7 @@ function lang_load_en()
             "B|Tap: info panels and colony report. Hold B while moving: 4 tiles at a time. Also back, in menus.",
             "L R|Previous and next tool (locked tools are skipped).",
             "X|Tap: the build menu. Hold X and press L or R to turn the ISO view, UP for the overhead view, DOWN for ISO.",
-            "Y|Tap: overlays (network, services, pollution, land value, defense). Hold Y and press UP to zoom in, DOWN to zoom out: 1/2x, 3/4x, 1x, 5/4x.",
+            "Y|Tap: overlays (network, services, pollution, land value, defense). Hold Y and press UP to zoom in, DOWN to zoom out: 1/2x, 3/4x, 1x, 5/4x, 3/2x.",
             "START|Colony options: speed, tax rate, expand the dome, disasters, save, load, view, music and sound volume, language.",
         },
         {
@@ -342,7 +342,7 @@ function lang_load_en()
             "BACKSPACE|Back: closes a menu or a list.",
             "M|The colony options menu.",
             "B I|Info panels.     O: overlay.     X: build menu.",
-            "R F|Zoom in, zoom out (1/2x, 3/4x, 1x, 5/4x).",
+            "R F|Zoom in, zoom out (1/2x, 3/4x, 1x, 5/4x, 3/2x).",
             "Q E|Previous and next tool.",
             "1-9 0 - = \\ [ ] ;|Pick tool 1 to 16 (the build menu lists them).",
             "Z C|Turn the view (X + Q E too).     V: ISO / TOP.",

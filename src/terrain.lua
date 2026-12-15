@@ -384,12 +384,10 @@ end
 -- Draw the first n words of a packed list (arr, whose data is at ptr): region, x, y.
 function tr_blit(arr, ptr, n)
     if n <= 0 then return end
-    ioports.gpu.scaleX = float(zm_q) / 4.0
-    ioports.gpu.scaleY = float(zm_q) / 4.0
     if tr_fast == 0 then
         for k = 1, n do
             local a = arr[k]
-            zdraw(a >> 22, (a & 2047) - 512 + tr_dx, ((a >> 11) & 2047) - 512 + tr_dy)
+            idraw(a >> 22, (a & 2047) - 512 + tr_dx, ((a >> 11) & 2047) - 512 + tr_dy)
         end
         return
     end
@@ -397,11 +395,6 @@ function tr_blit(arr, ptr, n)
     tr_bn = n
     __asm__([[
 MOV R5, GPUCommand_DrawRegion
-MOV R0, {zm_q}
-IEQ R0, 4
-JT R0, __tr_c1
-MOV R5, GPUCommand_DrawRegionZoomed
-__tr_c1:
 MOV R6, {tr_dx}
 MOV R7, {tr_dy}
 MOV R2, {tr_bp}
@@ -431,10 +424,10 @@ end
 -- The ground under everything: ground rectangles, open space and features of the chunks, the dome's foundation.
 function tr_draw_ground()
     tr_prepare()
-    ioports.gpu.texture = terrtex
+    ioports.gpu.texture = zm_ttex
     tr_blit(tr_xl, tr_pxl, tr_nx)
     tr_blit(tr_vl, tr_pvl, tr_nv)
-    if tr_nf > 0 and zm_q <= 4 then          -- (zoomed in, the features are left out: the GPU has no pixels for them)
+    if tr_nf > 0 and zm_q <= 4 then          -- (zoomed in, the features are left out: the GPU has no pixels for them, and the 5/4x texture has no room for them)
         if biome == B_EMBER then
             local p = 232 + sinb(anim * 2) // 64              -- the lava breathes
             col(255, p, p, 255)
@@ -464,7 +457,7 @@ function tr_draw_decor(k0, k1, g0, g1)
         else
             for k = k0, k1 do
                 local a = tr_ol[k]
-                zdraw(a >> 22, (a & 2047) - 512 + tr_dx, ((a >> 11) & 2047) - 512 + tr_dy)
+                idraw(a >> 22, (a & 2047) - 512 + tr_dx, ((a >> 11) & 2047) - 512 + tr_dy)
             end
         end
     end
@@ -491,8 +484,8 @@ function tr_draw_decor(k0, k1, g0, g1)
             ioports.gpu.x = tr_gx[k] + tr_dx
             ioports.gpu.y = tr_gy[k] + tr_dy
             local sc = t >> 11
-            ioports.gpu.scaleX = float(sc) / 100.0 * float(zm_q) / 4.0
-            ioports.gpu.scaleY = float(sc) / 100.0 * float(zm_q) / 4.0
+            ioports.gpu.scaleX = float(sc) / 100.0
+            ioports.gpu.scaleY = float(sc) / 100.0
             ioports.gpu.draw("zoom")
         end
     end
@@ -505,6 +498,6 @@ function tr_draw_back()
 end
 
 function tr_draw_front()
-    ioports.gpu.texture = terrtex
+    ioports.gpu.texture = zm_ttex
     tr_draw_decor(tr_nb + 1, tr_nd, tr_ngb + 1, tr_ng)
 end

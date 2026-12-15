@@ -32,7 +32,7 @@ the memory card (3 slots).
 | Turn the isometric view (4 orientations) | hold **X** + **L / R** | Z / C (or X + Q / E) | TURN < / TURN > buttons |
 | Switch view ISO / TOP | hold **X** + **UP** (top) / **DOWN** (iso) | V (or X + W / S) | |
 | Overlay: network, services, pollution, land value, defense (ranges of every gun, a colour per kind) | **Y** (tap; cycles on release) | O | LAYER button |
-| Zoom in / out (1/2x, 3/4x, 1x, 5/4x), in both views | hold **Y** + **UP** / **DOWN** | R / F | ZOOM + / ZOOM - buttons; hold **Tab** and left / right click (zooms about the pointer) |
+| Zoom in / out (1/2x, 3/4x, 1x, 5/4x, 3/2x), in both views | hold **Y** + **UP** / **DOWN** | R / F | ZOOM + / ZOOM - buttons; hold **Tab** and left / right click (zooms about the pointer) |
 | Switch view ISO / TOP (alternative) | START menu | V | VIEW button |
 | Speed | START menu (speed) | `,` slower, `.` faster | click the speed arrows (top right) |
 | Pause | START menu (speed) | P | PAUSE button |
@@ -217,15 +217,15 @@ straight line on the screen:
   (`RI_TEDGE` glow, `RI_CURSORF` outline), so nothing draws through the building; a taller column (`RI_LCOL`, 32 x 92)
   shows above and around it.
 
-* **Zoom** (both views): four levels, 1/2x, 3/4x, **1x**, 5/4x (`zm_lv` 1 to 4, `ZM_Q` in quarters: 2, 3, 4, 5). The world (terrain,
-  buildings, dome, cursor, effects, pips, enemies, the flare) is laid out in a *zoomed plane*, `p * zm_q / 4`, and every sprite
-  is drawn with the GPU's zoom command; the HUD, the menus and the label "ZOOM 3/4x" (shown for a moment in the top centre)
+* **Zoom** (both views): five levels, 1/2x, 3/4x, **1x**, 5/4x, 3/2x (`zm_lv` 1 to 5, `ZM_Q` in quarters: 2, 3, 4, 5, 6). The world (terrain,
+  buildings, dome, cursor, effects, pips, enemies, the flare) is laid out in a *zoomed plane*, `p * zm_q / 4`, and the sprites
+  of each level come from a texture drawn at that scale (no GPU scaling, see "Zoom in the code"); the HUD, the menus and the label "ZOOM 3/4x" (shown for a moment in the top centre)
   are not scaled. Controls: hold **Y** and **UP / DOWN** (gamepad), **R / F** (keyboard), the **ZOOM + / ZOOM -** buttons of the
   mouse strip, **Tab** + left / right click (the point under the pointer stays where it is); the keys and Y zoom about the
   cursor's tile. The camera limits scale with the level (a plane smaller than the screen is centred), the mouse pick takes the
   level into account, and the level is saved with the colony (header word 36; 0 or anything else invalid in an older save
-  means 1x). A new colony starts at 1x. 2x was left out: a maxed orbit colony drew more than the GPU has at 3/2x and 2x (see
-  the notes on the code).
+  means 1x). A new colony starts at 1x. 2x was left out: a maxed orbit colony does not fit the GPU at 2x (see the notes on the
+  code). At 5/4x and 3/2x the terrain's river, crack and deck-rim pieces are not drawn.
 
 Overlays are translucent diamonds over every tile, the turret ranges (DEFENSE)
 are ellipses, attackers keep their ground positions (falling meteors, rocks and
@@ -272,17 +272,23 @@ screen-sized ring sprite.
 * `assets/atlas.png` and `src/atlas.lua` (region ids) come from
   `python3 tools/make_atlas.py` (needs `cairocffi`): edit the script, not
   the PNG.
-* `assets/iso.png` and `src/iso_atlas.lua` (isometric region ids `RI_*`, the
-  building sets `RIB_BASE` / `RIO_*`) come from `python3 tools/make_iso.py` (needs
-  `cairocffi`): edit the script, not the PNG. It is the second texture
-  (`--#texture isotex`, appended after `atlas`: texture ids follow the order of the
-  hints). `python3 tools/iso_preview.py out.png [BIOME [ZOOM]]` renders a sample
-  town and a contact sheet of it (needs PIL).
-* `assets/terrain.png` and `src/terrain_atlas.lua` (terrain region ids `RT_*`, the per-biome data and the four maps) come
-  from `python3 tools/make_terrain.py` (needs `cairocffi`): edit the script, not the files. It is the third texture
-  (`--#texture terrtex`, appended after `isotex`). Adding a texture means regenerating the build scripts
-  (`v32lua --build-scripts=sh,bat,make -o obj/arcavita.asm arcavita.lua`) and putting the `archive:` rule back at the end
-  of the `Makefile`.
+* `assets/iso.png` (and `iso_q2.png`, `iso_q3.png`, `iso_q5.png`, `iso_q6a.png`, `iso_q6b.png`) and `src/iso_atlas.lua` (isometric region ids `RI_*`, the
+  building sets `RIB_BASE` / `RIO_*`, the code that defines the regions) come from `python3 tools/make_iso.py` (needs
+  `cairocffi`): edit the script, not the PNGs. There is one texture a zoom level, the same vector art drawn again at the scale
+  (not resampled), with the same region ids in each: `isotex` is 1x (`--#texture isotex`, appended after `atlas`: texture ids
+  follow the order of the hints), `isotex2`, `isotex3` and `isotex5` are 1/2x, 3/4x and 5/4x (appended after `terrtex`); at 3/2x the four biomes do not fit
+  one 1024 x 1024 texture, so `isotex6a` (abyss and orbit) and `isotex6b` (ember and chasm) are chosen by the biome. A building
+  sprite taller than 36 pixels is cut in two rectangles (see "Zoom in the code"), which adds no texture pixels.
+  `python3 tools/iso_preview.py out.png [BIOME [ZOOM]]` renders a sample town and a contact sheet of it (needs PIL).
+* `assets/terrain.png` (and `terrain_q2.png`, `terrain_q3.png`, `terrain_q5.png`, `terrain_q6.png`) and `src/terrain_atlas.lua` (terrain region
+  ids `RT_*`, the code that defines them, the per-biome data and the four maps) come from `python3 tools/make_terrain.py` (needs
+  `cairocffi`): edit the script, not the files. `terrtex` (1x) is the third texture (appended after `isotex`); `terrtex2`,
+  `terrtex3`, `terrtex5` and `terrtex6` follow the other iso textures. The 5/4x and 3/2x terrain textures have no river, crack or deck-rim pieces (the
+  game does not draw them zoomed in, and they would not fit the 1024 x 1024 texture). The textures are appended in this order
+  (`atlas`, `isotex`, `terrtex`, `isotex2`, `isotex3`, `isotex5`, `terrtex2`, `terrtex3`, `terrtex5`, `isotex6a`, `isotex6b`, `terrtex6`) and never reordered: the
+  hints are positional. Adding a texture means regenerating the build scripts
+  (`v32lua --build-scripts=sh,bat,make -o obj/arcavita.asm arcavita.lua`) and putting the `archive:` rule back before the
+  `-include` line of the `Makefile`.
 * The mouse pointer is the `MOUSE` sprite in `tools/make_atlas.py` (hotspot 1,1).
 * `assets/sfx/*.wav` and the placeholder music `assets/music/*.wav` come
   from `python3 tools/make_sounds.py` (needs `numpy`).
@@ -392,20 +398,32 @@ screen-sized ring sprite.
   (`type | level << 5 | damage << 7 | floor << 11`). The type takes 5 bits (0 to 17 are used; `load_game` turns an
   unknown one into empty ground); the level is a zone's density (0 to 3) or a building's upgrade (0 to 2 for Tier 1 to Tier 3; anything higher is cut to 2, and to 0 on a type that cannot be upgraded). Old saves load unchanged. The header's
   `n_pylon` is now in pylon points (2, 3 or 4 a pylon) and is worked out again at the next month. Header word 36 is the
-  zoom level 1 to 4 (`zm_lv`; 0 in older saves: 1x).
+  zoom level 1 to 5 (`zm_lv`; 0 in older saves: 1x).
 * **Zoom in the code** (`src/zoom.lua`). `zm_apply()` turns the level into the steps the passes use: `iso_tw / iso_th` (tile),
   `iso_bw / iso_bh` (floor block), `zm_tile / zm_blk` (overhead), `zm_mx / zm_my`, `iso_nx / iso_ny`, and `zm_s(v)` scales a
-  length. `cam_x / cam_y / view_x / view_y` are coordinates of the zoomed plane. The assembly passes choose
-  `GPUCommand_DrawRegion` at 1x and `...Zoomed` otherwise in a register and the scale ports are set before the pass, so
-  1x costs next to nothing extra. Things to know:
-  * In `--int` mode a **global float is truncated to an integer** (a `zm_f = 0.75` became 0 and every draw vanished). Scales
-    are computed where they are used: `float(zm_q) / 4.0`.
-  * The GPU charges the whole rectangle of a sprite, off the screen or not, and 15% more when it is scaled, so zooming in is
-    GPU-bound: at 2x a medium colony drew more than the budget, and at 3/2x a maxed orbit colony with a flare and a menu on
-    top reached 100% (the HUD's draws were dropped).
-    That is why the top level is 5/4x, why the terrain's chunk features (rivers, cracks, deck edges) are left out while zoomed in
-    (`tr_draw_ground`) and why the tile pass reads `GPU_RemainingPixels` at the start of every row and stops when under
-    160,000 pixels are left (`zm_res`, zoomed in only), so the HUD, the effects and the menus always have room.
+  length. `cam_x / cam_y / view_x / view_y` are coordinates of the zoomed plane. **No sprite is scaled by the GPU**: each level
+  has its own textures (`isotex2/3/5/6a/6b`, `terrtex2/3/5/6`, chosen by `zm_apply` into `zm_itex` / `zm_ttex`) holding the same
+  vector art drawn again at the scale, with the same region ids and scaled hotspots; the passes only switch
+  `ioports.gpu.texture` and use the plain `GPUCommand_DrawRegion` (`idraw(region, x, y)` in Lua). The regions of a level are
+  defined the first time it is used (`iso_define_q2()` .. `terr_define_q6()`, straight-line generated code): at boot only 1x is
+  defined, so the boot is not slower. Things to know:
+  * In `--int` mode a **global float is truncated to an integer** (a `zm_f = 0.75` became 0 and every draw vanished). Floats
+    are computed where they are used. Only the dome's rotated strips, the glow and the gun heads still use the scale / angle ports.
+  * The GPU charges `w * h * (1 + 0.15 if scaled + 0.25 if rotated)` for every rectangle, transparent pixels included. Scaling by
+    the GPU therefore cost 15% more than a plain draw at every zoomed level; the pre-scaled textures remove it (the 1x draws were
+    already plain), and the art is smoother at 1/2x and 3/4x than a nearest-neighbour shrink was. The tile diamond is exact at
+    every level (16 x 8, 24 x 12, 32 x 16, 40 x 20, 48 x 24).
+  * **Tall building sprites are cut in two rectangles.** A sprite taller than 36 pixels whose body is narrower than its
+    rectangle (a tower, a dish) is drawn as a lower part (the full width: the floor plate is in it) and an upper part trimmed to
+    the body's bounding box, with its own hotspot. The upper part's region is the lower's id plus `ISO_TOPD` (`iso_top(r)`, a bit
+    table `ISO_TOPBITS`); the id of each tile's upper part is kept in the second half of `m_ireg` (index `MAP_N + i`, 0 for
+    none) and the assembly pass loads it at a fixed distance (`MOV R5, [R2+1728]`) and draws it right after the lower part; the
+    Lua fallback does the same. At 1x the 31 cut sprites are charged 37,830 pixels instead of 55,008 (31% less); the cost in CPU
+    is under 0.6 point on a maxed colony. A sprite is cut only when it saves at least 15%.
+  * The terrain's chunk features (rivers, cracks, deck edges) are left out at 5/4x and 3/2x (`tr_draw_ground`; they would not fit
+    the texture either). The tile pass reads `GPU_RemainingPixels` at the start of every row and stops when under a reserve
+    (`zm_res`, zoomed in only: 160,000 pixels, 250,000 more while a menu is open and 240,000 more during the flare's flash), so
+    the HUD, the effects and the menus always have room. With the cheaper draws the guard rarely acts any more.
   * The dome's strips are built once at 1x (`dm_build`, copies in `dm_x1 / dm_y1`) and scaled by `dm_zoom()` on a level change;
     building them again stalled for 7 frames. The terrain lists are made for a view rounded to 32 pixels (`tr_vx / tr_vy`) and
     the draws add the difference (`tr_dx / tr_dy`), so a scroll does not scan the chunks again every frame.
@@ -418,21 +436,26 @@ screen-sized ring sprite.
   the mean CPU / GPU in %, of the budget of 250,000 cycles and about 2.07 million pixels a frame). Zoomed in the CPU falls (fewer tiles) and
   the GPU rises; zoomed out the GPU falls and the CPU rises (more tiles):
 
-  | | 1/2x | 3/4x | 1x | 5/4x |
-  |---|---|---|---|---|
-  | maxed orbit, ISO | 47 / 58 | 44 / 83 | 38 / 77 | 32 / 80 |
-  | maxed abyss, ISO | 44 / 35 | 42 / 55 | 37 / 60 | 31 / 76 |
-  | maxed ember, ISO | 46 / 43 | 42 / 65 | 37 / 74 | 31 / 76 |
-  | maxed chasm, ISO | 50 / 43 | 43 / 64 | 38 / 69 | 31 / 77 |
-  | radius 12 orbit, ISO | 41 / 53 | 38 / 73 | 36 / 69 | 34 / 77 |
-  | radius 9 orbit, ISO | 37 / 50 | 35 / 67 | 33 / 61 | 32 / 69 |
-  | maxed orbit, TOP | 45 / 27 | 37 / 36 | 30 / 38 | 27 / 46 |
+  | | 1/2x | 3/4x | 1x | 5/4x | 3/2x |
+  |---|---|---|---|---|---|
+  | maxed orbit, ISO | 47 / 50 | 44 / 70 | 39 / 71 | 33 / 62 | 30 / 74 |
+  | maxed abyss, ISO | 45 / 30 | 42 / 45 | 38 / 53 | 32 / 58 | 31 / 69 |
+  | maxed ember, ISO | 56 / 24 | 56 / 54 | 47 / 67 | 38 / 58 | 35 / 69 |
+  | maxed chasm, ISO | 50 / 37 | 44 / 53 | 39 / 63 | 32 / 59 | 30 / 71 |
+  | radius 12 orbit, ISO | 41 / 46 | 38 / 63 | 36 / 66 | 34 / 62 | 31 / 75 |
+  | radius 9 orbit, ISO | 36 / 44 | 34 / 58 | 33 / 59 | 31 / 57 | 30 / 71 |
+  | maxed orbit, TOP | 45 / 27 | 37 / 35 | 30 / 38 | 27 / 46 | 25 / 48 |
 
-  The other three rotations of the maxed orbit colony are within 1.5 points of CPU and 8 of GPU of rotation 0 (the worst GPU is 91%,
-  at 5/4x, rotation 2). On the same card the unzoomed game (before this work) took about 33 / 73 at 1x: zoom costs about 5 points of
-  CPU at 1x (a little over 1 of them for the guns' places in the depth order, the rest the scaled steps and the zoom plumbing).
-  A solar flare with the options menu open on the maxed orbit colony peaks at 92% of the GPU at 1x and 97% at 5/4x; in the
-  worst case (5/4x, rotations 1 and 2) the world's last rows are left out while the flash is on, so the HUD is never dropped.
+  Before the pre-scaled textures and the split of tall sprites (four levels; CPU / GPU): maxed orbit ISO 47 / 58, 44 / 82,
+  39 / 76, 33 / 78; abyss 45 / 35, 42 / 54, 37 / 59, 32 / 74; ember 56 / 28, 56 / 64, 46 / 73, 37 / 75; chasm 51 / 43, 43 / 63,
+  38 / 68, 31 / 75 (1/2x, 3/4x, 1x, 5/4x). The GPU fell by 5 to 17 points at every level except 3/2x (new), the CPU rose by
+  at most 0.8 point (the second draw of a split sprite and the extra array); and 3/2x, which did not fit the GPU, now does.
+  The other three rotations of the maxed orbit colony are within 1.5 points of CPU and 9 of GPU of rotation 0 (the worst
+  GPU is 76%, at 1x, rotation 1). On the same card the unzoomed game (before the zoom work) took about 33 / 73 at 1x.
+  A solar flare with the options menu open on the maxed orbit colony (the worst case) peaks at 92% of the GPU at 5/4x
+  (rotation 2) and 92% at 3/2x (rotation 0), where it was 91% (limited by the guard, which dropped up to a third of the
+  tile draws) at 5/4x before: now at 5/4x nothing is dropped, and at 3/2x the guard drops only a few rows at rotations 0 and 3.
+  The boot is the same 30 cartridge frames as before (209,000 cycles against 204,000).
 
 ## Languages
 

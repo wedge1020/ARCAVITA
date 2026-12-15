@@ -20,6 +20,19 @@
 --#texture isotex "assets/iso.png"
 -- The land around the dome in the isometric view (tools/make_terrain.py): appended after the isometric sprites.
 --#texture terrtex "assets/terrain.png"
+-- The same two sprite sheets drawn again at the other zoom levels (the vector art re-rendered at the scale, same region ids;
+-- tools/make_iso.py, tools/make_terrain.py), appended after the others: 1/2x, 3/4x and 5/4x (1x is isotex / terrtex above), then
+-- 3/2x (two isometric textures, one for the abyss and the orbit, one for the ember and the chasm). The world is drawn from the
+-- texture of the zoom level, with plain draws (src/zoom.lua: zm_itex, zm_ttex).
+--#texture isotex2 "assets/iso_q2.png"
+--#texture isotex3 "assets/iso_q3.png"
+--#texture isotex5 "assets/iso_q5.png"
+--#texture terrtex2 "assets/terrain_q2.png"
+--#texture terrtex3 "assets/terrain_q3.png"
+--#texture terrtex5 "assets/terrain_q5.png"
+--#texture isotex6a "assets/iso_q6a.png"
+--#texture isotex6b "assets/iso_q6b.png"
+--#texture terrtex6 "assets/terrain_q6.png"
 
 -- Sounds: append new ones at the end (ids follow the order).
 --#sound snd_click    "assets/sfx/click.wav"

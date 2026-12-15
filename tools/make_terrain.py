@@ -22,11 +22,30 @@ as the colony (a tile is 32x16, a CHUNK is 4x4 tiles = a 128x64 diamond). What i
 The maps (which chunk holds a river piece, which decoration stands where) are made here, deterministically, and
 written to the Lua file: TR_MAP_<biome>. Re-running is deterministic.
 """
-import math, os, random, sys
+import json, math, os, random, subprocess, sys, tempfile
 import cairocffi as cairo
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = H = 1024
+
+# One texture per zoom level (ZM_Q = 2, 3, 4, 5, 6 quarters: 1/2x, 3/4x, 1x, 5/4x, 3/2x, src/zoom.lua): the vector art is drawn again at
+# the scale Q / 4 (not resampled), with the same region ids in every texture. Run without arguments, this makes all four (the
+# 1x one here, the others in child runs: `--q N --json FILE` writes one level's texture and its rectangles). The ground
+# rectangles (128 x 64 at 1x) are 64 x 32, 96 x 48, 128 x 64, 160 x 80 and join on the lattice of tiles at every level.
+ARGS = sys.argv[1:]
+def arg(name, default=None):
+    return ARGS[ARGS.index(name) + 1] if name in ARGS else default
+Q = int(arg('--q', 4))
+S = Q / 4.0
+PNG = {2: 'terrain_q2.png', 3: 'terrain_q3.png', 4: 'terrain.png', 5: 'terrain_q5.png', 6: 'terrain_q6.png'}[Q]
+
+# The ground features (river, crack and deck rim pieces, 4 x 4 tiles each) are not drawn zoomed in, at 5/4x and 3/2x (the game leaves
+# them out there for the GPU's sake, src/terrain.lua tr_draw_ground), and those sprites would not fit the 1024 x 1024 texture with
+# them: at those levels their regions are left undefined.
+LEFT_OUT = (5, 6)
+
+def cl(v): return int(math.ceil(v - 1e-9))
+def lw(w): return max(w, 0.9 / S) if (S < 1 and w >= 0.5) else w        # lines stay about a pixel wide when drawn smaller
 
 surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
 cx = cairo.Context(surf)
@@ -74,7 +93,7 @@ def poly(pts, c, a=None):
     cx.close_path(); cx.fill()
 
 def line(x1, y1, x2, y2, c, w=1.0, a=None):
-    col(c, a); cx.set_line_width(w); cx.move_to(x1, y1); cx.line_to(x2, y2); cx.stroke()
+    col(c, a); cx.set_line_width(lw(w)); cx.move_to(x1, y1); cx.line_to(x2, y2); cx.stroke()
 
 def glow(x, y, r, c, a=0.5):
     """a soft round glow"""
@@ -87,25 +106,42 @@ def glow(x, y, r, c, a=0.5):
 regions = []          # (name, x, y, w, h, hx, hy)
 shelf = {'x': 0, 'y': 0, 'h': 0}
 
-def alloc(w, h):
-    if shelf['x'] + w > W:
-        shelf['x'] = 0; shelf['y'] += shelf['h'] + 1; shelf['h'] = 0
-    x, y = shelf['x'], shelf['y']
-    shelf['x'] += w + 1; shelf['h'] = max(shelf['h'], h)
-    if y + h > H: sys.exit('terrain atlas full')
-    return x, y
+pending = []          # (index in regions, its own surface): the sprites are drawn on their own and packed, tallest first, at the end
+
+def pack():
+    """shelf packing, tallest first (the order of `regions`, which gives the ids, is not changed)"""
+    sh = {'x': 0, 'y': 0, 'h': 0}
+    for idx, tmp in sorted(pending, key=lambda t: (-regions[t[0]][4], -regions[t[0]][3], t[0])):
+        n, _, _, w, h, hx, hy = regions[idx]
+        if sh['x'] + w > W:
+            sh['x'] = 0; sh['y'] += sh['h'] + 1; sh['h'] = 0
+        x, y = sh['x'], sh['y']
+        sh['x'] += w + 1; sh['h'] = max(sh['h'], h)
+        if y + h > H: sys.exit('terrain atlas full (%s at q=%d)' % (n, Q))
+        cx.set_source_surface(tmp, x, y); cx.paint()
+        regions[idx] = (n, x, y, w, h, hx, hy)
+    shelf['y'] = sh['y']; shelf['h'] = sh['h']
 
 OX = OY = 0
 
 def add(name, w, h, fn, hx, hy, centre=None):
-    """a sprite of w x h; fn draws it with (0, 0) at its top-left corner; the region's hotspot is (hx, hy)"""
-    global OX, OY
-    x, y = alloc(w, h)
+    """a sprite of w x h (at 1x); fn draws it at 1x with (0, 0) at its top-left corner; the region's hotspot is (hx, hy) of the art.
+    Drawn at the scale S: the size and the hotspot are rounded up to whole pixels."""
+    global OX, OY, cx
+    if Q in LEFT_OUT and name.split('_')[0] in ('RIVER', 'CRACK', 'EDGE'):
+        regions.append((name, 0, 0, 0, 0, 0, 0))                  # (not drawn at this level, see LEFT_OUT)
+        return
+    hx2 = cl(hx * S); hy2 = cl(hy * S)
+    w2 = hx2 + cl((w - hx) * S); h2 = hy2 + cl((h - hy) * S)
     OX, OY = centre if centre else (w / 2, h - 8)
-    cx.save(); cx.rectangle(x, y, w, h); cx.clip(); cx.translate(x, y)
+    tmp = cairo.ImageSurface(cairo.FORMAT_ARGB32, w2, h2)
+    saved = cx
+    cx = cairo.Context(tmp)
+    cx.translate(hx2 - hx * S, hy2 - hy * S); cx.scale(S, S)
     fn()
-    cx.restore()
-    regions.append((name, x, y, w, h, hx, hy))
+    cx = saved
+    pending.append((len(regions), tmp))
+    regions.append((name, None, None, w2, h2, hx2, hy2))
 
 def rid(name):
     for i, r in enumerate(regions):
@@ -215,7 +251,7 @@ def fill_art(bi, v):
         FILL_DETAIL[b](a, bb, rnd, p, v)
     # the lattice: a faint line along every tile edge (the same on every variant, so rectangles join)
     cx.save()
-    cx.set_line_width(1.0)
+    cx.set_line_width(lw(1.0))
     for a, bb, inside in tl:
         pts = tile_poly(a, bb)
         col(p['seam'], LATTICE[b])
@@ -343,11 +379,17 @@ for bi, b in enumerate(BIOMES):
 CW, CH = 128, 64
 
 def chunk_clip(h=CH):
-    cx.new_path()
-    for r in range(CH):
-        half = 2 * r + 1 if r < CH // 2 else 2 * (CH - 1 - r) + 1
-        cx.rectangle(CW // 2 - half, r, 2 * half, 1)
-    if h > CH: cx.rectangle(0, CH, CW, h - CH)       # the wall hangs below the diamond
+    """the chunk's diamond, pixel exact (device pixels, whatever the level: a diamond of H rows is 2 H wide) and, for h > CH, the
+    wall that hangs below it"""
+    ox, oy = cx.get_matrix().transform_point(0, 0)
+    ox = int(round(ox)); oy = int(round(oy))
+    wd = int(round(CW * S)); hd = int(round(CH * S))
+    cx.save(); cx.identity_matrix(); cx.new_path()
+    for r in range(hd):
+        half = 2 * r + 1 if r < hd // 2 else 2 * (hd - 1 - r) + 1
+        cx.rectangle(ox + wd // 2 - half, oy + r, 2 * half, 1)
+    if h > CH: cx.rectangle(ox, oy + hd, wd, cl(h * S) - hd)       # the wall hangs below the diamond
+    cx.restore()
     cx.clip()
 
 def chunk_matrix():
@@ -961,12 +1003,24 @@ MAPS = [make_map(bi) for bi in range(4)]
 
 #@@WRITE@@
 # ---------------------------------------------------------------- write
+pack()
 os.makedirs(os.path.join(ROOT, 'assets'), exist_ok=True)
-surf.write_to_png(os.path.join(ROOT, 'assets', 'terrain.png'))
+surf.write_to_png(os.path.join(ROOT, 'assets', PNG))
+if arg('--json'):
+    json.dump([list(r) for r in regions], open(arg('--json'), 'w'))
+    print('terrain atlas q=%d: %d regions, used rows to y=%d' % (Q, len(regions), shelf['y'] + shelf['h']))
+    sys.exit(0)
+levels = {4: [list(r) for r in regions]}
+tmp = tempfile.mkdtemp()
+for q in (2, 3, 5, 6):
+    js = os.path.join(tmp, 'q%d.json' % q)
+    subprocess.check_call([sys.executable, os.path.abspath(__file__), '--q', str(q), '--json', js])
+    levels[q] = json.load(open(js))
+    assert [r[0] for r in levels[q]] == [r[0] for r in regions], 'the levels differ in their regions'
 
 # Data as code, not as tables: a table constructor costs about 160 cycles an element at start-up, a statement a few.
 out = ['-- GENERATED by tools/make_terrain.py -- do not edit.',
-       '-- Region ids of the "terrtex" texture (the land around the dome), the code that defines them, and the terrain maps.',
+       '-- Region ids of the terrain textures (the land around the dome: terrtex2, terrtex3, terrtex, terrtex5 and terrtex6 for the zoom levels 1/2x, 3/4x, 1x, 5/4x and 3/2x, the same ids in each), the code that defines them, and the terrain maps.',
        '']
 for i, r in enumerate(regions):
     out.append('RT_%s = %d' % (r[0], i))
@@ -982,12 +1036,21 @@ out.append('TR_CY0 = %d' % CY0)
 out.append('TR_CW = %d' % TW)
 out.append('TR_CH = %d' % TH)
 out.append('')
+TNAMES = {2: 'terrtex2', 3: 'terrtex3', 4: 'terrtex', 5: 'terrtex5', 6: 'terrtex6'}
+for q in (2, 3, 4, 5, 6):
+    out.append('-- the regions of %s (%s x)' % (TNAMES[q], {2: '1/2', 3: '3/4', 4: '1', 5: '5/4', 6: '3/2'}[q]))
+    out.append('function terr_define_q%d()' % q)
+    out.append('    ioports.gpu.texture = %s' % TNAMES[q])
+    for i, r in enumerate(levels[q]):
+        n, x, y, w, h, hx, hy = r
+        if w == 0: continue
+        out.append('    ioports.gpu.region = %d ioports.gpu.minX = %d ioports.gpu.minY = %d ioports.gpu.maxX = %d ioports.gpu.maxY = %d '
+                   'ioports.gpu.hotX = %d ioports.gpu.hotY = %d' % (i, x, y, x + w - 1, y + h - 1, x + hx, y + hy))
+    out.append('end')
+    out.append('')
+out.append('-- boot defines the 1x level only; zm_apply (zoom.lua) defines each other level the first time it is used')
 out.append('function terr_define()')
-out.append('    ioports.gpu.texture = terrtex')
-for i, r in enumerate(regions):
-    n, x, y, w, h, hx, hy = r
-    out.append('    ioports.gpu.region = %d ioports.gpu.minX = %d ioports.gpu.minY = %d ioports.gpu.maxX = %d ioports.gpu.maxY = %d '
-               'ioports.gpu.hotX = %d ioports.gpu.hotY = %d' % (i, x, y, x + w - 1, y + h - 1, x + hx, y + hy))
+out.append('    terr_define_q4()')
 out.append('end')
 out.append('')
 out.append('-- Per biome (tr_data): tr_fe[mask + 1] = the region of a river / crack / deck rim piece for the sides it touches (-1: none);')

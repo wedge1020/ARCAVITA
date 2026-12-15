@@ -213,7 +213,7 @@ function tiles_fast_init()
     p_var = fast_take(m_var, MAP_N)
     p_bfull = fast_take(blk_full, BLK_W * BLK_H)
     p_bvar = fast_take(blk_var, BLK_W * BLK_H)
-    p_ireg = fast_take(m_ireg, MAP_N)
+    p_ireg = fast_take(m_ireg, 2 * MAP_N)
     p_bdraw = fast_take(blk_draw, BLK_W * BLK_H)
     p_ifl = fast_take(m_ifl, MAP_N)
     p_rowa = fast_take(iso_rowa, MAP_W)
@@ -931,7 +931,7 @@ function draw_world_top()
     draw_edges()
     draw_overlay()
     draw_tile_extras()
-    ioports.gpu.texture = isotex
+    ioports.gpu.texture = zm_itex
     dm_draw_front()
     ioports.gpu.texture = atlas
     draw_pips()

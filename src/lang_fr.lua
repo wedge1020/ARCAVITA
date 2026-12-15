@@ -181,7 +181,7 @@ function lang_load_fr()
     BTN_LABEL = { "MENU", "BÂTIR", "INFOS", "CALQUE", "VUE", "PAUSE", "ROT. <", "ROT. >", "ZOOM +", "ZOOM -" }
 
     TXT_ZOOM = "ZOOM "
-    ZM_NAME = { "1/2x", "3/4x", "1x", "5/4x" }
+    ZM_NAME = { "1/2x", "3/4x", "1x", "5/4x", "3/2x" }
 
     TXT_ALERT = "ALERTE"
     TXT_OVERLAY = "CALQUE\194\160: "
@@ -293,7 +293,7 @@ function lang_load_fr()
             "B|Appui bref\194\160: infos et rapport de la colonie. Maintenu en déplaçant\194\160: 4 cases à la fois. Retour dans les menus.",
             "L R|Outil précédent et suivant (les outils verrouillés sont sautés).",
             "X|Appui bref\194\160: menu de construction. Maintenu + L ou R\194\160: tourne la vue ISO\194\160; + HAUT\194\160: vue de dessus\194\160; + BAS\194\160: ISO.",
-            "Y|Appui bref\194\160: calques (réseau, services, pollution, valeur du terrain, défense). Maintenu + HAUT ou BAS\194\160: zoom avant ou arrière (1/2x, 3/4x, 1x, 5/4x).",
+            "Y|Appui bref\194\160: calques (réseau, services, pollution, valeur du terrain, défense). Maintenu + HAUT ou BAS\194\160: zoom avant ou arrière (1/2x, 3/4x, 1x, 5/4x, 3/2x).",
             "START|Options\194\160: vitesse, taxes, dôme, catastrophes, sauvegarde, chargement, vue, volume, langue.",
         },
         {
@@ -305,7 +305,7 @@ function lang_load_fr()
             "RETOUR ARRIÈRE|Retour\194\160: ferme un menu ou une liste.",
             "M|Le menu des options de la colonie.",
             "B I|Panneaux d'infos.     O\194\160: calque.     X\194\160: menu de construction.",
-            "R F|Zoom avant, zoom arrière (1/2x, 3/4x, 1x, 5/4x).",
+            "R F|Zoom avant, zoom arrière (1/2x, 3/4x, 1x, 5/4x, 3/2x).",
             "Q E|Outil précédent et suivant.",
             "1-9 0 - = \\ [ ] ;|Choisir l'outil 1 à 16 (le menu de construction les liste).",
             "Z C|Tourner la vue (aussi X + Q E).     V\194\160: ISO / PLAN.",

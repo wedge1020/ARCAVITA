@@ -12,12 +12,39 @@ right face). Floors are the top-down plates drawn through the iso matrix, and
 a 4x4 block is the exact union of 16 tiles (hard-edged, tiles seamlessly).
 Re-running is deterministic.
 """
-import math, os, random, sys
+import json, math, os, random, subprocess, sys, tempfile
 import cairocffi as cairo
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = H = 1024
 T = 20                                    # top-down tile size (floor art is drawn in it)
+
+# One texture per zoom level (ZM_Q = 2, 3, 4, 5, 6 quarters: 1/2x, 3/4x, 1x, 5/4x, 3/2x, src/zoom.lua): the vector art is drawn again
+# at the scale Q / 4 (not resampled), with the same region ids in every texture. Run without arguments, this makes them all (the
+# 1x one here, the others in child runs: `--q N [--part a|b] --split FILE --json FILE` writes one texture and its rectangles).
+# The 3/2x sprites of all four biomes would not fit one 1024 x 1024 texture, so that level has two: part a holds the sprites of
+# the abyss and the orbit (the floors, the building sets), part b those of the ember and the chasm, each with the sprites every
+# biome uses; the game picks the texture of its biome (zm_itex).
+# The sprite sizes are rounded up to whole pixels; the tile diamond (the bottom 16 * S rows of a building sprite, with the
+# hotspot on its top vertex) is 16 x 8, 24 x 12, 32 x 16, 40 x 20 and pixel exact at every level.
+ARGS = sys.argv[1:]
+def arg(name, default=None):
+    return ARGS[ARGS.index(name) + 1] if name in ARGS else default
+Q = int(arg('--q', 4))
+S = Q / 4.0
+PART = arg('--part', '')
+PNG = {2: 'iso_q2.png', 3: 'iso_q3.png', 4: 'iso.png', 5: 'iso_q5.png', 6: 'iso_q6%s.png' % PART}[Q]
+
+def cl(v): return int(math.ceil(v - 1e-9))
+
+def skipped(name):
+    """at 3/2x: the sprites of the other part's biomes are not in this texture (their regions are left undefined)"""
+    if Q != 6: return False
+    other = (2, 3) if PART == 'a' else (0, 1)
+    for bi in other:
+        b = ('ABYSS', 'ORBIT', 'EMBER', 'CHASM')[bi]
+        if name.startswith(('FLOOR_%s_' % b, 'FBLK_%s_' % b, 'B%d_' % bi)): return True
+    return False
 
 surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
 cx = cairo.Context(surf)
@@ -66,7 +93,7 @@ def poly(pts, c, a=None):
     cx.close_path(); cx.fill()
 
 def line(x1, y1, x2, y2, c, w=1.0, a=None):
-    col(c, a); cx.set_line_width(w); cx.move_to(x1, y1); cx.line_to(x2, y2); cx.stroke()
+    col(c, a); cx.set_line_width(max(w, 0.9 / S) if (S < 1 and w >= 0.5) else w); cx.move_to(x1, y1); cx.line_to(x2, y2); cx.stroke()
 
 # ---------------------------------------------------------------- packing
 regions = []          # (name, x, y, w, h, hx, hy)
@@ -82,13 +109,14 @@ def alloc(w, h):
 
 OX = OY = 0       # current diamond centre in sprite coordinates
 
-def measure_top(fn, w, h, centre, floor):
-    """rows of empty space above the drawing (the diamond is at the bottom, so only the top can be trimmed)"""
+def measure_top(fn, w, h, centre, tr):
+    """rows of empty space above the drawing (the diamond is at the bottom, so only the top can be trimmed); (w, h) is the
+    sprite's size in pixels at this level, tr = (dx, dy) places the art's origin"""
     global cx, OX, OY
     tmp = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
     saved = cx
     cx = cairo.Context(tmp)
-    OX, OY = centre if centre else (w / 2, h - 8)
+    cx.translate(*tr); cx.scale(S, S)
     fn()
     cx = saved
     data = tmp.get_data()
@@ -99,25 +127,31 @@ def measure_top(fn, w, h, centre, floor):
     return h - 16
 
 def add(name, w, h, fn, hx=None, hy=None, centre=None, floor=None):
-    """Sprites with a building body: diamond in the bottom 16 rows, hotspot on its top vertex.
+    """A sprite of w x h (at 1x) drawn at the scale S; the region has the hotspot (hx, hy) of the art, rounded up to whole pixels.
+    Sprites with a building body: diamond in the bottom 16 rows, hotspot on its top vertex.
     floor=BIOME bakes that biome's plate into the diamond first (so the game need not draw the floor
     under a building: the GPU is charged for the whole sprite rectangle anyway) and trims the
     empty rows above the drawing (the GPU is charged for those too)."""
     global OX, OY
-    top = 0
-    if floor:
-        top = max(0, min(measure_top(fn, w, h, centre, floor), h - 16))
-        fn_ = fn
-    x, y = alloc(w, h - top)
-    hh = h - top
+    if skipped(name):
+        regions.append((name, 0, 0, 0, 0, 0, 0)); return
     if hx is None: hx = w // 2
-    hy = hh - 16 if floor else (hy if hy is not None else h - 16)
+    ha = h - 16 if (floor or hy is None) else hy          # the hotspot's row in the art
+    hx2 = cl(hx * S); hy2 = cl(ha * S)
+    w2 = hx2 + cl((w - hx) * S); h2 = hy2 + cl((h - ha) * S)
+    tr = (hx2 - hx * S, hy2 - ha * S)
+    top = 0
     OX, OY = centre if centre else (w / 2, h - 8)
-    cx.save(); cx.rectangle(x, y, w, hh); cx.clip(); cx.translate(x, y - top)
+    if floor:
+        top = max(0, min(measure_top(fn, w2, h2, centre, tr), hy2))
+        OX, OY = centre if centre else (w / 2, h - 8)
+    x, y = alloc(w2, h2 - top)
+    hh = h2 - top
+    cx.save(); cx.rectangle(x, y, w2, hh); cx.clip(); cx.translate(x + tr[0], y - top + tr[1]); cx.scale(S, S)
     if floor: floor_tile_at(floor, 0, w // 2 - 16, h - 16)
     fn()
     cx.restore()
-    regions.append((name, x, y, w, hh, hx, hy))
+    regions.append((name, x, y, w2, hh, hx2, hy2 - top))
 
 BLD = []          # building sprites, drawn once per biome with that biome's plate baked in
 def bld(name, w, h, fn, hx=None, hy=None, centre=None):
@@ -140,8 +174,13 @@ def ibox(u0, u1, v0, v1, z0, z1, c, top=True):
     quad([P(u1, v1, z0), P(u1, v0, z0), P(u1, v0, z1), P(u1, v1, z1)], r)       # right face (plane u=u1)
     if top: quad([P(u0, v0, z1), P(u1, v0, z1), P(u1, v1, z1), P(u0, v1, z1)], t)
 
+def wf(f):
+    """a window's share of its cell: grown a little at the smaller levels, or the windows are lost between the pixels"""
+    return min(0.8, f * (1 / S) ** 0.8) if S < 1 else f
+
 def wins_L(u0, u1, v1, z0, z1, c, nu, nz, fu=0.55, fz=0.55, a=None):
     """window grid on a left face (plane v=v1) spanning u0..u1, z0..z1"""
+    fu = wf(fu); fz = wf(fz)
     for i in range(nu):
         for j in range(nz):
             ua = u0 + (u1 - u0) * (i + (1 - fu) / 2) / nu; ub = u0 + (u1 - u0) * (i + (1 + fu) / 2) / nu
@@ -150,6 +189,7 @@ def wins_L(u0, u1, v1, z0, z1, c, nu, nz, fu=0.55, fz=0.55, a=None):
 
 def wins_R(v0, v1, u1, z0, z1, c, nv, nz, fv=0.55, fz=0.55, a=None):
     """window grid on a right face (plane u=u1) spanning v0..v1"""
+    fv = wf(fv); fz = wf(fz)
     for i in range(nv):
         for j in range(nz):
             va = v1 + (v0 - v1) * (i + (1 - fv) / 2) / nv; vb = v1 + (v0 - v1) * (i + (1 + fv) / 2) / nv
@@ -205,27 +245,40 @@ def idome(u, v, rho, z, h, c, glass=False):
     rg.add_color_stop_rgba(0.8, *hexc(l, 0.9 if glass else 1)); rg.add_color_stop_rgba(1, *hexc(r, 0.95 if glass else 1))
     cx.set_source(rg); cx.fill(); cx.restore()
 
-def diamond_rows(Wd, Hd):
-    """pixel-exact diamond: row r is 4r+2 wide in the top half, mirrored in the bottom half"""
+def diamond_rows(Wd, Hd, dx=0, dy=0, trim=0, inset=0):
+    """pixel-exact diamond in DEVICE pixels: (Wd, Hd) is its size at 1x, (dx, dy) its cell's corner in the art's units. Row r is
+    4r+2 wide in the top half, mirrored in the bottom half (whatever the level: a diamond of H rows is exactly 2 H wide, so the
+    tiles join without a seam). trim rows are left off the top and the bottom, and each side is moved in by inset."""
+    m = cx.get_matrix()
+    ox, oy = m.transform_point(dx, dy)
+    ox = int(round(ox)); oy = int(round(oy))
+    wd = int(round(Wd * S)); hd = int(round(Hd * S))
     rows = []
-    for r in range(Hd):
-        half = 2 * r + 1 if r < Hd // 2 else 2 * (Hd - 1 - r) + 1
-        rows.append((Wd // 2 - half, r, 2 * half, 1))
+    for r in range(trim, hd - trim):
+        half = 2 * r + 1 if r < hd // 2 else 2 * (hd - 1 - r) + 1
+        half -= inset
+        if half > 0: rows.append((ox + wd // 2 - half, oy + r, 2 * half, 1))
     return rows
 
+def fill_dev(rows):
+    cx.save(); cx.identity_matrix()
+    for (x, y, w, h) in rows: cx.rectangle(x, y, w, h)
+    cx.fill(); cx.restore()
+
 def diamond_clip(Wd=32, Hd=16, dx=0, dy=0):
-    cx.new_path()
-    for (x, y, w, h) in diamond_rows(Wd, Hd): cx.rectangle(x + dx, y + dy, w, h)
+    rows = diamond_rows(Wd, Hd, dx, dy)
+    cx.save(); cx.identity_matrix(); cx.new_path()
+    for (x, y, w, h) in rows: cx.rectangle(x, y, w, h)
+    cx.restore()
     cx.clip()
+
+def solid_diamond(c, a=None, Wd=32, Hd=16, dx=0, dy=0):
+    col(c, a)
+    fill_dev(diamond_rows(Wd, Hd, dx, dy))
 
 def tile_matrix(dx=0, dy=0):
     """top-down tile square (0..T) -> iso diamond in a 32x16 cell at (dx, dy)"""
     return cairo.Matrix(xx=16 / T, yx=8 / T, xy=-16 / T, yy=8 / T, x0=16 + dx, y0=dy)
-
-def solid_diamond(c, a=None, Wd=32, Hd=16, dx=0, dy=0):
-    col(c, a)
-    for (x, y, w, h) in diamond_rows(Wd, Hd): cx.rectangle(x + dx, y + dy, w, h)
-    cx.fill()
 
 # ---------------------------------------------------------------- biomes / floors
 BIOMES = ['abyss', 'orbit', 'ember', 'chasm']
@@ -298,17 +351,12 @@ add('EDGE', 32, 16, edge_tile, 16, 0, centre=(16, 8))
 add('SOLID', 32, 16, lambda: solid_diamond('#ffffff'), 16, 0, centre=(16, 8))
 
 def cursor():
-    outer = diamond_rows(32, 16)
-    # build the ring by painting the full diamond white then clearing a smaller diamond (4 px in, 2 px high)
+    # the ring: the full diamond in white, then a smaller diamond cleared (4 px in at each side, 2 rows off the top and the
+    # bottom, scaled with the level)
     col('#ffffff')
-    for (x, y, w, h) in outer: cx.rectangle(x, y, w, h)
-    cx.fill()
+    fill_dev(diamond_rows(32, 16))
     cx.set_operator(cairo.OPERATOR_CLEAR)
-    for r in range(2, 14):
-        half = 2 * r + 1 if r < 8 else 2 * (15 - r) + 1
-        half = max(0, half - 4)
-        if half > 0: cx.rectangle(16 - half, r, 2 * half, 1)
-    cx.fill()
+    fill_dev(diamond_rows(32, 16, trim=int(round(2 * S)), inset=int(round(4 * S))))
     cx.set_operator(cairo.OPERATOR_OVER)
 add('CURSOR', 32, 16, cursor, 16, 0, centre=(16, 8))
 add('NOCONN', 6, 6, lambda: (circ(3, 3, 3, '#3a0000'), circ(3, 3, 2.2, '#ff4a4a')), 0, 0, centre=(3, 3))
@@ -357,7 +405,8 @@ add('TEDGE', 40, 24, front_edges, 20, 2)
 def cursor_front():
     cursor()
     cx.set_operator(cairo.OPERATOR_CLEAR)
-    cx.rectangle(0, 0, 32, 7); cx.fill()                  # the rows above the middle: the back edges
+    m = cx.get_matrix(); ox, oy = m.transform_point(0, 0)
+    cx.save(); cx.identity_matrix(); cx.rectangle(int(round(ox)), int(round(oy)), int(round(32 * S)), int(7 * S)); cx.fill(); cx.restore()   # the rows above the middle: the back edges
     cx.set_operator(cairo.OPERATOR_OVER)
 add('CURSORF', 32, 16, cursor_front, 16, 0, centre=(16, 8))
 
@@ -860,13 +909,91 @@ def dm_glint():
     ell(16, 8, 3.2, 1.4, '#ffffff', 0.9)
 add('DM_GLINT', 32, 16, dm_glint, 16, 8)
 
+# ---------------------------------------------------------------- tall sprites in two rectangles
+# The GPU is charged for a sprite's whole rectangle, transparent pixels included, and a tall building is much narrower than
+# 32 above its floor diamond. So a tall building sprite (set sprites taller than 36 px) is cut in two rectangles of the same
+# texture pixels: the region keeps its id and becomes the lower part (the diamond and the bottom of the body, full width), and
+# a new region, id + ISO_TOPD, is the upper part trimmed left and right to the body's pixels, with a hotspot that puts it
+# in the same place (so the game draws it right after the lower part, at the same point). The cut row is the one that
+# makes the two rectangles' area the least. The choice of which sprites are cut is made at 1x (a cut that saves less than
+# 15% of the area is not worth the extra draw) and the other levels follow it. No texture pixels are added.
+SPLIT_MIN_H = 36
+SPLIT_SAVE = 0.85
+surf.flush()
+_data = bytes(surf.get_data())
+_stride = surf.get_stride()
+
+def region_rows(x, y, w, h):
+    rows = []
+    for r in range(h):
+        base = (y + r) * _stride + x * 4
+        xs = [c for c in range(w) if _data[base + c * 4 + 3] > 2]
+        rows.append((min(xs), max(xs)) if xs else None)
+    return rows
+
+def best_split(reg, limit):
+    name, x, y, w, h, hx, hy = reg
+    if w == 0: return None
+    rows = region_rows(x, y, w, h)
+    full = w * h
+    best = None
+    for k in range(1, hy + 1):
+        top = [r for r in rows[:k] if r]
+        if not top: continue
+        l = min(r[0] for r in top); rr = max(r[1] for r in top)
+        cost = (rr - l + 1) * k + w * (h - k)
+        if best is None or cost < best[0]: best = (cost, k, l, rr)
+    if best is None: return None
+    if limit and not (h > SPLIT_MIN_H and best[0] <= SPLIT_SAVE * full): return None
+    return best
+
+TOPD = len(regions)
+tops = {}                                  # id -> (x, y, w, h, hx, hy) of the upper part
+split_names = arg('--split')
+if split_names: split_names = set(json.load(open(split_names)))
+cut = []
+area_before = area_after = 0
+for i, reg in enumerate(regions):
+    name = reg[0]
+    if not (name[0] == 'B' and name[1].isdigit() and name[2] == '_'): continue
+    if split_names is not None and name not in split_names: continue
+    b = best_split(reg, split_names is None)
+    if b is None: continue
+    cost, k, l, rr = b
+    _, x, y, w, h, hx, hy = reg
+    tops[i + TOPD] = (x + l, y, rr - l + 1, k, hx - l, hy)
+    regions[i] = (name, x, y + k, w, h - k, hx, hy - k)
+    cut.append(name)
+    area_before += w * h
+    area_after += w * (h - k) + (rr - l + 1) * k
+
 # ---------------------------------------------------------------- write
 os.makedirs(os.path.join(ROOT, 'assets'), exist_ok=True)
-surf.write_to_png(os.path.join(ROOT, 'assets', 'iso.png'))
+surf.write_to_png(os.path.join(ROOT, 'assets', PNG))
+rects = [[i] + list(r[1:]) for i, r in enumerate(regions)] + [[i] + list(t) for i, t in sorted(tops.items())]
+print('iso atlas q=%d: %d regions + %d upper parts, used rows to y=%d; the %d cut sprites charge %d pixels instead of %d (%d%%)'
+      % (Q, len(regions), len(tops), shelf['y'] + shelf['h'], len(cut), area_after, area_before, 100 * area_after // max(1, area_before)))
+if arg('--json'):
+    json.dump(rects, open(arg('--json'), 'w'))
+    sys.exit(0)
+
+# the main run (1x): make the other levels, then write the Lua file
+levels = {4: rects}
+tmp = tempfile.mkdtemp()
+sp = os.path.join(tmp, 'split.json'); json.dump(cut, open(sp, 'w'))
+for q, part in ((2, ''), (3, ''), (5, ''), (6, 'a'), (6, 'b')):
+    js = os.path.join(tmp, 'q%d%s.json' % (q, part))
+    subprocess.check_call([sys.executable, os.path.abspath(__file__), '--q', str(q), '--part', part, '--split', sp, '--json', js])
+    levels[str(q) + part] = json.load(open(js))
+    # (the ids are the same in every texture; a part leaves the other biomes' sprites and their upper parts undefined)
+    assert set(r[0] for r in levels[str(q) + part]) <= set(r[0] for r in rects), 'the levels differ in their regions'
+levels[2], levels[3], levels[5] = levels['2'], levels['3'], levels['5']
 
 out = ['-- GENERATED by tools/make_iso.py -- do not edit.',
-       '-- Region ids of the "isotex" texture (isometric sprites), and their rectangles.',
-       '-- Every sprite has its 32x16 tile diamond in its bottom rows; the hotspot is the diamond\'s top vertex.',
+       '-- Region ids of the isometric sprites, the code that defines them in the textures isotex2, isotex3, isotex and isotex5',
+       '-- (one per zoom level, 1/2x, 3/4x, 1x, 5/4x: the same art drawn again at each scale, the same ids in each) and the table of',
+       '-- the sprites that are cut in two rectangles.',
+       '-- Every sprite has its tile diamond in its bottom rows; the hotspot is the diamond\'s top vertex.',
        '']
 for i, r in enumerate(regions):
     out.append('RI_%s = %d' % (r[0], i))
@@ -875,11 +1002,29 @@ out.append('-- the building sets: region id = RIB_BASE[biome] + RIO_<NAME>')
 out.append('RIB_BASE = { %s }' % ', '.join(str(v) for v in SET_BASE))
 for nm, off in SET_OFF: out.append('RIO_%s = %d' % (nm, off))
 out.append('')
-out.append('-- x, y, w, h, hotspot x, hotspot y (texture pixels), one region per row')
-out.append('ISO_RECTS = {')
-for r in regions:
-    out.append('  %d, %d, %d, %d, %d, %d,' % r[1:])
-out.append('}')
+out.append('-- Tall sprites are two rectangles: the region is the lower part, and region + ISO_TOPD the upper part, drawn right after it.')
+out.append('-- Bit (id %% 24) of word ISO_TOPBITS[id // 24 + 1] is set for the ids that have an upper part (iso_top()).')
+out.append('ISO_TOPD = %d' % TOPD)
+words = [0] * (TOPD // 24 + 1)
+for i in sorted(tops): words[(i - TOPD) // 24] |= 1 << ((i - TOPD) % 24)
+out.append('ISO_TOPBITS = { %s }' % ', '.join(str(v) for v in words))
+out.append('')
+names = {2: 'isotex2', 3: 'isotex3', 4: 'isotex', 5: 'isotex5', '6a': 'isotex6a', '6b': 'isotex6b'}
+for q in (2, 3, 4, 5, '6a', '6b'):
+    out.append('-- the regions of %s (%s x)' % (names[q], {2: '1/2', 3: '3/4', 4: '1', 5: '5/4', '6a': '3/2, abyss and orbit', '6b': '3/2, ember and chasm'}[q]))
+    out.append('function iso_define_q%s()' % q)
+    out.append('    ioports.gpu.texture = %s' % names[q])
+    for (i, x, y, w, h, hx, hy) in levels[q]:
+        if w == 0: continue
+        out.append('    ioports.gpu.region = %d ioports.gpu.minX = %d ioports.gpu.minY = %d ioports.gpu.maxX = %d ioports.gpu.maxY = %d ioports.gpu.hotX = %d ioports.gpu.hotY = %d'
+                   % (i, x, y, x + w - 1, y + h - 1, x + hx, y + hy))
+    out.append('end')
+    out.append('')
+out.append('-- boot defines the 1x level only; zm_apply (zoom.lua) defines each other level the first time it is used (a region definition')
+out.append('-- is a few instructions, and boot has little to spare)')
+out.append('function iso_define()')
+out.append('    iso_define_q4()')
+out.append('end')
 with open(os.path.join(ROOT, 'src', 'iso_atlas.lua'), 'w') as fp:
     fp.write('\n'.join(out) + '\n')
-print('iso atlas: %d regions, used rows to y=%d' % (len(regions), shelf['y'] + shelf['h']))
+print('%s written' % os.path.join('src', 'iso_atlas.lua'))

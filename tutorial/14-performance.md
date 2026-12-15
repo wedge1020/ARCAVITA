@@ -208,7 +208,7 @@ The GPU is charged for the whole rectangle of every sprite, including its transp
 
 A rule that follows: in a game with many sprites, the first question about a new sprite is not "how much will it cost to draw" but "how many pixels is its rectangle".
 
-A scaled sprite is charged 15% more, and a zoomed-in colony draws the same terrain over a screen that is still one screen, so the zoom of chapter 15 is where this budget ran out: a maxed colony at 3/2x asked for more than the GPU has. The game stops its tile rows when the GPU's `GPU_RemainingPixels` port reads less than a reserve, so the HUD still comes out. Reading that port is the cheap way for a program to find out where it stands.
+A scaled sprite is charged 15% more (and a rotated one 25% more), and a zoomed-in colony draws the same terrain over a screen that is still one screen, so the zoom of chapter 15 is where this budget ran out: a maxed colony at 3/2x asked for more than the GPU has. The game now has a texture for each zoom level, drawn at that scale, so nothing is scaled by the GPU, and its tall building sprites are cut in two rectangles so as not to pay for transparent pixels ("Paying for pixels" in chapter 15): the maxed colony fell from 78% to 62% of the GPU at 5/4x, and 3/2x fits. The game still stops its tile rows when the GPU's `GPU_RemainingPixels` port reads less than a reserve, so the HUD still comes out. Reading that port is the cheap way for a program to find out where it stands.
 
 ## Try it: ch14-asmpass
 

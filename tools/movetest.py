@@ -96,7 +96,7 @@ check('top view: d-pad is the plain grid (RIGHT = x+1, DOWN = y+1)', ['X@%d-%d' 
 check('top view: hold RIGHT 70 frames', ['X@%d-%d' % (START + 10, START + 30), 'UP@%d-%d' % (START + 12, START + 13),
       'RIGHT@%d-%d' % (START + 40, START + 109)], START + 120, dict(view_mode=0, cur_x=24 + moves_after(70) - 0, cur_y=20))
 
-# Y: a tap (released with no combo) cycles the overlay; held with UP / DOWN it zooms (level 3 is 1x, 1 is 1/2x, 4 is 5/4x)
+# Y: a tap (released with no combo) cycles the overlay; held with UP / DOWN it zooms (level 3 is 1x, 1 is 1/2x, 4 is 5/4x, 5 is 3/2x)
 def y_combo(t, dirs):
     ev = ['Y@%d-%d' % (t, t + 8 * len(dirs) + 4)]
     for i, d in enumerate(dirs): ev.append('%s@%d-%d' % (d, t + 2 + 8 * i, t + 3 + 8 * i))
@@ -104,7 +104,8 @@ def y_combo(t, dirs):
 check('Y tap cycles the overlay, no zoom', ['Y@%d-%d' % (START + 10, START + 13)], START + 40, dict(overlay=1, zm_lv=3))
 check('Y held long with no combo: the overlay on release', ['Y@%d-%d' % (START + 10, START + 80)], START + 100, dict(overlay=1, zm_lv=3))
 check('Y + UP zooms in (5/4x), no overlay, no cursor move', y_combo(START + 10, ['UP']), START + 60, dict(zm_lv=4, overlay=0, cur_x=24, cur_y=20))
-check('Y + UP twice stops at 5/4x', y_combo(START + 10, ['UP', 'UP']), START + 70, dict(zm_lv=4, overlay=0))
+check('Y + UP twice: 3/2x', y_combo(START + 10, ['UP', 'UP']), START + 70, dict(zm_lv=5, overlay=0))
+check('Y + UP three times stops at 3/2x', y_combo(START + 10, ['UP', 'UP', 'UP']), START + 80, dict(zm_lv=5, overlay=0))
 check('Y + DOWN zooms out (3/4x)', y_combo(START + 10, ['DOWN']), START + 60, dict(zm_lv=2, overlay=0, cur_x=24, cur_y=20))
 check('Y + DOWN twice: 1/2x', y_combo(START + 10, ['DOWN', 'DOWN']), START + 70, dict(zm_lv=1, overlay=0))
 check('Y + DOWN three times stops at 1/2x', y_combo(START + 10, ['DOWN', 'DOWN', 'DOWN']), START + 80, dict(zm_lv=1, overlay=0))
@@ -154,6 +155,11 @@ save_load('save and load: zoom 5/4x', pre_zoom_in, post_zoom_out, dict(zm_lv=4, 
 def pre_zoom_out(t):
     return y_combo(t, ['DOWN', 'DOWN'])
 save_load('save and load: zoom 1/2x', pre_zoom_out, post_turn, dict(zm_lv=1, gs=4))
+def pre_zoom_max(t):
+    return y_combo(t, ['UP', 'UP'])
+def post_zoom_down(t):
+    return y_combo(t, ['DOWN'])
+save_load('save and load: zoom 3/2x', pre_zoom_max, post_zoom_down, dict(zm_lv=5, gs=4))
 
 def go(t):
     name, events, frames, expect = t

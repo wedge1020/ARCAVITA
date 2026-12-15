@@ -10,7 +10,9 @@ m_d2 = {}        -- squared distance to the dome centre, in tiles
 m_conn = {}      -- == net_gen when connected to the hub
 m_edge = {}      -- 1 when inside the dome with a neighbour outside
 m_reg = {}       -- atlas region drawn over the floor, -1 for none (kept by tile_reg)
-m_ireg = {}      -- the same for the isometric view (region of isotex; the sprite has the floor plate baked in), -1 for none
+m_ireg = {}      -- the same for the isometric view (region of isotex; the sprite has the floor plate baked in), -1 for none. The second
+                 -- half of the array (index MAP_N + i) is the region of the upper part of a tall building's sprite (iso_top, drawn right
+                 -- after the first), 0 for none, only meaningful where m_ireg[i] >= 0: the assembly pass reads it at a fixed distance from the first
 m_ifl = {}       -- isometric: floor tile drawn when m_ireg is -1 (inside the dome, not under a floor block), -1 for none
 edge_i = {}      -- the edge tiles, edge_n of them (dome_set)
 rim_px = {}      -- their top-left corners, world pixels
@@ -67,6 +69,7 @@ function map_alloc()
         cov_poll[i] = 0
         net_queue[i] = 0
     end
+    for i = 1, MAP_N do m_ireg[MAP_N + i] = 0 end
     for t = 1, T_COUNT do type_count[t] = 0 end
     for b = 1, BLK_W * BLK_H do
         blk_full[b] = 0
@@ -326,6 +329,7 @@ function tile_reg(x, y)
     elseif t == T_RUBBLE then reg = R_RUBBLE ir = ib + RIO_RUBBLE end
     m_reg[i] = reg
     m_ireg[i] = ir
+    if ir >= 0 then m_ireg[MAP_N + i] = iso_top(ir) end       -- (read only where there is a building)
 end
 
 -- ------------------------------------------------------------ network

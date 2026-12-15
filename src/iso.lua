@@ -185,21 +185,14 @@ function iso_turn(d)
     snd(snd_select)
 end
 
-function iso_define()
-    ioports.gpu.texture = isotex
-    local k = 1
-    for id = 0, ISO_COUNT - 1 do
-        local x = ISO_RECTS[k]
-        local y = ISO_RECTS[k + 1]
-        ioports.gpu.region = id
-        ioports.gpu.minX = x
-        ioports.gpu.minY = y
-        ioports.gpu.maxX = x + ISO_RECTS[k + 2] - 1
-        ioports.gpu.maxY = y + ISO_RECTS[k + 3] - 1
-        ioports.gpu.hotX = x + ISO_RECTS[k + 4]
-        ioports.gpu.hotY = y + ISO_RECTS[k + 5]
-        k = k + 6
-    end
+-- (iso_define, which defines the regions of the four textures, is generated: iso_atlas.lua)
+
+-- The upper part of a tall building sprite (region r, the lower part): the region of the part above it, 0 for none (see make_iso.py).
+function iso_top(r)
+    if r < 0 then return 0 end
+    local w = ISO_TOPBITS[r // 24 + 1]
+    if (w >> (r % 24)) & 1 == 1 then return r + ISO_TOPD end
+    return 0
 end
 
 -- ------------------------------------------------------------ camera
@@ -400,7 +393,7 @@ end
 function iso_cursor_column()
     ioports.gpu.blending("add")
     col(ic_r, ic_g, ic_b, 150 + ic_q * 3)
-    zdraw(RI_LCOL, ic_sx, ic_sy + iso_th)
+    idraw(RI_LCOL, ic_sx, ic_sy + iso_th)
     ioports.gpu.blending("alpha")
     col_white()
 end
@@ -411,16 +404,16 @@ function iso_cursor_front(whole)
     ioports.gpu.blending("add")
     if ic_bld and not whole then
         col(ic_r, ic_g, ic_b, 110 + ic_q * 4)
-        zdraw(RI_TEDGE, ic_sx, ic_sy)
+        idraw(RI_TEDGE, ic_sx, ic_sy)
     else
         col(ic_r, ic_g, ic_b, 70 + ic_q * 3)
-        zdraw(RI_TGLOW, ic_sx, ic_sy)
+        idraw(RI_TGLOW, ic_sx, ic_sy)
         col(ic_r, ic_g, ic_b, 150 + ic_q * 3)
-        zdraw(RI_LCOL, ic_sx, ic_sy + iso_th)
+        idraw(RI_LCOL, ic_sx, ic_sy + iso_th)
     end
     ioports.gpu.blending("alpha")
     col(ic_or, ic_og, ic_ob, 170 + ic_p * 20)
-    if ic_bld and not whole then zdraw(RI_CURSORF, ic_sx, ic_sy) else zdraw(RI_CURSOR, ic_sx, ic_sy) end
+    if ic_bld and not whole then idraw(RI_CURSORF, ic_sx, ic_sy) else idraw(RI_CURSOR, ic_sx, ic_sy) end
     col_white()
 end
 
@@ -469,7 +462,7 @@ function iso_gun(j)
         if dk == 4 then
             ioports.gpu.texture = atlas
             tesla_glow(j, sx, sc_y - zm_s(29), 0.6 + 0.02 * tur_l[j])
-            ioports.gpu.texture = isotex
+            ioports.gpu.texture = zm_itex
         else
             if enemy_n == 0 then tur_ang[j] = tur_ang[j] + 6 end
             if dk == 1 then ioports.gpu.region = RI_GUN elseif dk == 2 then ioports.gpu.region = RI_MGUN else ioports.gpu.region = RI_FGUN end
@@ -478,7 +471,7 @@ function iso_gun(j)
             ioports.gpu.x = sx
             ioports.gpu.y = sy
             ioports.gpu.angle = float(ISO_ANG[((tur_ang[j] * 256 // 6283 + iso_rot * 64) & 255) + 1]) / 1000.0
-            zrot()
+            ioports.gpu.draw("rotate")                  -- (the gun's own size at this level: it is in the texture of the level)
             if gl > 0 then col_white() end
         end
     end
@@ -579,18 +572,11 @@ function iso_draw_tiles()
         return
     end
     fp_fb = IFBLK_REGION[biome]
-    ioports.gpu.scaleX = float(zm_q) / 4.0
-    ioports.gpu.scaleY = float(zm_q) / 4.0
     fp_dmg_reg = biome_damage_iregion(biome) + (anim // 6) % 4
     if (anim // 20) % 2 == 0 then fp_blink = 1 else fp_blink = 0 end
     -- pass 1: the floor blocks (128x64 diamonds) that are wholly inside the dome with nothing built
     __asm__([[
 MOV R6, GPUCommand_DrawRegion
-MOV R0, {zm_q}
-IEQ R0, 4
-JT R0, __ai_c1
-MOV R6, GPUCommand_DrawRegionZoomed
-__ai_c1:
 MOV R7, {iso_bw}
 MOV R8, {iso_bh}
 MOV R10, 0
@@ -733,11 +719,6 @@ iso_p2v1 = 0
 function iso_pass_tiles()
     __asm__([[
 MOV R12, GPUCommand_DrawRegion
-MOV R0, {zm_q}
-IEQ R0, 4
-JT R0, __ai_c2
-MOV R12, GPUCommand_DrawRegionZoomed
-__ai_c2:
 MOV R10, {iso_p2v0}
 MOV R11, {iso_tw}
 MOV R13, {iso_su}
@@ -820,6 +801,11 @@ OUT GPU_SelectedRegion, R1
 OUT GPU_DrawingPointX, R8
 OUT GPU_DrawingPointY, R9
 OUT GPU_Command, R12
+MOV R5, [R2+1728]
+JF R5, __ai_p2_notop
+OUT GPU_SelectedRegion, R5
+OUT GPU_Command, R12
+__ai_p2_notop:
 MOV R5, {p_dmg}
 IADD R5, R7
 MOV R5, [R5]
@@ -884,7 +870,7 @@ function iso_draw_tiles_lua()
             local bsy = (bu + bv) * iso_bh + ISO_OY - vy
             local b = iso_bi0 + bv * iso_bsv + bu * iso_bsu + 1
             if blk_draw[b] == 1 and bsx + iso_bw > 0 and bsx - iso_bw < SCREEN_W and bsy + 2 * iso_bh > VIEW_Y0 and bsy < PANEL_Y then
-                zdraw(fb + blk_var[b], bsx, bsy)
+                idraw(fb + blk_var[b], bsx, bsy)
             end
         end
     end
@@ -907,14 +893,16 @@ function iso_draw_tiles_lua()
                 local reg = m_ireg[i]
                 if reg < 0 then
                     reg = m_ifl[i]
-                    if reg >= 0 then zdraw(reg, sx, sy) end
+                    if reg >= 0 then idraw(reg, sx, sy) end
                 else
-                    zdraw(reg, sx, sy)
-                    if m_dmg[i] > 0 then zdraw(dmg_reg, sx, sy) end
+                    idraw(reg, sx, sy)
+                    local it = m_ireg[MAP_N + i]
+                    if it > 0 then idraw(it, sx, sy) end
+                    if m_dmg[i] > 0 then idraw(dmg_reg, sx, sy) end
                     if blink and m_conn[i] ~= g then
                         local t = m_type[i]
                         if t > T_CORR and t ~= T_RUBBLE and t ~= T_HUB then
-                            zdraw(RI_NOCONN, sx + iso_nx, sy + iso_ny)
+                            idraw(RI_NOCONN, sx + iso_nx, sy + iso_ny)
                         end
                     end
                 end
@@ -939,8 +927,6 @@ function iso_draw_edges()
     local a = 10 + shield * 28 // max_i(1, shield_max)
     col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], a)
     ioports.gpu.region = RI_EDGE
-    ioports.gpu.scaleX = float(zm_q) / 4.0
-    ioports.gpu.scaleY = float(zm_q) / 4.0
     iso_em = zm_s(32)
     iso_ey0 = VIEW_Y0 - zm_s(16)
     if fast_ok == 0 then
@@ -954,18 +940,13 @@ function iso_draw_edges()
             if sx > x0 and sx < x1 and sy > y0 and sy < y1 then
                 ioports.gpu.x = sx - view_x
                 ioports.gpu.y = sy - view_y
-                if zm_q == 4 then ioports.gpu.draw() else ioports.gpu.draw("zoom") end
+                ioports.gpu.draw()
             end
         end
     else
         iso_em = 0 - iso_em
         __asm__([[
 MOV R10, GPUCommand_DrawRegion
-MOV R0, {zm_q}
-IEQ R0, 4
-JT R0, __ai_c3
-MOV R10, GPUCommand_DrawRegionZoomed
-__ai_c3:
 MOV R4, {edge_n}
 JF R4, __ai_ed_done
 MOV R2, {p_rimx}
@@ -1022,7 +1003,7 @@ function iso_draw_overlay()
             local sx = (x0 - y) * iso_tw + iso_ox - vx
             local sy = (x0 + y) * iso_th + ISO_OY - vy
             for x = x0, x1 do
-                if m_d2[i] <= dome_r2 and overlay_color(i) then zdraw(RI_SOLID, sx, sy) end
+                if m_d2[i] <= dome_r2 and overlay_color(i) then idraw(RI_SOLID, sx, sy) end
                 i = i + su
                 sx = sx + iso_tw
                 sy = sy + iso_th
@@ -1062,7 +1043,7 @@ function draw_world_iso()
     tr_draw_back()
     ioports.gpu.texture = atlas
     draw_ambient(biome)
-    ioports.gpu.texture = isotex
+    ioports.gpu.texture = zm_itex
     dm_draw_back()
     iso_draw_tiles()
     iso_draw_edges()

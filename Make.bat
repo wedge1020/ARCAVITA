@@ -73,6 +73,15 @@ echo --------------------------
 "%TEXCONV%" assets\atlas.png -o obj\atlas.vtex || goto :failed
 "%TEXCONV%" assets\iso.png -o obj\iso.vtex || goto :failed
 "%TEXCONV%" assets\terrain.png -o obj\terrain.vtex || goto :failed
+"%TEXCONV%" assets\iso_q2.png -o obj\iso_q2.vtex || goto :failed
+"%TEXCONV%" assets\iso_q3.png -o obj\iso_q3.vtex || goto :failed
+"%TEXCONV%" assets\iso_q5.png -o obj\iso_q5.vtex || goto :failed
+"%TEXCONV%" assets\terrain_q2.png -o obj\terrain_q2.vtex || goto :failed
+"%TEXCONV%" assets\terrain_q3.png -o obj\terrain_q3.vtex || goto :failed
+"%TEXCONV%" assets\terrain_q5.png -o obj\terrain_q5.vtex || goto :failed
+"%TEXCONV%" assets\iso_q6a.png -o obj\iso_q6a.vtex || goto :failed
+"%TEXCONV%" assets\iso_q6b.png -o obj\iso_q6b.vtex || goto :failed
+"%TEXCONV%" assets\terrain_q6.png -o obj\terrain_q6.vtex || goto :failed
 "%SNDCONV%" assets\sfx\click.wav -o obj\click.vsnd || goto :failed
 "%SNDCONV%" assets\sfx\select.wav -o obj\select.vsnd || goto :failed
 "%SNDCONV%" assets\sfx\build.wav -o obj\build.vsnd || goto :failed

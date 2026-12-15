@@ -250,8 +250,6 @@ function dm_draw_group(i0, i1, region, a, fl, fade, mg, ring)
     dm_ylo = VIEW_Y0 - mg
     dm_yhi = PANEL_Y + mg
     ioports.gpu.region = region
-    ioports.gpu.scaleX = float(zm_q) / 4.0
-    ioports.gpu.scaleY = float(zm_q) / 4.0
     local gr = GLOW_R[biome]
     local gg = GLOW_G[biome]
     local gb = GLOW_B[biome]
@@ -266,11 +264,6 @@ function dm_draw_group(i0, i1, region, a, fl, fade, mg, ring)
         dm_t3 = anim * 3
         __asm__([[
 MOV R13, GPUCommand_DrawRegionRotated
-MOV R0, {zm_q}
-IEQ R0, 4
-JT R0, __dm_c1
-MOV R13, GPUCommand_DrawRegionRotozoomed
-__dm_c1:
 MOV R2, {dm_qx}
 MOV R3, {dm_qy}
 MOV R5, {dm_qa}
@@ -335,7 +328,7 @@ JT R4, __dm_loop
                 ioports.gpu.x = x
                 ioports.gpu.y = y
                 ioports.gpu.angle = asfloat(dm_a[i])
-                zrot()
+                ioports.gpu.draw("rotate")
             end
         end
     end
@@ -393,7 +386,7 @@ function dm_alpha(low, full)
     return a
 end
 
--- The far side of the dome: before the buildings (they hide it). The texture is isotex.
+-- The far side of the dome: before the buildings (they hide it). The texture is the level's isotex (zm_itex).
 function dm_draw_back()
     if view_mode ~= VM_ISO then return end
     dm_centre()
@@ -405,7 +398,7 @@ function dm_draw_back()
     col_white()
 end
 
--- The cap in front of the colony, after the buildings. The texture is isotex.
+-- The cap in front of the colony, after the buildings. The texture is the level's isotex (zm_itex).
 function dm_draw_front()
     dm_centre()
     ioports.gpu.blending("add")
@@ -420,7 +413,7 @@ function dm_draw_front()
         ioports.gpu.x = dm_x[dm_gl] + dm_cx
         ioports.gpu.y = dm_y[dm_gl] + dm_cy
         ioports.gpu.angle = asfloat(dm_a[dm_gl])
-        zrot()
+        ioports.gpu.draw("rotate")
     end
     dm_draw_group(dm_grid0, dm_end, RI_DM_GRID, dm_alpha(20, 100), fl, 0, 10)
     ioports.gpu.blending("alpha")

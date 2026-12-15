@@ -14,13 +14,29 @@ bi = int(sys.argv[2]) if len(sys.argv) > 2 else 0
 zoom = int(sys.argv[3]) if len(sys.argv) > 3 else 3
 src = open(os.path.join(ROOT, 'src', 'iso_atlas.lua')).read()
 names = dict((n, int(i)) for n, i in re.findall(r'^RI_(\w+) = (\d+)', src, re.M))
-rects = [tuple(map(int, m)) for m in re.findall(r'^\s+(\d+), (\d+), (\d+), (\d+), (\d+), (\d+),', src, re.M)]
+TOPD = int(re.search(r'^ISO_TOPD = (\d+)', src, re.M).group(1))
+blk = src[src.index('function iso_define_q4'):]
+blk = blk[:blk.index('\nend')]
+rects = {}
+for m in re.finditer(r'region = (\d+) ioports.gpu.minX = (\d+) ioports.gpu.minY = (\d+) ioports.gpu.maxX = (\d+) ioports.gpu.maxY = (\d+) '
+                     r'ioports.gpu.hotX = (\d+) ioports.gpu.hotY = (\d+)', blk):
+    i, x0, y0, x1, y1, hx, hy = map(int, m.groups())
+    rects[i] = (x0, y0, x1 - x0 + 1, y1 - y0 + 1, hx - x0, hy - y0)
 img = Image.open(os.path.join(ROOT, 'assets', 'iso.png')).convert('RGBA')
 BIO = ['ABYSS', 'ORBIT', 'EMBER', 'CHASM']
 
 def spr(n):
-    x, y, w, h, hx, hy = rects[names[n]]
-    return img.crop((x, y, x + w, y + h)), hx, hy
+    """the whole sprite (a tall building is two regions, the lower part and the upper part, id + ISO_TOPD) and its hotspot"""
+    i = names[n]
+    x, y, w, h, hx, hy = rects[i]
+    if i + TOPD not in rects: return img.crop((x, y, x + w, y + h)), hx, hy
+    tx, ty, tw, th, thx, thy = rects[i + TOPD]
+    full = Image.new('RGBA', (w, hy + h), (0, 0, 0, 0))              # the upper part ends where the lower begins
+    top = max(hy, thy)
+    full = Image.new('RGBA', (w, top + (h - hy)), (0, 0, 0, 0))
+    full.alpha_composite(img.crop((x, y, x + w, y + h)), (0, top - hy))
+    full.alpha_composite(img.crop((tx, ty, tx + tw, ty + th)), (hx - thx, top - thy))
+    return full, hx, top
 
 def put(canvas, n, x, y, ox, oy):
     im, hx, hy = spr(n)

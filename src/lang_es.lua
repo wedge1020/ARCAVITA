@@ -179,7 +179,7 @@ function lang_load_es()
     BTN_LABEL = { "MENÚ", "OBRAS", "INFO", "CAPAS", "VISTA", "PAUSA", "GIRO <", "GIRO >", "ZOOM +", "ZOOM -" }
 
     TXT_ZOOM = "ZOOM "
-    ZM_NAME = { "1/2x", "3/4x", "1x", "5/4x" }
+    ZM_NAME = { "1/2x", "3/4x", "1x", "5/4x", "3/2x" }
 
     TXT_ALERT = "ALERTA"
     TXT_OVERLAY = "CAPA: "
@@ -291,7 +291,7 @@ function lang_load_es()
             "B|Toque: info e informe de la colonia. Mantén B al moverte: 4 casillas a la vez. También vuelve atrás en menús.",
             "L R|Herramienta anterior y siguiente (se saltan las bloqueadas).",
             "X|Toque: el menú de construcción. Mantén X y pulsa L o R para girar la vista ISO, ARRIBA para la vista cenital, ABAJO para ISO.",
-            "Y|Toque: capas (red, servicios, contaminación, valor del suelo, defensa). Mantén Y y pulsa ARRIBA para acercar, ABAJO para alejar: 1/2x, 3/4x, 1x, 5/4x.",
+            "Y|Toque: capas (red, servicios, contaminación, valor del suelo, defensa). Mantén Y y pulsa ARRIBA para acercar, ABAJO para alejar: 1/2x, 3/4x, 1x, 5/4x, 3/2x.",
             "START|Opciones: velocidad, impuestos, ampliar cúpula, desastres, guardar, cargar, vista, volumen, idioma.",
         },
         {
@@ -303,7 +303,7 @@ function lang_load_es()
             "RETROCESO|Volver: cierra un menú o una lista.",
             "M|El menú de opciones de la colonia.",
             "B I|Paneles de info.     O: capa.     X: menú de construcción.",
-            "R F|Acercar, alejar (1/2x, 3/4x, 1x, 5/4x).",
+            "R F|Acercar, alejar (1/2x, 3/4x, 1x, 5/4x, 3/2x).",
             "Q E|Herramienta anterior y siguiente.",
             "1-9 0 - = \\ [ ] ;|Elegir la herramienta 1 a 16 (las lista el menú de construcción).",
             "Z C|Girar la vista (también X + Q E).     V: ISO / PLANTA.",

@@ -44,7 +44,7 @@ drop-stale-opt:
 endif
 
 clean:
-	rm -f obj/arcavita.asm obj/arcavita.vbin obj/arcavita.xml bin/arcavita.v32 obj/arcavita.d obj/arcavitaOpt.asm obj/arcavitaOpt.vbin obj/arcavitaOpt.xml bin/arcavitaOpt.v32 obj/arcavita.d.made obj/atlas.vtex obj/iso.vtex obj/terrain.vtex obj/click.vsnd obj/select.vsnd obj/build.vsnd obj/demolish.vsnd obj/error.vsnd obj/alarm.vsnd obj/boom.vsnd obj/laser.vsnd obj/shield.vsnd obj/month.vsnd obj/roar.vsnd obj/abyss.vsnd obj/orbit.vsnd obj/ember.vsnd obj/title.vsnd obj/chasm.vsnd
+	rm -f obj/arcavita.asm obj/arcavita.vbin obj/arcavita.xml bin/arcavita.v32 obj/arcavita.d obj/arcavitaOpt.asm obj/arcavitaOpt.vbin obj/arcavitaOpt.xml bin/arcavitaOpt.v32 obj/arcavita.d.made obj/atlas.vtex obj/iso.vtex obj/terrain.vtex obj/iso_q2.vtex obj/iso_q3.vtex obj/iso_q5.vtex obj/terrain_q2.vtex obj/terrain_q3.vtex obj/terrain_q5.vtex obj/iso_q6a.vtex obj/iso_q6b.vtex obj/terrain_q6.vtex obj/click.vsnd obj/select.vsnd obj/build.vsnd obj/demolish.vsnd obj/error.vsnd obj/alarm.vsnd obj/boom.vsnd obj/laser.vsnd obj/shield.vsnd obj/month.vsnd obj/roar.vsnd obj/abyss.vsnd obj/orbit.vsnd obj/ember.vsnd obj/title.vsnd obj/chasm.vsnd
 
 obj/arcavita.xml obj/arcavitaOpt.xml: obj/arcavita.asm
 
@@ -81,6 +81,51 @@ obj/terrain.vtex: assets/terrain.png
 	$(call need,$(TEXCONV))
 	@mkdir -p obj
 	$(TEXCONV) assets/terrain.png -o obj/terrain.vtex
+
+obj/iso_q2.vtex: assets/iso_q2.png
+	$(call need,$(TEXCONV))
+	@mkdir -p obj
+	$(TEXCONV) assets/iso_q2.png -o obj/iso_q2.vtex
+
+obj/iso_q3.vtex: assets/iso_q3.png
+	$(call need,$(TEXCONV))
+	@mkdir -p obj
+	$(TEXCONV) assets/iso_q3.png -o obj/iso_q3.vtex
+
+obj/iso_q5.vtex: assets/iso_q5.png
+	$(call need,$(TEXCONV))
+	@mkdir -p obj
+	$(TEXCONV) assets/iso_q5.png -o obj/iso_q5.vtex
+
+obj/terrain_q2.vtex: assets/terrain_q2.png
+	$(call need,$(TEXCONV))
+	@mkdir -p obj
+	$(TEXCONV) assets/terrain_q2.png -o obj/terrain_q2.vtex
+
+obj/terrain_q3.vtex: assets/terrain_q3.png
+	$(call need,$(TEXCONV))
+	@mkdir -p obj
+	$(TEXCONV) assets/terrain_q3.png -o obj/terrain_q3.vtex
+
+obj/terrain_q5.vtex: assets/terrain_q5.png
+	$(call need,$(TEXCONV))
+	@mkdir -p obj
+	$(TEXCONV) assets/terrain_q5.png -o obj/terrain_q5.vtex
+
+obj/iso_q6a.vtex: assets/iso_q6a.png
+	$(call need,$(TEXCONV))
+	@mkdir -p obj
+	$(TEXCONV) assets/iso_q6a.png -o obj/iso_q6a.vtex
+
+obj/iso_q6b.vtex: assets/iso_q6b.png
+	$(call need,$(TEXCONV))
+	@mkdir -p obj
+	$(TEXCONV) assets/iso_q6b.png -o obj/iso_q6b.vtex
+
+obj/terrain_q6.vtex: assets/terrain_q6.png
+	$(call need,$(TEXCONV))
+	@mkdir -p obj
+	$(TEXCONV) assets/terrain_q6.png -o obj/terrain_q6.vtex
 
 obj/click.vsnd: assets/sfx/click.wav
 	$(call need,$(SNDCONV))
@@ -162,13 +207,13 @@ obj/chasm.vsnd: assets/music/chasm.m4a
 	@mkdir -p obj
 	$(MEDIACONV) assets/music/chasm.m4a -o obj/chasm.vsnd
 
-bin/arcavita.v32: obj/arcavita.vbin obj/arcavita.xml obj/atlas.vtex obj/iso.vtex obj/terrain.vtex obj/click.vsnd obj/select.vsnd obj/build.vsnd obj/demolish.vsnd obj/error.vsnd obj/alarm.vsnd obj/boom.vsnd obj/laser.vsnd obj/shield.vsnd obj/month.vsnd obj/roar.vsnd obj/abyss.vsnd obj/orbit.vsnd obj/ember.vsnd obj/title.vsnd obj/chasm.vsnd
+bin/arcavita.v32: obj/arcavita.vbin obj/arcavita.xml obj/atlas.vtex obj/iso.vtex obj/terrain.vtex obj/iso_q2.vtex obj/iso_q3.vtex obj/iso_q5.vtex obj/terrain_q2.vtex obj/terrain_q3.vtex obj/terrain_q5.vtex obj/iso_q6a.vtex obj/iso_q6b.vtex obj/terrain_q6.vtex obj/click.vsnd obj/select.vsnd obj/build.vsnd obj/demolish.vsnd obj/error.vsnd obj/alarm.vsnd obj/boom.vsnd obj/laser.vsnd obj/shield.vsnd obj/month.vsnd obj/roar.vsnd obj/abyss.vsnd obj/orbit.vsnd obj/ember.vsnd obj/title.vsnd obj/chasm.vsnd
 	$(call need,$(PACKROM))
 	@mkdir -p bin
 	$(PACKROM) obj/arcavita.xml -o bin/arcavita.v32
 
 # the optimized cartridge: a step that fails is a warning, as in Make.sh, and make goes on
-bin/arcavitaOpt.v32: obj/arcavita.asm obj/arcavitaOpt.xml obj/atlas.vtex obj/iso.vtex obj/terrain.vtex obj/click.vsnd obj/select.vsnd obj/build.vsnd obj/demolish.vsnd obj/error.vsnd obj/alarm.vsnd obj/boom.vsnd obj/laser.vsnd obj/shield.vsnd obj/month.vsnd obj/roar.vsnd obj/abyss.vsnd obj/orbit.vsnd obj/ember.vsnd obj/title.vsnd obj/chasm.vsnd
+bin/arcavitaOpt.v32: obj/arcavita.asm obj/arcavitaOpt.xml obj/atlas.vtex obj/iso.vtex obj/terrain.vtex obj/iso_q2.vtex obj/iso_q3.vtex obj/iso_q5.vtex obj/terrain_q2.vtex obj/terrain_q3.vtex obj/terrain_q5.vtex obj/iso_q6a.vtex obj/iso_q6b.vtex obj/terrain_q6.vtex obj/click.vsnd obj/select.vsnd obj/build.vsnd obj/demolish.vsnd obj/error.vsnd obj/alarm.vsnd obj/boom.vsnd obj/laser.vsnd obj/shield.vsnd obj/month.vsnd obj/roar.vsnd obj/abyss.vsnd obj/orbit.vsnd obj/ember.vsnd obj/title.vsnd obj/chasm.vsnd
 	@mkdir -p obj bin
 	@rm -f bin/arcavitaOpt.v32
 	@run() { echo "$$*"; "$$@"; }; \
