@@ -46,6 +46,7 @@
 --#include "src/biome.lua"
 --#include "src/text.lua"
 --#include "src/util.lua"
+--#include "src/zoom.lua"
 --#include "src/map.lua"
 --#include "src/sim.lua"
 --#include "src/events.lua"
@@ -91,8 +92,10 @@ function game_loop()
         if gs == GS_PLAY then
             camera_update(false)
             cur_state = cursor_state()
+            zm_reserve()
             draw_world()
             draw_flare()
+            draw_zoom_label()
             draw_hud()
             draw_info()
             draw_menu()

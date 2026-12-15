@@ -100,14 +100,15 @@ class Sim:
         self.cmd('mouse click %s' % btn); self.run(6)
 
     def tile_px(self, tx, ty):
-        cx, cy, vm = self.g('cam_x'), self.g('cam_y'), self.g('view_mode')
+        cx, cy, vm, zq = self.g('cam_x'), self.g('cam_y'), self.g('view_mode'), self.g('zm_q')
         if vm == 1:
-            # the tile's place (u, v) in the view's rotated frame (src/iso.lua, iso_uv)
+            # the tile's place (u, v) in the view's rotated frame (src/iso.lua, iso_uv); the zoom scales the steps: a tile is
+            # 4 zq wide and 2 zq high on each side (zm_q: quarters, 4 = 1x)
             rot = self.g('iso_rot')
             u, v = [(tx, ty), (35 - ty, tx), (47 - tx, 35 - ty), (ty, 47 - tx)][rot]
-            ox = 16 * (48 if rot & 1 else 36)
-            return ((u - v) * 16 + ox - cx, (u + v) * 8 + 8 - cy + 24)
-        return (tx * 20 + 10 - cx, ty * 20 + 10 - cy + 24)
+            ox = 4 * zq * (48 if rot & 1 else 36)
+            return ((u - v) * 4 * zq + ox - cx, (u + v) * 2 * zq + 2 * zq - cy + 24)
+        return (tx * 5 * zq + 5 * zq // 2 - cx, ty * 5 * zq + 5 * zq // 2 - cy + 24)
 
     def mouse_tile(self, tx, ty):
         self.mouse_to(*self.tile_px(tx, ty))
@@ -133,6 +134,41 @@ def rotation_checks(s):
     check('Z turns it left (rotation 1)', s.g('iso_rot') == 1)
     s.key('z')
     check('... and back to rotation 0', s.g('iso_rot') == 0)
+
+
+def zoom_checks(s, view):
+    """zoom: the keys R / F, the strip's ZOOM + / - buttons, Tab + click; hover must pick the right tile at every level"""
+    s.mouse_to(320, 180); s.run(2)
+    check('zoom starts at 1x (level 3, zm_q 4)', s.g('zm_lv') == 3 and s.g('zm_q') == 4)
+    for k, lv in [('r', 4), ('f', 3), ('f', 2), ('f', 1), ('f', 1), ('r', 2), ('r', 3)]:
+        s.key(k); s.run(30)
+        check('key %s: zoom level %d' % (k.upper(), lv), s.g('zm_lv') == lv, 'got %d' % s.g('zm_lv'))
+        cx, cy = s.g('cur_x'), s.g('cur_y')
+        for dx, dy in [(0, 0), (2, 1), (-2, -1), (1, -2)]:
+            tx, ty = cx + dx, cy + dy
+            px, py = s.tile_px(tx, ty)
+            if not (4 < px < 580 and 30 < py < 310): continue
+            s.mouse_tile(tx, ty); s.run(3)
+            got = (s.g('cur_x'), s.g('cur_y'))
+            check('level %d: hover on (%d,%d) picks it' % (lv, tx, ty), got == (tx, ty), 'got %s' % (got,))
+        s.shot('zoom%d' % lv)
+    s.mouse_to(613, strip_y(8)); s.run(2)
+    check('the pointer over the ZOOM + button (mo_btn 9)', s.g('mo_btn') == 9)
+    s.click()
+    check('ZOOM + zooms in', s.g('zm_lv') == 4)
+    s.mouse_to(613, strip_y(9)); s.click(); s.click()
+    check('ZOOM - twice zooms out to 3/4x', s.g('zm_lv') == 2)
+    s.mouse_to(613, strip_y(8)); s.click()
+    check('... and ZOOM + back to 1x', s.g('zm_lv') == 3)
+    info0 = s.g('info_on'); t_before = [s.tile(x, 19) for x in range(27, 31)]
+    s.mouse_to(320, 180); s.run(2)
+    s.cmd('kbd key tab down'); s.run(3)
+    s.click()
+    check('Tab + left click zooms in', s.g('zm_lv') == 4)
+    s.click('right')
+    check('Tab + right click zooms out (and shows no info)', s.g('zm_lv') == 3 and s.g('info_on') == info0)
+    s.cmd('kbd key tab up'); s.run(3)
+    check('... and built nothing', [s.tile(x, 19) for x in range(27, 31)] == t_before)
 
 
 def strip_y(k): return 28 + k * 17 + 7          # the middle of button k (0..7) of the strip at the side of the map
@@ -392,6 +428,7 @@ def session(view):
         magic = int.from_bytes(data[8 + 4 * (24 + 32):8 + 4 * (24 + 32) + 4], 'little')
         check('Ctrl+S saves the colony to slot 1', magic == 0x41525631, hex(magic))
         if view == 'iso': rotation_checks(s)
+        zoom_checks(s, view)
         scheme_checks(s, view)
         s.cmd('kbd type v'); s.run(5)
         check('V toggles the view', s.g('view_mode') == (0 if view == 'iso' else 1))

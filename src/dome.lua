@@ -26,6 +26,8 @@ dm_y = {}
 dm_a = {}             -- angle (the bits of a float, for the GPU's angle port)
 dm_f = {}             -- brightness of the strip, 0..255 (the specular streak fades at its ends)
 dm_ph = {}            -- flicker phase
+dm_x1 = {}            -- the strips at 1x (dm_build), dm_x / dm_y are these scaled (dm_zoom)
+dm_y1 = {}
 for i = 1, DM_MAX do
     dm_x[i] = 0
     dm_y[i] = 0
@@ -34,6 +36,10 @@ for i = 1, DM_MAX do
     dm_ph[i] = (i * 53) & 31
 end
 dm_key = -1
+dm_zk = -1           -- the zoom level the strips are scaled for
+dm_aw1 = 0
+dm_hs1 = 0
+dm_h1 = 0
 dm_n = 0              -- strips built
 dm_crown0 = 1         -- group boundaries: crown dm_crown0..dm_front0 - 1, front .., back .., spec .., grid ..
 dm_front0 = 1
@@ -135,6 +141,10 @@ end
 function dm_build()
     dm_key = view_mode * 100 + dome_r
     local r = dome_px()
+    local z13 = 13
+    local z12 = 12
+    local ra = DM_RING_A
+    local rb = DM_RING_B
     local n = 0
     if view_mode == VM_ISO then
         local ha = r * 1131 // 1000
@@ -150,15 +160,15 @@ function dm_build()
         dm_back0 = n + 1
         n = dm_arc(n, ha, hb, 0, 128, 256, false)
         dm_spec0 = n + 1
-        n = dm_arc(n, ha - 13, hs - 13, 0, 148, 186, true)
+        n = dm_arc(n, ha - z13, hs - z13, 0, 148, 186, true)
         dm_grid0 = n + 1
         for j = 1, 7 do
             if j & 1 == 1 then n = dm_meridian(n, ha, hb, dm_h, j * 32) end
         end
         dm_end = n + 1
         dm_ring0 = n + 1
-        n = dm_arc(n, ha + DM_RING_A, hb + DM_RING_B, 0, 0, 128, false)
-        n = dm_arc(n, ha + DM_RING_A, hb + DM_RING_B, 0, 128, 256, false)
+        n = dm_arc(n, ha + ra, hb + rb, 0, 0, 128, false)
+        n = dm_arc(n, ha + ra, hb + rb, 0, 128, 256, false)
         dm_ring1 = n + 1
     else
         dm_h = r
@@ -167,7 +177,7 @@ function dm_build()
         dm_front0 = n + 1
         dm_back0 = n + 1
         dm_spec0 = n + 1
-        n = dm_arc(n, r - 12, r - 12, 0, 148, 186, true)
+        n = dm_arc(n, r - z12, r - z12, 0, 148, 186, true)
         dm_grid0 = n + 1
     end
     if view_mode ~= VM_ISO then
@@ -177,6 +187,28 @@ function dm_build()
     end
     dm_n = n
     dm_gl = (dm_spec0 + dm_grid0) // 2
+    for i = 1, n do
+        dm_x1[i] = dm_x[i]
+        dm_y1[i] = dm_y[i]
+    end
+    dm_aw1 = dm_aw
+    dm_hs1 = dm_hs
+    dm_h1 = dm_h
+    dm_zk = -1
+    dm_zoom()
+end
+
+-- The strips are built at 1x (dm_x1, dm_y1 keep them); the zoom level scales their places (and the dome's size).
+function dm_zoom()
+    dm_zk = zm_lv
+    local q = zm_q
+    for i = 1, dm_n do
+        dm_x[i] = dm_x1[i] * q // 4
+        dm_y[i] = dm_y1[i] * q // 4
+    end
+    dm_aw = dm_aw1 * q // 4
+    dm_hs = dm_hs1 * q // 4
+    dm_h = dm_h1 * q // 4
 end
 
 -- Draw the strips i0 .. i1 - 1 of one group: `region` tinted by the biome with alpha `a` (0..255); `fl` = 1 makes
@@ -212,11 +244,14 @@ end
 
 function dm_draw_group(i0, i1, region, a, fl, fade, mg, ring)
     if a <= 0 or i0 >= i1 then return end
+    mg = mg * zm_q // 4
     dm_xlo = 0 - mg
     dm_xhi = SCREEN_W + mg
     dm_ylo = VIEW_Y0 - mg
     dm_yhi = PANEL_Y + mg
     ioports.gpu.region = region
+    ioports.gpu.scaleX = float(zm_q) / 4.0
+    ioports.gpu.scaleY = float(zm_q) / 4.0
     local gr = GLOW_R[biome]
     local gg = GLOW_G[biome]
     local gb = GLOW_B[biome]
@@ -230,6 +265,12 @@ function dm_draw_group(i0, i1, region, a, fl, fade, mg, ring)
         dm_fl = fl
         dm_t3 = anim * 3
         __asm__([[
+MOV R13, GPUCommand_DrawRegionRotated
+MOV R0, {zm_q}
+IEQ R0, 4
+JT R0, __dm_c1
+MOV R13, GPUCommand_DrawRegionRotozoomed
+__dm_c1:
 MOV R2, {dm_qx}
 MOV R3, {dm_qy}
 MOV R5, {dm_qa}
@@ -271,7 +312,7 @@ OUT GPU_DrawingPointX, R7
 OUT GPU_DrawingPointY, R12
 MOV R0, [R5]
 OUT GPU_DrawingAngle, R0
-OUT GPU_Command, GPUCommand_DrawRegionRotated
+OUT GPU_Command, R13
 __dm_next:
 IADD R2, 1
 IADD R3, 1
@@ -294,7 +335,7 @@ JT R4, __dm_loop
                 ioports.gpu.x = x
                 ioports.gpu.y = y
                 ioports.gpu.angle = asfloat(dm_a[i])
-                ioports.gpu.draw("rotate")
+                zrot()
             end
         end
     end
@@ -329,6 +370,7 @@ end
 
 function dm_centre()
     if dm_key ~= view_mode * 100 + dome_r then dm_build() end
+    if dm_zk ~= zm_lv then dm_zoom() end
     w2s(DOME_CX, DOME_CY)
     dm_cx = sc_x
     dm_cy = sc_y
@@ -378,7 +420,7 @@ function dm_draw_front()
         ioports.gpu.x = dm_x[dm_gl] + dm_cx
         ioports.gpu.y = dm_y[dm_gl] + dm_cy
         ioports.gpu.angle = asfloat(dm_a[dm_gl])
-        ioports.gpu.draw("rotate")
+        zrot()
     end
     dm_draw_group(dm_grid0, dm_end, RI_DM_GRID, dm_alpha(20, 100), fl, 0, 10)
     ioports.gpu.blending("alpha")

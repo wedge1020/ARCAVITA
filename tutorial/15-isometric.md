@@ -15,6 +15,7 @@ The first view of ARCAVITA is flat: a grid seen from above, 20-pixel tiles, simp
 - [Moving a cursor on a diamond grid](#moving-a-cursor-on-a-diamond-grid)
 - [The camera](#the-camera)
 - [Turning the view](#turning-the-view)
+- [Zooming](#zooming)
 - [Switching views](#switching-views)
 - [Try it: ch15-iso](#try-it-ch15-iso)
 - [What you have now](#what-you-have-now)
@@ -66,14 +67,13 @@ There is no depth buffer. The GPU draws what it is told in the order it is told,
 -- tile wide. Enemies, effects and the dome ring come after the buildings.
 ```
 
-The rule has a cost that the art must pay. A sprite wider than a tile, or one that leans over a neighbour, would be drawn wrong. So the buildings are drawn as upright towers inside their tiles. The same rule applies to the order of the whole frame: the background, then the *back* half of the dome (which the buildings must hide), then the tiles (with the cursor inside them, below), the guns, the *front* half of the dome, and finally the attackers and the effects:
+The rule has a cost that the art must pay. A sprite wider than a tile, or one that leans over a neighbour, would be drawn wrong. So the buildings are drawn as upright towers inside their tiles. The same rule applies to the order of the whole frame: the background, then the *back* half of the dome (which the buildings must hide), then the tiles (with the cursor and the guns inside them, below), the *front* half of the dome, and finally the attackers and the effects:
 
 ```lua
 -- src/iso.lua
     iso_draw_tiles()
     iso_draw_edges()
     iso_draw_overlay()
-    iso_draw_guns()
     dm_draw_front()
 ```
 
@@ -106,21 +106,16 @@ The GPU charges for a sprite's whole rectangle, transparent pixels included (cha
                 local reg = m_ireg[i]
                 if reg < 0 then
                     reg = m_ifl[i]
-                    if reg >= 0 then
-                        ioports.gpu.region = reg
-                        ioports.gpu.x = sx
-                        ioports.gpu.y = sy
-                        ioports.gpu.draw()
-                    end
+                    if reg >= 0 then zdraw(reg, sx, sy) end
                 else
 ```
 
-**Floor blocks.** A patch of 4 by 4 tiles that is entirely inside the dome and has nothing built on it is drawn as *one* 128 by 64 sprite and not 16 floor tiles. The map is cut into a grid of 12 by 9 such blocks, and `blk_draw` says which blocks may be drawn that way. The block's position is the same formula with 4 times the steps (`bu` and `bv` are the block's place in the turned grid, the same thing as `u` and `v` for tiles):
+**Floor blocks.** A patch of 4 by 4 tiles that is entirely inside the dome and has nothing built on it is drawn as *one* 128 by 64 sprite and not 16 floor tiles. The map is cut into a grid of 12 by 9 such blocks, and `blk_draw` says which blocks may be drawn that way. The block's position is the same formula with 4 times the steps (64 and 32 pixels at 1x, `iso_bw` and `iso_bh` once zoomed; `bu` and `bv` are the block's place in the turned grid, the same thing as `u` and `v` for tiles):
 
 ```lua
 -- src/iso.lua
-            local bsx = (bu - bv) * 64 + iso_ox - vx
-            local bsy = (bu + bv) * 32 + ISO_OY - vy
+            local bsx = (bu - bv) * iso_bw + iso_ox - vx
+            local bsy = (bu + bv) * iso_bh + ISO_OY - vy
 ```
 
 A block's rectangle is 8,192 pixels, which is also what 16 separate floor sprites of 32 by 16 cost (16 times 512), so the block does not save pixels over plain floor tiles. It saves **draws**: one instead of 16, and a young colony is mostly floor. (The README's wording is that the block is charged "for twice its diamond".) Two numbers from the profile of chapter 14 show the net effect in an ordinary colony: about 430 draws a frame and 535,000 pixels charged, which is 26% of the GPU.
@@ -247,23 +242,18 @@ The price is one frame (16 ms) of delay on the first step, which no player will 
 
 **The glow.** The same report asked for the tile under the cursor to stand out. The cursor is drawn from white sprites made by `make_iso.py` and tinted at draw time: an additive soft diamond a little wider than the tile (`RI_TGLOW`), a column of light rising from its centre (`RI_LCOL`, 32 by 92 pixels, brightest at its foot, with a thin brighter core), and the outline (`RI_CURSOR`). The tint is the cursor's state (chapter 10, `cursor_state`): the biome's glow colour mixed with white when the tool can be used on that tile, yellow when the building on it can be upgraded, warm red when nothing can be done. The alpha follows a slow sine (`sinb(anim * 3)`, about 85 frames a period), so the tile breathes. The top-down view has the same idea with a soft square (`R_TGLOW`).
 
-**The cursor inside the depth order.** Drawn after all the tiles, as it first was, the glow and the outline lay *on top of* the building on the cursor's tile, which looked wrong: the outline of the floor ran through the walls. The fix is to draw the cursor at its tile's place in the back-to-front order, and, for a tile with a building, to draw only what is in front of the building. A building sprite has its floor plate baked in, so "the floor under the building" cannot be drawn before it (the plate would hide it); what can be drawn is the column of light *before* the building (the building then stands in front of it, and the column shows above and around it) and the two lower, front-facing edges of the diamond *after* it, where they lie on the ground in front of the walls (`RI_TEDGE`, a glow band clipped to the outside of the edges, and `RI_CURSORF`, the outline's front half). On an empty tile everything is drawn after the floor, as the whole diamond. The tile pass is assembly and cannot be interrupted in the middle of a row, so it is split instead: the assembly body became a function, `iso_pass_tiles()`, which draws the rows `iso_p2v0` to `iso_p2v1 - 1` from the u range of each row, and `iso_tiles_with_cursor()` calls it three times, cutting the cursor's row (`iso_rowb[k]` for the tiles before it, then `iso_rowa[k]` and `iso_rowb[k]` both set to the cursor's u, then the rest) and restoring it:
+**The cursor inside the depth order.** Drawn after all the tiles, as it first was, the glow and the outline lay *on top of* the building on the cursor's tile, which looked wrong: the outline of the floor ran through the walls. The fix is to draw the cursor at its tile's place in the back-to-front order, and, for a tile with a building, to draw only what is in front of the building. A building sprite has its floor plate baked in, so "the floor under the building" cannot be drawn before it (the plate would hide it); what can be drawn is the column of light *before* the building (the building then stands in front of it, and the column shows above and around it) and the two lower, front-facing edges of the diamond *after* it, where they lie on the ground in front of the walls (`RI_TEDGE`, a glow band clipped to the outside of the edges, and `RI_CURSORF`, the outline's front half). On an empty tile everything is drawn after the floor, as the whole diamond. The tile pass is assembly and cannot be interrupted in the middle of a row, so it is split instead: the assembly body became a function, `iso_pass_tiles()`, which draws the rows `iso_p2v0` to `iso_p2v1 - 1`, and `iso_run(v0, u0, v1, u1)` runs it for the tiles from `(v0, u0)` to `(v1, u1)`: the pass itself cuts the first row at `iso_cu0` and the last at `iso_cu1` (a few instructions per row, no table written). `iso_tiles_with_cursor()` calls it for what is before the cursor, for the cursor's own tile and for the rest:
 
 ```lua
 -- src/iso.lua
-    iso_rowb[k] = ic_u - 1
-    iso_p2v0 = 0
-    iso_p2v1 = ic_v + 1
-    iso_pass_tiles()
-    if ic_bld then iso_cursor_column() end
-    iso_rowa[k] = ic_u
-    iso_rowb[k] = ic_u
-    iso_p2v0 = ic_v
-    iso_pass_tiles()
-    iso_cursor_front(false)
+            iso_run(sv, su, ic_v, ic_u - 1)
+            if ic_bld then iso_cursor_column() end
+            iso_run(ic_v, ic_u, ic_v, ic_u)
 ```
 
-A tile that is not among the drawn ones (outside the dome, or off the screen) is handled by drawing the whole cursor after the last run, and `iso_draw_tiles_lua()` gets the same hooks, since it is the oracle for the assembly. The three runs cost a few dozen instructions more than one.
+A tile that is not among the drawn ones (outside the dome, or off the screen) is handled by drawing the whole cursor after the last run, and `iso_draw_tiles_lua()` gets the same hooks, since it is the oracle for the assembly.
+
+The same mechanism draws the **guns**. A turret's head stands on its building and rises above its tile, and drawn after the whole pass it lay over every building in front of it (a turret behind a tall tower showed through the tower). The guns are in a list sorted by their place in the rotated frame, and `iso_tiles_with_cursor()` walks it like the cursor: `iso_run` up to and including the gun's tile, then the head. One call of the pass per gun looks costly, and it was: with the sorting done every frame (an insertion sort, whose worst case is the opposite rotation, with the list in reverse) and the cut done by writing the row ranges, 22 guns cost 5 to 6 points of CPU. The list is now sorted only when the guns or the rotation change (`tur_ver` counts the rebuilds), and the cut is read by the assembly, so a segment is a call and a few dozen instructions: about one point of CPU on a maxed colony.
 
 **The compass.** The diamonds make the mapping hard to guess, so the HUD shows it: a small tile outline with four arrows, bottom left of the map, in the biome's colour and subtle (`R_PADHINT`, from `make_atlas.py`). The arrows are the same on the screen in every rotation, because the mapping is by screen direction. An `N` on one corner of the compass shows where the grid's north (`y - 1`) is on the screen, which moves round with the view. Both brighten for two seconds after the view turns or changes.
 
@@ -350,11 +340,11 @@ IADD R7, R0
             elseif r == 2 then u = WORLD_W - wx v = WORLD_H - wy
             else u = wy v = WORLD_W - wx end
         end
-        sc_x = (u - v) * 4 // 5 + iso_ox - view_x
-        sc_y = (u + v) * 2 // 5 + ISO_OY - view_y
+        sc_x = (u - v) * zm_q // 5 + iso_ox - view_x
+        sc_y = (u + v) * zm_q // 10 + ISO_OY - view_y
 ```
 
-The dome needed nothing: it is a circle, its centre goes through `w2s`, and a hit's position on the glass is computed on the screen. Mouse picking (chapter 10) inverts the formulas and then calls `iso_xy`, the inverse of `iso_uv`. Enemies, effects, beams, the threat arrows and the cursor all go through the same functions, so none of them knows the view is turned. The camera is snapped to the cursor tile when the view turns, so the player keeps looking at the same place. The mapping of the D-pad does not change on the screen (it is by screen direction); what changes is the grid axis behind each button, and with it the answer of `iso_step`, which is why the player keeps the compass.
+The dome needed nothing: it is a circle, its centre goes through `w2s`, and a hit's position on the glass is computed on the screen. (`zm_q` is the zoom in quarters, 4 at 1x, so `zm_q // 5` is the 4 // 5 of an unzoomed view; see "Zooming".) Mouse picking (chapter 10) inverts the formulas and then calls `iso_xy`, the inverse of `iso_uv`. Enemies, effects, beams, the threat arrows and the cursor all go through the same functions, so none of them knows the view is turned. The camera is snapped to the cursor tile when the view turns, so the player keeps looking at the same place. The mapping of the D-pad does not change on the screen (it is by screen direction); what changes is the grid axis behind each button, and with it the answer of `iso_step`, which is why the player keeps the compass.
 
 **The controls.** On the gamepad the combos are on X: held, it is a modifier of the camera, with L and R turning the view left and right and UP and DOWN switching to the overhead and back to the isometric view. A tap of X still opens the build menu. That is the same tap-versus-hold problem as B (chapter 4), and it is solved the same way, deciding on the release:
 
@@ -376,6 +366,49 @@ The dome needed nothing: it is a circle, its centre goes through `w2s`, and a hi
 ```
 
 While X is held the D-pad does not move the cursor and L and R do not change the tool; the keyboard has the same combos (X with Q, E, W and S, since the keys act as the buttons) and, since a key has no need of a modifier, `Z` and `C` as direct keys for the rotation (`kb_hotkey`). Closing the build menu with X must not open it again on its release, so `menu_input` also sets `x_used`. The rotation is saved in header word 34 (chapter 13). The overhead view cannot turn: X with L or R there says so and does nothing.
+
+## Zooming
+
+Busy colonies get crowded and a broad view helps to plan, so both views zoom: 1/2x, 3/4x, 1x and 5/4x (hold Y with UP or DOWN on the gamepad, R and F on the keyboard, the ZOOM buttons or Tab with a click on the mouse). Nothing in the simulation knows about it. The whole drawing code works in a **zoomed plane**: every length that was in screen pixels is multiplied by `zm_q / 4` (the level in quarters: 2, 3, 4 or 5), and `cam_x`, `cam_y`, `view_x` and `view_y` are coordinates of that plane. The tile step of the isometric view is no longer the constant 16 by 8 but `iso_tw` by `iso_th`, which `zm_apply()` sets, and the same goes for the floor blocks, the overhead view's tiles and every offset. Lengths that are not a multiple of the step go through one function:
+
+```lua
+-- src/zoom.lua
+-- n pixels of the 1x plane in the zoomed one (a floor division: positions of whole numbers stay whole)
+function zm_s(v)
+    return v * zm_q // 4
+end
+```
+
+Each sprite is drawn with the GPU's zoom command, which scales a region by `scaleX` and `scaleY`. The assembly passes pick the command in a register, so that 1x keeps the plain draw (a scaled draw costs 15% more on the GPU) and the ports are set from Lua before the pass: the assembly never has to touch a float. Three things went wrong on the way, and each is a lesson of its own.
+
+**A global float is an integer in integer mode.** The first version kept the scale in a global, `zm_f = float(zm_q) / 4.0`. In `--int` mode a global is a 32-bit integer, so 0.75 became 0, every sprite was scaled to nothing and the world vanished while the HUD stayed. A float lives only in a local or in an expression, so the scale is computed where it is used, `float(zm_q) / 4.0`.
+
+**The GPU is the limit, not the CPU.** The GPU charges a sprite for its whole rectangle, on the screen or not, and the 15% more when it is scaled. A tower of 32 by 64 pixels costs 2,048 pixels at 1x and 3,200 at 5/4x. Zoomed out the colony is cheap, but zoomed in the same pixels cover a bigger part of a screen that is still one screen: a maxed orbit colony that used 77% of the GPU at 1x wanted more than 100% at 3/2x (so the top level is 5/4x, and 2x was dropped) and the HUD's draws were refused, since the GPU drops what comes after the budget. Two measures keep the picture whole. The terrain's features (rivers, cracks, deck edges) are not drawn while zoomed in; they are the biggest sprites. And the tile pass reads the GPU's `GPU_RemainingPixels` port at the start of every row and stops when fewer than `zm_res` pixels are left, so the effects, the HUD and a menu always have room (`zm_reserve()` makes the reserve bigger while a menu or the solar flare's flash is up): when a colony is too heavy it is the last rows, nearest to the camera, that go missing, not the interface.
+
+**Do not rebuild what you can scale.** The dome's strips (see "The glass dome" above) were computed with square roots and arctangents when the dome or the rotation changed, which took 7 frames: a stall at every zoom step. They are now built once at 1x and a level only scales their positions (`dm_zoom`). The terrain's lists, scanned when the camera moves, are made for a view rounded to 32 pixels and the draw adds the difference (`tr_dx`, `tr_dy`), so scrolling at 1/2x, where four times the chunks are on the screen, does not scan them every frame.
+
+Zooming about a point keeps that point where it is on the screen. The camera is in the zoomed plane, so a step from level `oq` to level `nq` multiplies the point's coordinates by `nq / oq` and subtracts the point back:
+
+```lua
+-- src/zoom.lua
+    local oq = zm_q
+    zm_lv = lv
+    zm_apply()
+    local nq = zm_q
+    cam_x = (ax + cam_x) * nq // oq - ax
+    cam_y = (ay - VIEW_Y0 + cam_y) * nq // oq - (ay - VIEW_Y0)
+    cam_clamp()
+```
+
+The gamepad and the keys use the cursor's tile as the point, the mouse buttons the middle of the map and Tab with a click the pointer. The mouse pick of chapter 10 changed in the same way: the half-step and the divisor of the projection formula carry `zm_q`, so a hover hits the right tile at every level (the test `tools/mousekbd_test.py` points at tiles at each level and compares). The level is saved in header word 36 of the colony, 0 in older saves meaning 1x.
+
+The same colony at 3/4x and 5/4x (the tool bar and the pointer are not zoomed):
+
+![Zoomed out, 3/4x](images/iso-zoom-out.png)
+
+![Zoomed in, 5/4x](images/iso-zoom-in.png)
+
+A last piece is about order. The gun heads of the turrets stand on their buildings and rise above their tile. Drawn after the whole tile pass they lay over every building in front of them, so the passes were cut into **segments**: the guns are sorted by their place in the view (re-sorted only when a gun is built or the view turns, since an insertion sort is at its worst for the opposite rotation) and the assembly pass runs from the end of the last segment to a gun's tile, the head is drawn, and the next segment starts. The cursor works the same way. The pass cuts the first and the last row's range itself from four globals, so a segment costs a call and a handful of instructions, not table writes: 22 guns made a maxed colony cost about one point of CPU more.
 
 ## Switching views
 
@@ -400,6 +433,6 @@ The first line of the screen ends with `pick self-test 576 / 576` (144 tiles, fo
 
 ## What you have now
 
-A second view of the same game, with no change to the rules: a projection with no multiplications, a draw order that is also the sort, a window that draws only what can be seen, floor plates baked into the buildings, a landscape on the same grid, a dome made from strips, a cursor that walks straight rows, a camera that glides and a view that turns. The next chapter is about how all of this, which is hard to see on a console, was tested without one.
+A second view of the same game, with no change to the rules: a projection with no multiplications, a draw order that is also the sort, a window that draws only what can be seen, floor plates baked into the buildings, a landscape on the same grid, a dome made from strips, a cursor that walks straight rows, a camera that glides, a view that turns and zooms. The next chapter is about how all of this, which is hard to see on a console, was tested without one.
 
 Previous: [14. Performance](14-performance.md). Next: [16. Testing headless](16-testing-headless.md).

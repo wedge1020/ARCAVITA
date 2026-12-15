@@ -31,7 +31,8 @@ the memory card (3 slots).
 | Build menu | **X** (tap; opens on release) | X | BUILD button |
 | Turn the isometric view (4 orientations) | hold **X** + **L / R** | Z / C (or X + Q / E) | TURN < / TURN > buttons |
 | Switch view ISO / TOP | hold **X** + **UP** (top) / **DOWN** (iso) | V (or X + W / S) | |
-| Overlay: network, services, pollution, land value, defense (ranges of every gun, a colour per kind) | **Y** | O | LAYER button |
+| Overlay: network, services, pollution, land value, defense (ranges of every gun, a colour per kind) | **Y** (tap; cycles on release) | O | LAYER button |
+| Zoom in / out (1/2x, 3/4x, 1x, 5/4x), in both views | hold **Y** + **UP** / **DOWN** | R / F | ZOOM + / ZOOM - buttons; hold **Tab** and left / right click (zooms about the pointer) |
 | Switch view ISO / TOP (alternative) | START menu | V | VIEW button |
 | Speed | START menu (speed) | `,` slower, `.` faster | click the speed arrows (top right) |
 | Pause | START menu (speed) | P | PAUSE button |
@@ -136,8 +137,8 @@ emulator's own *Keyboard* gamepad device is not one.
   (`mouse.bounds`) and moves 3 pixels per mouse step. The wheel is not used.
   Hovering moves the tile cursor in both views (the isometric pick accounts for
   the camera, the diamond and the half tile offset); the camera stops following
-  the cursor until the gamepad or keyboard moves it again. A **strip of eight buttons at the right edge of the map**
-  (MENU, BUILD, INFO, LAYER, VIEW, PAUSE, TURN <, TURN >) appears while the mouse is on; the bottom bar stays for the tool strip,
+  the cursor until the gamepad or keyboard moves it again. A **strip of ten buttons at the right edge of the map**
+  (MENU, BUILD, INFO, LAYER, VIEW, PAUSE, TURN <, TURN >, ZOOM +, ZOOM -) appears while the mouse is on; the bottom bar stays for the tool strip,
   the tool's name and price, the demand bars and one short hint. Menus, the title and site screens and HOW TO PLAY are clickable.
 * **Mouse and keyboard together.** A mouse alone does everything (the strip has a rotate button, a drag with the right
   button pans); with a keyboard as well, modifier keys held while the mouse is used add:
@@ -148,6 +149,7 @@ emulator's own *Keyboard* gamepad device is not one.
   | **Ctrl** + left click / drag | builds / paints, in either click mode |
   | **Shift** + left click | upgrades the building under the pointer, whatever the tool (a new build tool is never needed for this) |
   | **Tab** held + moving the pointer | pans the view: the map follows the pointer; the cursor, the clicks and the screen edges rest meanwhile |
+  | **Tab** held + left / right click | zooms in / out about the point under the pointer (that point stays where it is on the screen) |
 
   **Plain click: builds or selects.** START > MOUSE CLICK < BUILDS | SELECTS >. The default, BUILDS, keeps the usual way of a mouse
   game (and every mouse-only player's way: nothing but the pointer is needed to build); a stray click costs at worst a 10 cr
@@ -198,6 +200,8 @@ straight line on the screen:
   the colony, in header word 34), or **UP / DOWN** to switch to the overhead
   view and back. The cursor does not move and the tool does not change
   while X is held. The overhead view cannot be turned.
+* **Y** alone (a tap, acted on at the release) cycles the overlay. Hold **Y** and press **UP / DOWN** to zoom in / out (the
+  d-pad does not move the cursor while Y is held, as with X); the level is saved with the colony (header word 36).
 * The tile under the cursor has a soft glow in both views (and a light column
   in ISO) and an outline, in one of three colours (`cursor_state`, `src/ui.lua`): **cool** (the biome's glow colour) when the
   tool can be used there, **yellow** when the building on it can be upgraded right now, **red** when nothing can be done.
@@ -209,6 +213,16 @@ straight line on the screen:
   first (so the building stands in front of it) and, after the building, only the two **front edges** of the diamond
   (`RI_TEDGE` glow, `RI_CURSORF` outline), so nothing draws through the building; a taller column (`RI_LCOL`, 32 x 92)
   shows above and around it.
+
+* **Zoom** (both views): four levels, 1/2x, 3/4x, **1x**, 5/4x (`zm_lv` 1 to 4, `ZM_Q` in quarters: 2, 3, 4, 5). The world (terrain,
+  buildings, dome, cursor, effects, pips, enemies, the flare) is laid out in a *zoomed plane*, `p * zm_q / 4`, and every sprite
+  is drawn with the GPU's zoom command; the HUD, the menus and the label "ZOOM 3/4x" (shown for a moment in the top centre)
+  are not scaled. Controls: hold **Y** and **UP / DOWN** (gamepad), **R / F** (keyboard), the **ZOOM + / ZOOM -** buttons of the
+  mouse strip, **Tab** + left / right click (the point under the pointer stays where it is); the keys and Y zoom about the
+  cursor's tile. The camera limits scale with the level (a plane smaller than the screen is centred), the mouse pick takes the
+  level into account, and the level is saved with the colony (header word 36; 0 or anything else invalid in an older save
+  means 1x). A new colony starts at 1x. 2x was left out: a maxed orbit colony drew more than the GPU has at 3/2x and 2x (see
+  the notes on the code).
 
 Overlays are translucent diamonds over every tile, the turret ranges (DEFENSE)
 are ellipses, attackers keep their ground positions (falling meteors, rocks and
@@ -374,7 +388,48 @@ screen-sized ring sprite.
   bits `U_*`, 0 in older saves, which work them out again from the colony when they are loaded) and one word per tile
   (`type | level << 5 | damage << 7 | floor << 11`). The type takes 5 bits (0 to 17 are used; `load_game` turns an
   unknown one into empty ground); the level is a zone's density (0 to 3) or a building's upgrade (0 to 2 for Tier 1 to Tier 3; anything higher is cut to 2, and to 0 on a type that cannot be upgraded). Old saves load unchanged. The header's
-  `n_pylon` is now in pylon points (2, 3 or 4 a pylon) and is worked out again at the next month.
+  `n_pylon` is now in pylon points (2, 3 or 4 a pylon) and is worked out again at the next month. Header word 36 is the
+  zoom level 1 to 4 (`zm_lv`; 0 in older saves: 1x).
+* **Zoom in the code** (`src/zoom.lua`). `zm_apply()` turns the level into the steps the passes use: `iso_tw / iso_th` (tile),
+  `iso_bw / iso_bh` (floor block), `zm_tile / zm_blk` (overhead), `zm_mx / zm_my`, `iso_nx / iso_ny`, and `zm_s(v)` scales a
+  length. `cam_x / cam_y / view_x / view_y` are coordinates of the zoomed plane. The assembly passes choose
+  `GPUCommand_DrawRegion` at 1x and `...Zoomed` otherwise in a register and the scale ports are set before the pass, so
+  1x costs next to nothing extra. Things to know:
+  * In `--int` mode a **global float is truncated to an integer** (a `zm_f = 0.75` became 0 and every draw vanished). Scales
+    are computed where they are used: `float(zm_q) / 4.0`.
+  * The GPU charges the whole rectangle of a sprite, off the screen or not, and 15% more when it is scaled, so zooming in is
+    GPU-bound: at 2x a medium colony drew more than the budget, and at 3/2x a maxed orbit colony with a flare and a menu on
+    top reached 100% (the HUD's draws were dropped).
+    That is why the top level is 5/4x, why the terrain's chunk features (rivers, cracks, deck edges) are left out while zoomed in
+    (`tr_draw_ground`) and why the tile pass reads `GPU_RemainingPixels` at the start of every row and stops when under
+    160,000 pixels are left (`zm_res`, zoomed in only), so the HUD, the effects and the menus always have room.
+  * The dome's strips are built once at 1x (`dm_build`, copies in `dm_x1 / dm_y1`) and scaled by `dm_zoom()` on a level change;
+    building them again stalled for 7 frames. The terrain lists are made for a view rounded to 32 pixels (`tr_vx / tr_vy`) and
+    the draws add the difference (`tr_dx / tr_dy`), so a scroll does not scan the chunks again every frame.
+  * The cursor and the **guns** are drawn inside the tile pass (iso), each in its place in the back-to-front order:
+    `iso_tiles_with_cursor` walks the guns sorted by (v, u) (`iso_guns_sort`, made again only when the guns or the rotation
+    change: `tur_ver`) and runs the assembly pass in segments, `iso_run(v0, u0, v1, u1)`: the pass cuts the first and last row
+    itself (`iso_cv0 .. iso_cu1`). A gun head used to be drawn after the whole pass, over every building in front of it.
+    Cost on a maxed colony (22 guns): about 1 point of CPU; the segments are one assembly call each.
+* **What zoom costs** (the optimized cartridge, v32sim, speed 1, a maxed colony of `make_bigsave.py`, orbit, rotation 0, no attack;
+  the mean CPU / GPU in %, of the budget of 250,000 cycles and about 2.07 million pixels a frame). Zoomed in the CPU falls (fewer tiles) and
+  the GPU rises; zoomed out the GPU falls and the CPU rises (more tiles):
+
+  | | 1/2x | 3/4x | 1x | 5/4x |
+  |---|---|---|---|---|
+  | maxed orbit, ISO | 47 / 58 | 44 / 83 | 38 / 77 | 32 / 80 |
+  | maxed abyss, ISO | 44 / 35 | 42 / 55 | 37 / 60 | 31 / 76 |
+  | maxed ember, ISO | 46 / 43 | 42 / 65 | 37 / 74 | 31 / 76 |
+  | maxed chasm, ISO | 50 / 43 | 43 / 64 | 38 / 69 | 31 / 77 |
+  | radius 12 orbit, ISO | 41 / 53 | 38 / 73 | 36 / 69 | 34 / 77 |
+  | radius 9 orbit, ISO | 37 / 50 | 35 / 67 | 33 / 61 | 32 / 69 |
+  | maxed orbit, TOP | 45 / 27 | 37 / 36 | 30 / 38 | 27 / 46 |
+
+  The other three rotations of the maxed orbit colony are within 1.5 points of CPU and 8 of GPU of rotation 0 (the worst GPU is 91%,
+  at 5/4x, rotation 2). On the same card the unzoomed game (before this work) took about 33 / 73 at 1x: zoom costs about 5 points of
+  CPU at 1x (a little over 1 of them for the guns' places in the depth order, the rest the scaled steps and the zoom plumbing).
+  A solar flare with the options menu open on the maxed orbit colony peaks at 92% of the GPU at 1x and 97% at 5/4x; in the
+  worst case (5/4x, rotations 1 and 2) the world's last rows are left out while the flash is on, so the HUD is never dropped.
 
 ## Testing tools
 
@@ -388,24 +443,25 @@ screen-sized ring sprite.
 * `tools/make_bigsave.py card.memc [biome [iso|top]]` writes a card with a maxed
   colony in slot 1 (the worst case for drawing): run it with the input
   `DOWN@30,A@40,A@60` (CONTINUE, slot 1). A fourth argument sets the rotation (0..3), a fifth the speed and a sixth the
-  dome's radius (7 to 16, default 16; a smaller colony leaves ground to see).
+  dome's radius (7 to 16, default 16; a smaller colony leaves ground to see), a seventh the zoom level (1 to 4; 0: 1x).
 * `tools/upgrade_test.py` (about 4 minutes) writes crafted cards and drives the keyboard in v32sim: locked items and
   locked upgrades are refused, an upgrade raises `m_lvl` and costs the scaled price, Tier 3 waits for the hospital and the
   colonists, the missile battery unlocks a month after the colonists are there, a save keeps upgrades and unlocks,
   every new defence destroys attackers in the biomes that send them, the cursor's colour (cool / yellow / red, global
   `cur_state`) and Shift + click, and the card guard holds (v32sim with no card, a card pulled out while playing, also for
   the volume rows).
-* `tools/movetest.py` runs 38 headless input scripts: every direction held N
+* `tools/movetest.py` runs 50 headless input scripts: every direction held N
   repeats moves exactly N tiles on one axis in all four rotations, taps move one
   tile, X tap opens the menu, X + L/R rotates, X + UP/DOWN switches the view,
-  and save/load restores rotation and view.
+  and save/load restores rotation, view and zoom; Y + UP / DOWN zoom (and a Y tap cycles the overlay) without moving the cursor.
 * `tools/mousekbd_test.py [--rom ROM] [--out DIR] [--view iso|top|both]` drives v32sim (`--batch`, with
   `--v32kbd=2 --v32mouse=3`) with a pointer and keys: title and site clicks, the tool
   strip, hover picking the tile in both views, painting corridors and zones, hotkeys,
   right click, middle pick, pan and edge scroll, the M / Backspace menu, locked tools, Ctrl+S, the gamepad
   working alongside, and the combos: Tab + pointer pans (and Tab is not a tool key), Ctrl + click and Ctrl + drag build in the
   SELECTS click mode, the side strip's buttons (INFO, TURN < >) and that a click on it builds nothing, the MUSIC / SOUND FX rows,
-  the settings word on the card and its reload at the next boot. Screenshots go to the output folder; exit status 0 when all
+  the settings word on the card and its reload at the next boot; and the zoom: the R / F keys, the ZOOM + / ZOOM - buttons and
+  Tab + click at each level, with the hover picking the right tile at every level in both views. Screenshots go to the output folder; exit status 0 when all
   checks pass. Needs a built cartridge.
 * Rotation in the code: the isometric view works in a rotated frame (u,v)
   (`iso_uv`/`iso_xy`); the assembly passes read the start index and strides

@@ -29,6 +29,14 @@ ISO_WH = 688
 
 iso_rot = 0           -- 0..3, saved with the colony
 iso_ox = 576
+iso_tw = 16           -- the steps of the zoom level (zoom.lua): a tile's half width and half height, a block's
+iso_th = 8
+iso_bw = 64
+iso_bh = 32
+iso_nx = -3           -- the "not connected" marker's offset from its tile's top vertex
+iso_ny = 5
+iso_em = 32           -- margins of the rim's culling
+iso_ey0 = 8
 iso_nu = MAP_W        -- size of the rotated frame
 iso_nv = MAP_H
 iso_i0 = 0            -- index of tile (u, v) = iso_i0 + u * iso_su + v * iso_sv  (0 based, into the tile arrays)
@@ -106,8 +114,8 @@ function iso_rim_rebuild()
     for k = 1, edge_n do
         local i = edge_i[k] - 1
         iso_uv(i % MAP_W, i // MAP_W)
-        rim_isx[k] = (iso_u - iso_v) * 16 + iso_ox
-        rim_isy[k] = (iso_u + iso_v) * 8 + ISO_OY
+        rim_isx[k] = (iso_u - iso_v) * iso_tw + iso_ox
+        rim_isy[k] = (iso_u + iso_v) * iso_th + ISO_OY
     end
 end
 
@@ -159,7 +167,7 @@ function iso_set_rot(r, quick)
         iso_nbu = BLK_H iso_nbv = BLK_W iso_bi0 = BLK_W - 1 iso_bsu = BLK_W iso_bsv = -1
         iso_lfx = 1 iso_lfy = -1
     end
-    iso_ox = iso_nv * 16
+    iso_ox = iso_nv * iso_tw
     tr_set_rot()
     if quick then return end                -- the caller is about to call dome_set and to set the tiles
     iso_rim_rebuild()
@@ -199,8 +207,8 @@ function camera_update_iso(snap)
     if snap then cam_free = false elseif cam_free then return end
     -- the cursor tile's centre on the map's screen plane
     iso_uv(cur_x, cur_y)
-    local csx = (iso_u - iso_v) * 16 + iso_ox
-    local csy = (iso_u + iso_v) * 8 + 8 + ISO_OY
+    local csx = (iso_u - iso_v) * iso_tw + iso_ox
+    local csy = (iso_u + iso_v) * iso_th + iso_th + ISO_OY
     local tx = csx - SCREEN_W // 2
     local ty = csy - VIEW_H // 2
     local sx = csx - cam_x
@@ -216,8 +224,15 @@ function camera_update_iso(snap)
         nx = tx
         ny = ty
     end
-    nx = clamp(nx, -40, ISO_WW - SCREEN_W + 40)
-    ny = clamp(ny, -70, ISO_WH - VIEW_H + 40)
+    local ox = cam_x
+    local oy = cam_y
+    cam_x = nx
+    cam_y = ny
+    cam_clamp()
+    nx = cam_x
+    ny = cam_y
+    cam_x = ox
+    cam_y = oy
     if snap then
         cam_x = nx
         cam_y = ny
@@ -307,10 +322,10 @@ end
 
 -- ------------------------------------------------------------ visible window
 function iso_bounds()
-    iso_dlo = (view_x - iso_ox - 28) // 16
-    iso_dhi = (view_x + SCREEN_W - iso_ox + 28) // 16 + 1
-    iso_slo = (view_y + VIEW_Y0 - ISO_OY - 20) // 8
-    iso_shi = (view_y + PANEL_Y - ISO_OY + 60) // 8 + 1
+    iso_dlo = (view_x - iso_ox - zm_s(28)) // iso_tw
+    iso_dhi = (view_x + SCREEN_W - iso_ox + zm_s(28)) // iso_tw + 1
+    iso_slo = (view_y + VIEW_Y0 - ISO_OY - zm_s(20)) // iso_th
+    iso_shi = (view_y + PANEL_Y - ISO_OY + zm_s(60)) // iso_th + 1
 end
 
 -- The u range of row v of the rotated frame inside the window (iso_rx0 > iso_rx1: none).
@@ -349,8 +364,8 @@ function iso_cursor_setup()
     iso_uv(cur_x, cur_y)
     ic_u = iso_u
     ic_v = iso_v
-    ic_sx = (iso_u - iso_v) * 16 + iso_ox - view_x
-    ic_sy = (iso_u + iso_v) * 8 + ISO_OY - view_y
+    ic_sx = (iso_u - iso_v) * iso_tw + iso_ox - view_x
+    ic_sy = (iso_u + iso_v) * iso_th + ISO_OY - view_y
     ic_p = (anim // 4) % 8
     if ic_p > 4 then ic_p = 8 - ic_p end
     ic_q = sinb(anim * 3) // 64 + 16            -- 0..32, a period of about 85 frames
@@ -385,7 +400,7 @@ end
 function iso_cursor_column()
     ioports.gpu.blending("add")
     col(ic_r, ic_g, ic_b, 150 + ic_q * 3)
-    draw(RI_LCOL, ic_sx, ic_sy + 8)
+    zdraw(RI_LCOL, ic_sx, ic_sy + iso_th)
     ioports.gpu.blending("alpha")
     col_white()
 end
@@ -396,50 +411,154 @@ function iso_cursor_front(whole)
     ioports.gpu.blending("add")
     if ic_bld and not whole then
         col(ic_r, ic_g, ic_b, 110 + ic_q * 4)
-        draw(RI_TEDGE, ic_sx, ic_sy)
+        zdraw(RI_TEDGE, ic_sx, ic_sy)
     else
         col(ic_r, ic_g, ic_b, 70 + ic_q * 3)
-        draw(RI_TGLOW, ic_sx, ic_sy)
+        zdraw(RI_TGLOW, ic_sx, ic_sy)
         col(ic_r, ic_g, ic_b, 150 + ic_q * 3)
-        draw(RI_LCOL, ic_sx, ic_sy + 8)
+        zdraw(RI_LCOL, ic_sx, ic_sy + iso_th)
     end
     ioports.gpu.blending("alpha")
     col(ic_or, ic_og, ic_ob, 170 + ic_p * 20)
-    if ic_bld and not whole then draw(RI_CURSORF, ic_sx, ic_sy) else draw(RI_CURSOR, ic_sx, ic_sy) end
+    if ic_bld and not whole then zdraw(RI_CURSORF, ic_sx, ic_sy) else zdraw(RI_CURSOR, ic_sx, ic_sy) end
     col_white()
 end
 
--- Pass 2b (iso_pass_tiles) in up to three runs around the cursor's tile. The rows' u ranges are cut for a run and put
--- back: row ic_v up to the tile before the cursor's, then the cursor's tile alone, then the rest of the row and the rows
--- after it.
+-- The tile pass in segments (iso_pass_tiles with the rows' u ranges cut), so that things that belong at one tile's place in
+-- the back-to-front order can be drawn right after it: the cursor (see above) and the gun heads of the turrets, missile
+-- launchers, flak towers and tesla coils. (A gun head stands on its building and rises above its tile: drawn after the
+-- whole pass it would lie over every building in front of it.) The points (the cursor's tile and every gun's tile that is
+-- inside the window) are in the order of (v, u); a segment is every tile from the end of the last one to the point. A colony
+-- with many turrets makes that many short segments, each a call of the assembly pass.
+igs_u = {}            -- every gun in the order of the view (iso_guns_sort): place, order key, turret
+igs_v = {}
+igs_k = {}
+igs_j = {}
+igs_n = 0
+igs_ver = -1          -- the guns (tur_ver) and the rotation it was made for
+igs_rot = -1
+ig_at = {}            -- the Lua fallback (made when it is first used): the turret on a tile (index of the tile), 0 for none
+
+-- Tiles (v0, u0) to (v1, u1), in order and inside the window: the first row from u0, the last up to u1 (the assembly pass
+-- cuts the two rows' u ranges itself: no table is written).
+iso_cv0 = 0
+iso_cu0 = 0
+iso_cv1 = 0
+iso_cu1 = 0
+function iso_run(v0, u0, v1, u1)
+    if v1 < v0 or (v1 == v0 and u1 < u0) then return end
+    iso_cv0 = v0
+    iso_cu0 = u0
+    iso_cv1 = v1
+    iso_cu1 = u1
+    iso_p2v0 = v0
+    iso_p2v1 = v1 + 1
+    iso_pass_tiles()
+end
+
+-- One gun head (turret j) at its place on the screen: it turns toward its target (or round and round while no enemy is
+-- about); a tesla coil has a glowing head instead (atlas texture, then back to isotex).
+function iso_gun(j)
+    w2s(tur_x[j], tur_y[j])
+    local sx = sc_x
+    local dk = tur_k[j]
+    local sy = sc_y - zm_s(6)
+    if dk == 2 then sy = sc_y - zm_s(9) elseif dk == 3 then sy = sc_y - zm_s(7) end
+    local mg = zm_s(20)
+    if sx > -mg and sx < SCREEN_W + mg and sy > 0 and sy < PANEL_Y + mg then
+        if dk == 4 then
+            ioports.gpu.texture = atlas
+            tesla_glow(j, sx, sc_y - zm_s(29), 0.6 + 0.02 * tur_l[j])
+            ioports.gpu.texture = isotex
+        else
+            if enemy_n == 0 then tur_ang[j] = tur_ang[j] + 6 end
+            if dk == 1 then ioports.gpu.region = RI_GUN elseif dk == 2 then ioports.gpu.region = RI_MGUN else ioports.gpu.region = RI_FGUN end
+            local gl = tur_l[j]
+            if gl > 0 then gun_tint(gl) end
+            ioports.gpu.x = sx
+            ioports.gpu.y = sy
+            ioports.gpu.angle = float(ISO_ANG[((tur_ang[j] * 256 // 6283 + iso_rot * 64) & 255) + 1]) / 1000.0
+            zrot()
+            if gl > 0 then col_white() end
+        end
+    end
+end
+
+-- The guns in the order of the view (rows v, then u), made again only when the guns or the rotation change (the sort is an
+-- insertion sort, a worst case for the opposite rotation: it must not run every frame).
+function iso_guns_sort()
+    local n = 0
+    for j = 1, tur_n do
+        local i = tur_i[j] - 1
+        iso_uv(i % MAP_W, i // MAP_W)
+        local kk = (iso_v * 64 + iso_u) * 2 + 1
+        local m = n
+        while m >= 1 and igs_k[m] > kk do
+            igs_u[m + 1] = igs_u[m]
+            igs_v[m + 1] = igs_v[m]
+            igs_k[m + 1] = igs_k[m]
+            igs_j[m + 1] = igs_j[m]
+            m = m - 1
+        end
+        igs_u[m + 1] = iso_u
+        igs_v[m + 1] = iso_v
+        igs_k[m + 1] = kk
+        igs_j[m + 1] = j
+        n = n + 1
+    end
+    igs_n = n
+    igs_ver = tur_ver
+    igs_rot = iso_rot
+end
+
+-- The cursor and the guns, in order. Walks the sorted gun list (guns outside the window are skipped; the cursor goes in at
+-- its place). For the cursor: what is before it, the column of light, its tile, the guns standing on it, its front edges.
+-- For a gun: the tiles up to and including its own, then the gun head.
 function iso_tiles_with_cursor()
     iso_cursor_setup()
     local k = ic_v + 1
-    local ra = iso_rowa[k]
-    local rb = iso_rowb[k]
-    ic_in = ic_u >= ra and ic_u <= rb
-    if not ic_in then
-        iso_p2v0 = 0
-        iso_p2v1 = iso_nv
-        iso_pass_tiles()
-        iso_cursor_front(true)
-        return
+    ic_in = ic_u >= iso_rowa[k] and ic_u <= iso_rowb[k]
+    if igs_ver ~= tur_ver or igs_rot ~= iso_rot then iso_guns_sort() end
+    local ck = (ic_v * 64 + ic_u) * 2
+    local cdone = not ic_in
+    local sv = 0
+    local su = -1000
+    local a = 1
+    local n = igs_n
+    while a <= n or not cdone do
+        local gk = 1000000
+        local gu = 0
+        local gv = 0
+        if a <= n then
+            gk = igs_k[a]
+            gu = igs_u[a]
+            gv = igs_v[a]
+        end
+        if not cdone and ck < gk then
+            iso_run(sv, su, ic_v, ic_u - 1)
+            if ic_bld then iso_cursor_column() end
+            iso_run(ic_v, ic_u, ic_v, ic_u)
+            -- the guns standing on the cursor's tile
+            while a <= n and igs_u[a] == ic_u and igs_v[a] == ic_v do
+                iso_gun(igs_j[a])
+                a = a + 1
+            end
+            iso_cursor_front(false)
+            sv = ic_v
+            su = ic_u + 1
+            cdone = true
+        else
+            if gu >= iso_rowa[gv + 1] and gu <= iso_rowb[gv + 1] then
+                iso_run(sv, su, gv, gu)
+                iso_gun(igs_j[a])
+                sv = gv
+                su = gu + 1
+            end
+            a = a + 1
+        end
     end
-    iso_rowb[k] = ic_u - 1
-    iso_p2v0 = 0
-    iso_p2v1 = ic_v + 1
-    iso_pass_tiles()
-    if ic_bld then iso_cursor_column() end
-    iso_rowa[k] = ic_u
-    iso_rowb[k] = ic_u
-    iso_p2v0 = ic_v
-    iso_pass_tiles()
-    iso_cursor_front(false)
-    iso_rowa[k] = ic_u + 1
-    iso_rowb[k] = rb
-    iso_p2v1 = iso_nv                     -- (the first row of this run is still ic_v)
-    iso_pass_tiles()
-    iso_rowa[k] = ra
+    iso_run(sv, su, iso_nv - 1, 1000)
+    if not ic_in then iso_cursor_front(true) end
 end
 
 -- ------------------------------------------------------------ the tiles
@@ -451,14 +570,29 @@ function iso_draw_tiles()
     iso_bounds()
     if fast_ok == 0 then
         iso_cursor_setup()
+        if #ig_at == 0 then
+            for i = 1, MAP_N do ig_at[i] = 0 end
+        end
+        for j = 1, tur_n do ig_at[tur_i[j]] = j end
         iso_draw_tiles_lua()
+        for j = 1, tur_n do ig_at[tur_i[j]] = 0 end
         return
     end
     fp_fb = IFBLK_REGION[biome]
+    ioports.gpu.scaleX = float(zm_q) / 4.0
+    ioports.gpu.scaleY = float(zm_q) / 4.0
     fp_dmg_reg = biome_damage_iregion(biome) + (anim // 6) % 4
     if (anim // 20) % 2 == 0 then fp_blink = 1 else fp_blink = 0 end
     -- pass 1: the floor blocks (128x64 diamonds) that are wholly inside the dome with nothing built
     __asm__([[
+MOV R6, GPUCommand_DrawRegion
+MOV R0, {zm_q}
+IEQ R0, 4
+JT R0, __ai_c1
+MOV R6, GPUCommand_DrawRegionZoomed
+__ai_c1:
+MOV R7, {iso_bw}
+MOV R8, {iso_bh}
 MOV R10, 0
 MOV R12, {iso_bsu}
 MOV R13, {iso_nbu}
@@ -479,26 +613,27 @@ MOV R3, [R3]
 JF R3, __ai_fl_bstep
 MOV R4, R11
 ISUB R4, R10
-IMUL R4, 64
+IMUL R4, R7
 MOV R0, {iso_ox}
 IADD R4, R0
 MOV R0, {view_x}
 ISUB R4, R0
 MOV R5, R11
 IADD R5, R10
-IMUL R5, 32
+IMUL R5, R8
 MOV R0, {view_y}
 ISUB R5, R0
 MOV R0, R4
-IADD R0, 64
+IADD R0, R7
 ILE R0, 0
 JT R0, __ai_fl_bstep
 MOV R0, R4
-ISUB R0, 64
+ISUB R0, R7
 IGE R0, 640
 JT R0, __ai_fl_bstep
 MOV R0, R5
-IADD R0, 64
+IADD R0, R8
+IADD R0, R8
 ILE R0, 24
 JT R0, __ai_fl_bstep
 MOV R0, R5
@@ -512,7 +647,7 @@ IADD R3, R0
 OUT GPU_SelectedRegion, R3
 OUT GPU_DrawingPointX, R4
 OUT GPU_DrawingPointY, R5
-OUT GPU_Command, GPUCommand_DrawRegion
+OUT GPU_Command, R6
 __ai_fl_bstep:
 IADD R11, 1
 MOV R0, R11
@@ -597,17 +732,44 @@ iso_p2v0 = 0
 iso_p2v1 = 0
 function iso_pass_tiles()
     __asm__([[
+MOV R12, GPUCommand_DrawRegion
+MOV R0, {zm_q}
+IEQ R0, 4
+JT R0, __ai_c2
+MOV R12, GPUCommand_DrawRegionZoomed
+__ai_c2:
 MOV R10, {iso_p2v0}
-MOV R11, {net_gen}
-MOV R12, {fp_blink}
+MOV R11, {iso_tw}
 MOV R13, {iso_su}
 __ai_p2_row:
+IN R0, GPU_RemainingPixels
+MOV R1, {zm_res}
+ILT R0, R1
+JT R0, __ai_p2_done
 MOV R0, {p_rowa}
 IADD R0, R10
 MOV R3, [R0]
 MOV R0, {p_rowb}
 IADD R0, R10
 MOV R4, [R0]
+MOV R0, {iso_cv0}
+IEQ R0, R10
+JF R0, __ai_p2_cut1
+MOV R1, {iso_cu0}
+MOV R0, R1
+IGT R0, R3
+JF R0, __ai_p2_cut1
+MOV R3, R1
+__ai_p2_cut1:
+MOV R0, {iso_cv1}
+IEQ R0, R10
+JF R0, __ai_p2_cut2
+MOV R1, {iso_cu1}
+MOV R0, R1
+ILT R0, R4
+JF R0, __ai_p2_cut2
+MOV R4, R1
+__ai_p2_cut2:
 MOV R0, R3
 IGT R0, R4
 JT R0, __ai_p2_rnext
@@ -623,18 +785,20 @@ MOV R0, {iso_i0}
 IADD R7, R0
 MOV R8, R3
 ISUB R8, R10
-IMUL R8, 16
+IMUL R8, R11
 MOV R0, {iso_ox}
 IADD R8, R0
 MOV R0, {view_x}
 ISUB R8, R0
 MOV R9, R3
 IADD R9, R10
-IMUL R9, 8
+MOV R0, {iso_th}
+IMUL R9, R0
 MOV R0, {view_y}
 ISUB R9, R0
 MOV R2, {p_ireg}
 IADD R2, R7
+MOV R3, {iso_th}
 __ai_p2_col:
 MOV R1, [R2]
 MOV R0, R1
@@ -649,13 +813,13 @@ JT R0, __ai_p2_next
 OUT GPU_SelectedRegion, R1
 OUT GPU_DrawingPointX, R8
 OUT GPU_DrawingPointY, R9
-OUT GPU_Command, GPUCommand_DrawRegion
+OUT GPU_Command, R12
 JMP __ai_p2_next
 __ai_p2_bld:
 OUT GPU_SelectedRegion, R1
 OUT GPU_DrawingPointX, R8
 OUT GPU_DrawingPointY, R9
-OUT GPU_Command, GPUCommand_DrawRegion
+OUT GPU_Command, R12
 MOV R5, {p_dmg}
 IADD R5, R7
 MOV R5, [R5]
@@ -663,13 +827,15 @@ IGT R5, 0
 JF R5, __ai_p2_nodmg
 MOV R5, {fp_dmg_reg}
 OUT GPU_SelectedRegion, R5
-OUT GPU_Command, GPUCommand_DrawRegion
+OUT GPU_Command, R12
 __ai_p2_nodmg:
-JF R12, __ai_p2_next
+MOV R5, {fp_blink}
+JF R5, __ai_p2_next
 MOV R5, {p_conn}
 IADD R5, R7
 MOV R5, [R5]
-IEQ R5, R11
+MOV R6, {net_gen}
+IEQ R5, R6
 JT R5, __ai_p2_next
 MOV R5, {p_type}
 IADD R5, R7
@@ -684,18 +850,18 @@ IEQ R5, 14
 JT R5, __ai_p2_next
 MOV R5, {RI_NOCONN}
 OUT GPU_SelectedRegion, R5
-MOV R5, R8
-ISUB R5, 3
+MOV R5, {iso_nx}
+IADD R5, R8
 OUT GPU_DrawingPointX, R5
-MOV R5, R9
-IADD R5, 5
+MOV R5, {iso_ny}
+IADD R5, R9
 OUT GPU_DrawingPointY, R5
-OUT GPU_Command, GPUCommand_DrawRegion
+OUT GPU_Command, R12
 __ai_p2_next:
 IADD R2, R13
 IADD R7, R13
-IADD R8, 16
-IADD R9, 8
+IADD R8, R11
+IADD R9, R3
 ISUB R4, 1
 JT R4, __ai_p2_col
 __ai_p2_rnext:
@@ -704,6 +870,7 @@ MOV R0, R10
 MOV R1, {iso_p2v1}
 ILT R0, R1
 JT R0, __ai_p2_row
+__ai_p2_done:
 ]])
 end
 
@@ -713,14 +880,11 @@ function iso_draw_tiles_lua()
     local vy = view_y
     for bv = 0, iso_nbv - 1 do
         for bu = 0, iso_nbu - 1 do
-            local bsx = (bu - bv) * 64 + iso_ox - vx
-            local bsy = (bu + bv) * 32 + ISO_OY - vy
+            local bsx = (bu - bv) * iso_bw + iso_ox - vx
+            local bsy = (bu + bv) * iso_bh + ISO_OY - vy
             local b = iso_bi0 + bv * iso_bsv + bu * iso_bsu + 1
-            if blk_draw[b] == 1 and bsx + 64 > 0 and bsx - 64 < SCREEN_W and bsy + 64 > VIEW_Y0 and bsy < PANEL_Y then
-                ioports.gpu.region = fb + blk_var[b]
-                ioports.gpu.x = bsx
-                ioports.gpu.y = bsy
-                ioports.gpu.draw()
+            if blk_draw[b] == 1 and bsx + iso_bw > 0 and bsx - iso_bw < SCREEN_W and bsy + 2 * iso_bh > VIEW_Y0 and bsy < PANEL_Y then
+                zdraw(fb + blk_var[b], bsx, bsy)
             end
         end
     end
@@ -735,46 +899,33 @@ function iso_draw_tiles_lua()
         local x1 = iso_rx1
         if x0 <= x1 then
             local i = iso_i0 + y * iso_sv + x0 * su + 1
-            local sx = (x0 - y) * 16 + iso_ox - vx
-            local sy = (x0 + y) * 8 + ISO_OY - vy
+            local sx = (x0 - y) * iso_tw + iso_ox - vx
+            local sy = (x0 + y) * iso_th + ISO_OY - vy
             for x = x0, x1 do
                 local here = x == ic_u and y == ic_v
                 if here and ic_bld then iso_cursor_column() end
                 local reg = m_ireg[i]
                 if reg < 0 then
                     reg = m_ifl[i]
-                    if reg >= 0 then
-                        ioports.gpu.region = reg
-                        ioports.gpu.x = sx
-                        ioports.gpu.y = sy
-                        ioports.gpu.draw()
-                    end
+                    if reg >= 0 then zdraw(reg, sx, sy) end
                 else
-                    ioports.gpu.region = reg
-                    ioports.gpu.x = sx
-                    ioports.gpu.y = sy
-                    ioports.gpu.draw()
-                    if m_dmg[i] > 0 then
-                        ioports.gpu.region = dmg_reg
-                        ioports.gpu.draw()
-                    end
+                    zdraw(reg, sx, sy)
+                    if m_dmg[i] > 0 then zdraw(dmg_reg, sx, sy) end
                     if blink and m_conn[i] ~= g then
                         local t = m_type[i]
                         if t > T_CORR and t ~= T_RUBBLE and t ~= T_HUB then
-                            ioports.gpu.region = RI_NOCONN
-                            ioports.gpu.x = sx - 3
-                            ioports.gpu.y = sy + 5
-                            ioports.gpu.draw()
+                            zdraw(RI_NOCONN, sx + iso_nx, sy + iso_ny)
                         end
                     end
                 end
+                if ig_at[i] > 0 then iso_gun(ig_at[i]) end
                 if here then
                     iso_cursor_front(false)
                     cdone = true
                 end
                 i = i + su
-                sx = sx + 16
-                sy = sy + 8
+                sx = sx + iso_tw
+                sy = sy + iso_th
             end
         end
     end
@@ -788,10 +939,14 @@ function iso_draw_edges()
     local a = 10 + shield * 28 // max_i(1, shield_max)
     col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], a)
     ioports.gpu.region = RI_EDGE
+    ioports.gpu.scaleX = float(zm_q) / 4.0
+    ioports.gpu.scaleY = float(zm_q) / 4.0
+    iso_em = zm_s(32)
+    iso_ey0 = VIEW_Y0 - zm_s(16)
     if fast_ok == 0 then
-        local x0 = view_x - 32
-        local x1 = view_x + SCREEN_W + 32
-        local y0 = view_y + VIEW_Y0 - 16
+        local x0 = view_x - iso_em
+        local x1 = view_x + SCREEN_W + iso_em
+        local y0 = view_y + iso_ey0
         local y1 = view_y + PANEL_Y
         for k = 1, edge_n do
             local sx = rim_isx[k]
@@ -799,11 +954,18 @@ function iso_draw_edges()
             if sx > x0 and sx < x1 and sy > y0 and sy < y1 then
                 ioports.gpu.x = sx - view_x
                 ioports.gpu.y = sy - view_y
-                ioports.gpu.draw()
+                if zm_q == 4 then ioports.gpu.draw() else ioports.gpu.draw("zoom") end
             end
         end
     else
+        iso_em = 0 - iso_em
         __asm__([[
+MOV R10, GPUCommand_DrawRegion
+MOV R0, {zm_q}
+IEQ R0, 4
+JT R0, __ai_c3
+MOV R10, GPUCommand_DrawRegionZoomed
+__ai_c3:
 MOV R4, {edge_n}
 JF R4, __ai_ed_done
 MOV R2, {p_rimx}
@@ -814,7 +976,8 @@ __ai_ed_loop:
 MOV R5, [R2]
 ISUB R5, R8
 MOV R0, R5
-IGT R0, -32
+MOV R1, {iso_em}
+IGT R0, R1
 JF R0, __ai_ed_next
 MOV R0, R5
 ILT R0, 640
@@ -822,14 +985,15 @@ JF R0, __ai_ed_next
 MOV R6, [R3]
 ISUB R6, R9
 MOV R0, R6
-IGT R0, 8
+MOV R1, {iso_ey0}
+IGT R0, R1
 JF R0, __ai_ed_next
 MOV R0, R6
 ILT R0, 318
 JF R0, __ai_ed_next
 OUT GPU_DrawingPointX, R5
 OUT GPU_DrawingPointY, R6
-OUT GPU_Command, GPUCommand_DrawRegion
+OUT GPU_Command, R10
 __ai_ed_next:
 IADD R2, 1
 IADD R3, 1
@@ -855,18 +1019,13 @@ function iso_draw_overlay()
         local x1 = iso_rx1
         if x0 <= x1 then
             local i = iso_i0 + y * iso_sv + x0 * su + 1
-            local sx = (x0 - y) * 16 + iso_ox - vx
-            local sy = (x0 + y) * 8 + ISO_OY - vy
+            local sx = (x0 - y) * iso_tw + iso_ox - vx
+            local sy = (x0 + y) * iso_th + ISO_OY - vy
             for x = x0, x1 do
-                if m_d2[i] <= dome_r2 and overlay_color(i) then
-                    ioports.gpu.region = RI_SOLID
-                    ioports.gpu.x = sx
-                    ioports.gpu.y = sy
-                    ioports.gpu.draw()
-                end
+                if m_d2[i] <= dome_r2 and overlay_color(i) then zdraw(RI_SOLID, sx, sy) end
                 i = i + su
-                sx = sx + 16
-                sy = sy + 8
+                sx = sx + iso_tw
+                sy = sy + iso_th
             end
         end
     end
@@ -890,35 +1049,6 @@ function iso_draw_defense()
     col_white()
 end
 
--- Guns sit on their bases and turn toward their targets (turrets, missile launchers, flak); a tesla coil has a
--- glowing head. Drawn from the isotex texture (RI_GUN, RI_MGUN, RI_FGUN) and the atlas (the glow).
-function iso_draw_guns()
-    for j = 1, tur_n do
-        w2s(tur_x[j], tur_y[j])
-        local sx = sc_x
-        local dk = tur_k[j]
-        local sy = sc_y - 6
-        if dk == 2 then sy = sc_y - 9 elseif dk == 3 then sy = sc_y - 7 end
-        if sx > -20 and sx < SCREEN_W + 20 and sy > 0 and sy < PANEL_Y + 20 then
-            if dk == 4 then
-                ioports.gpu.texture = atlas
-                tesla_glow(j, sx, sc_y - 29, 0.6 + 0.02 * tur_l[j])
-                ioports.gpu.texture = isotex
-            else
-                if enemy_n == 0 then tur_ang[j] = tur_ang[j] + 6 end
-                if dk == 1 then ioports.gpu.region = RI_GUN elseif dk == 2 then ioports.gpu.region = RI_MGUN else ioports.gpu.region = RI_FGUN end
-                local gl = tur_l[j]
-                if gl > 0 then gun_tint(gl) end
-                ioports.gpu.x = sx
-                ioports.gpu.y = sy
-                ioports.gpu.angle = float(ISO_ANG[((tur_ang[j] * 256 // 6283 + iso_rot * 64) & 255) + 1]) / 1000.0
-                ioports.gpu.draw("rotate")
-                if gl > 0 then col_white() end
-            end
-        end
-    end
-end
-
 function draw_world_iso()
     local shx = 0
     local shy = 0
@@ -937,7 +1067,6 @@ function draw_world_iso()
     iso_draw_tiles()
     iso_draw_edges()
     iso_draw_overlay()
-    iso_draw_guns()
     dm_draw_front()
     tr_draw_front()
     ioports.gpu.texture = atlas

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write a memory card with a maxed-out colony in slot 1 (dome radius 16, every
 tile built): the worst case for drawing, the simulation and loading.
-    python3 tools/make_bigsave.py card.memc [biome 1..4 [view iso|top [rotation 0..3 [speed 0..3 [radius 7..16]]]]]]"""
+    python3 tools/make_bigsave.py card.memc [biome 1..4 [view iso|top [rotation 0..3 [speed 0..3 [radius 7..16 [zoom 1..4]]]]]]]"""
 import struct, sys, random
 card, biome = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 1
 view = 1 if len(sys.argv) > 3 and sys.argv[3] == 'top' else 2     # header word 33: 1 top-down, 2 isometric
@@ -9,6 +9,7 @@ rot = int(sys.argv[4]) if len(sys.argv) > 4 else 0              # header word 34
 speed = int(sys.argv[5]) if len(sys.argv) > 5 else 3            # header word 11: 0 paused (for measuring), 1..3
 W, H, CX, CY = 48, 36, 24, 18
 R = int(sys.argv[6]) if len(sys.argv) > 6 else 16               # the dome's radius (header word 5): a smaller colony with the same density
+zoom = int(sys.argv[7]) if len(sys.argv) > 7 else 0              # header word 36: the zoom level 1..4 (1/2x, 3/4x, 1x, 5/4x; 0: 1x)
 words = [0] * 262144
 def put(pos, v): words[24 + pos] = v & 0xFFFFFFFF
 rnd = random.Random(5)
@@ -38,7 +39,7 @@ for y in range(H):
 b = 32
 hdr = {1: biome, 2: 120, 3: 50000, 4: 8000, 5: R, 6: 7, 7: 100, 8: 60, 9: CX, 10: CY + 2, 11: speed,
        12: 0, 14: 0, 15: 0, 16: 0, 17: 4800, 18: 3000, 19: 1500, 20: 9000, 21: 8000, 22: 9000,
-       23: 8000, 24: 0, 25: 0, 26: 0, 27: 900, 28: 800, 29: 400, 30: 9, 31: 0, 32: 8000, 33: view, 34: rot}
+       23: 8000, 24: 0, 25: 0, 26: 0, 27: 900, 28: 800, 29: 400, 30: 9, 31: 0, 32: 8000, 33: view, 34: rot, 36: zoom}
 for k, v in hdr.items(): put(b + k, v)
 s = 0
 for i, w in enumerate(tiles):

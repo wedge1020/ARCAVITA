@@ -343,13 +343,13 @@ Number keys 1 to 9, 0, `-`, `=`, `\`, `[`, `]` and `;` pick tools 1 to 16, in th
 
 `mouse()` returns the pointer's x and y and three booleans for the buttons. The game sets the pointer's step to 3 pixels (`mouse.scale(3)`), confines it to the screen (`mouse.bounds`) and draws an arrow sprite at its position last of all (`dev_draw`).
 
-The interesting part is turning a pixel into a tile. In the top-down view it is a division:
+The interesting part is turning a pixel into a tile. In the top-down view it is a division (by `zm_tile`, the tile's size on the screen: 20 pixels at 1x, and the zoom of chapter 15 changes it):
 
 ```lua
 -- src/devices.lua
     else
-        mo_tx = (mx + cam_x) // TILE
-        mo_ty = (my + cam_y - VIEW_Y0) // TILE
+        mo_tx = (mx + cam_x) // zm_tile
+        mo_ty = (my + cam_y - VIEW_Y0) // zm_tile
     end
 ```
 
@@ -362,15 +362,17 @@ function mo_pick(mx, my)
         -- the tile's diamond has its centre at (u - v) * 16 + iso_ox, (u + v) * 8 + ISO_OY + 8 on the map plane ((u, v):
         -- the tile in the view's rotated frame, iso_uv) and is |dx| / 16 + |dy| / 8 <= 1 wide: with a = px / 16 = u - v
         -- and b = py / 8 = u + v the tile is the one whose (u, v) is within half a tile of ((a + b) / 2, (b - a) / 2)
+        -- (zoomed: the diamond is iso_tw wide and iso_th high on each side, that is 4 zm_q and 2 zm_q)
         local px = mx + cam_x - iso_ox
-        local py = my + cam_y - VIEW_Y0 - ISO_OY - 8
-        iso_xy((px + 2 * py + 16) // 32, (2 * py - px + 16) // 32)     -- (u, v) of the rotated frame -> the tile
+        local py = my + cam_y - VIEW_Y0 - ISO_OY - iso_th
+        local d = 8 * zm_q
+        iso_xy((px + 2 * py + 4 * zm_q) // d, (2 * py - px + 4 * zm_q) // d)     -- (u, v) of the rotated frame -> the tile
         mo_tx = iso_x
         mo_ty = iso_y
     else
 ```
 
-`(px + 2*py + 16) // 32` is `((a + b) / 2)` rounded: `px + 2*py = 16a + 16b`, divided by 32 is `(a + b) / 2`, and the `+ 16` is the half. The example of chapter 15 runs the same formula on a self-test over every tile of a small map, in all four rotations, and picks all of them back (576 of 576). One limit is documented in the code: it picks the **floor diamond** under the pointer, and the height of buildings is ignored, so clicking the top of a tall building picks the tile behind it.
+At 1x, where `zm_q` is 4, the divisor `d` is 32 and the half-step 16 (zoomed, the step of a diamond is `4 * zm_q` by `2 * zm_q`): `(px + 2*py + 16) // 32` is `((a + b) / 2)` rounded: `px + 2*py = 16a + 16b`, divided by 32 is `(a + b) / 2`, and the `+ 16` is the half. The example of chapter 15 runs the same formula on a self-test over every tile of a small map, in all four rotations, and picks all of them back (576 of 576). One limit is documented in the code: it picks the **floor diamond** under the pointer, and the height of buildings is ignored, so clicking the top of a tall building picks the tile behind it.
 
 The mouse buttons follow the table of the README. Left held is a virtual A (it paints), a right click shows the info, a right drag of more than 3 pixels pans the camera (`cam_pan`, which also sets `cam_free` so the cursor stops dragging the camera back), and a middle click picks the tool of the building under the pointer (an eyedropper). The cursor follows the pointer until the gamepad or keyboard moves it again (`cur_by_mouse`). With a keyboard the modifier keys add to this (*The side strip and the combos*).
 

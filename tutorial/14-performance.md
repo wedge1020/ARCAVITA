@@ -208,6 +208,8 @@ The GPU is charged for the whole rectangle of every sprite, including its transp
 
 A rule that follows: in a game with many sprites, the first question about a new sprite is not "how much will it cost to draw" but "how many pixels is its rectangle".
 
+A scaled sprite is charged 15% more, and a zoomed-in colony draws the same terrain over a screen that is still one screen, so the zoom of chapter 15 is where this budget ran out: a maxed colony at 3/2x asked for more than the GPU has. The game stops its tile rows when the GPU's `GPU_RemainingPixels` port reads less than a reserve, so the HUD still comes out. Reading that port is the cheap way for a program to find out where it stands.
+
 ## Try it: ch14-asmpass
 
 `examples/ch14-asmpass/asmpass.lua` is one pass over 1,728 integers (every cell above 0 loses 1), once in Lua and once in inline assembly through `table_data`, with the result of both compared. It shows the cycles of each on screen using `system.cycles()` read before and after.

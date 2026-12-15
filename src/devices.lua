@@ -94,13 +94,14 @@ for k = 1, 16 do
 end
 
 -- the buttons at the side of the map (shown with a mouse): one column, a button every MB_DY pixels from MB_Y, labels
--- BTN_LABEL (text.lua): MENU BUILD INFO LAYER VIEW PAUSE, then TURN < and TURN > (the isometric view's rotation)
+-- BTN_LABEL (text.lua): MENU BUILD INFO LAYER VIEW PAUSE, then TURN < and TURN > (the isometric view's rotation), then
+-- ZOOM + and ZOOM - (both views)
 MB_X = 590
 MB_W = 46
 MB_Y = 28
 MB_H = 15
 MB_DY = 17
-MB_N = 8
+MB_N = 10
 
 -- the keys that pick a tool, in the order of the tools: 1-9, 0, -, =, \, [, ], ;
 HOTKEY_LABEL = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "\\", "[", "]", ";" }
@@ -246,6 +247,8 @@ function kb_hotkey(code, ctrl)
         snd(snd_click)
     elseif code == 122 and not ctrl then cam_turn(-1)         -- Z  rotate left
     elseif code == 99 and not ctrl then cam_turn(1)           -- C  rotate right
+    elseif code == 114 and not ctrl then zoom_cursor(1)       -- R  zoom in
+    elseif code == 102 and not ctrl then zoom_cursor(-1)      -- F  zoom out
     elseif code == 112 and not ctrl then dev_pause()          -- P
     elseif code == 118 and not ctrl then toggle_view()        -- V
     elseif code == 117 and not ctrl then                      -- U  upgrade what is under the cursor
@@ -310,14 +313,16 @@ function mo_pick(mx, my)
         -- the tile's diamond has its centre at (u - v) * 16 + iso_ox, (u + v) * 8 + ISO_OY + 8 on the map plane ((u, v):
         -- the tile in the view's rotated frame, iso_uv) and is |dx| / 16 + |dy| / 8 <= 1 wide: with a = px / 16 = u - v
         -- and b = py / 8 = u + v the tile is the one whose (u, v) is within half a tile of ((a + b) / 2, (b - a) / 2)
+        -- (zoomed: the diamond is iso_tw wide and iso_th high on each side, that is 4 zm_q and 2 zm_q)
         local px = mx + cam_x - iso_ox
-        local py = my + cam_y - VIEW_Y0 - ISO_OY - 8
-        iso_xy((px + 2 * py + 16) // 32, (2 * py - px + 16) // 32)     -- (u, v) of the rotated frame -> the tile
+        local py = my + cam_y - VIEW_Y0 - ISO_OY - iso_th
+        local d = 8 * zm_q
+        iso_xy((px + 2 * py + 4 * zm_q) // d, (2 * py - px + 4 * zm_q) // d)     -- (u, v) of the rotated frame -> the tile
         mo_tx = iso_x
         mo_ty = iso_y
     else
-        mo_tx = (mx + cam_x) // TILE
-        mo_ty = (my + cam_y - VIEW_Y0) // TILE
+        mo_tx = (mx + cam_x) // zm_tile
+        mo_ty = (my + cam_y - VIEW_Y0) // zm_tile
     end
 end
 
@@ -325,13 +330,7 @@ end
 function cam_pan(dx, dy)
     cam_x = cam_x + dx
     cam_y = cam_y + dy
-    if view_mode == VM_ISO then
-        cam_x = clamp(cam_x, -40, ISO_WW - SCREEN_W + 40)
-        cam_y = clamp(cam_y, -70, ISO_WH - VIEW_H + 40)
-    else
-        cam_x = clamp(cam_x, -60, WORLD_W - SCREEN_W + 60)
-        cam_y = clamp(cam_y, -40, WORLD_H - VIEW_H + 40)
-    end
+    cam_clamp()
     cam_free = true
 end
 
@@ -368,8 +367,12 @@ function mo_press_button(k)
         dev_pause()
     elseif k == 7 then
         cam_turn(-1)
-    else
+    elseif k == 8 then
         cam_turn(1)
+    elseif k == 9 then
+        zoom_cursor(1)
+    else
+        zoom_cursor(-1)
     end
 end
 
@@ -395,6 +398,17 @@ function mo_play(ml, mm, mr, pl, pm, pr_)
     -- the edges of the screen rest meanwhile
     local panning = kb_tab
     if panning and (mo_dx ~= 0 or mo_dy ~= 0) then cam_pan(-mo_dx, -mo_dy) end
+    -- ... and a click while it is held zooms about the pointer: left closer, right farther
+    if panning and on_map then
+        if ml and not pl then
+            zm_step(1, mo_x, mo_y)
+            cam_free = true
+        end
+        if mr and not pr_ then
+            zm_step(-1, mo_x, mo_y)
+            cam_free = true
+        end
+    end
     -- left: the tool strip and the buttons; on the map, a click builds (or upgrades a building of the tool's kind) and
     -- a drag paints, unless START > MOUSE CLICK is SELECTS, which asks for Ctrl as well; Shift + click upgrades
     if ml and not pl then
@@ -419,7 +433,7 @@ function mo_play(ml, mm, mr, pl, pm, pr_)
     if mo_left_map then mv_h[VB_A] = true end
     -- right: a click shows the info, a drag scrolls
     if mr and not pr_ then
-        mo_rp = on_map
+        mo_rp = on_map and not panning
         mo_drag = false
         mo_rx = mo_x
         mo_ry = mo_y

@@ -36,6 +36,8 @@ function start_play(fresh)
     overlay = OV_NONE
     if fresh then
         view_mode = VM_ISO
+        zm_lv = ZM_ONE
+        zm_apply()
         iso_set_rot(0)
         cur_x = CENTER_X
         cur_y = CENTER_Y + 2

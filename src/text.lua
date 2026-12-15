@@ -130,7 +130,11 @@ HINT_BUSY = "Occupied: bulldoze it first (tool 1)"
 HINT_SELECT = "Ctrl+click builds   (START > CLICK: BUILDS makes a plain click build)"
 
 -- The buttons at the side of the map (mouse), each 6 characters at most
-BTN_LABEL = { "MENU", "BUILD", "INFO", "LAYER", "VIEW", "PAUSE", "TURN <", "TURN >" }
+BTN_LABEL = { "MENU", "BUILD", "INFO", "LAYER", "VIEW", "PAUSE", "TURN <", "TURN >", "ZOOM +", "ZOOM -" }
+
+-- The zoom level's label in the corner of the map, and the name of each level (1/2x .. 5/4x)
+TXT_ZOOM = "ZOOM "
+ZM_NAME = { "1/2x", "3/4x", "1x", "5/4x" }
 
 -- ------------------------------------------------------------ the options menu
 TXT_MUSIC = "MUSIC"
@@ -180,7 +184,7 @@ HELP_PAGE = {
         "B|Tap: info panels and colony report. Hold B while moving: 4 tiles at a time. Also back, in menus.",
         "L R|Previous and next tool (locked tools are skipped).",
         "X|Tap: the build menu. Hold X and press L or R to turn the ISO view, UP for the overhead view, DOWN for ISO.",
-        "Y|Overlays: network, services, pollution, land value, defense.",
+        "Y|Tap: overlays (network, services, pollution, land value, defense). Hold Y and press UP to zoom in, DOWN to zoom out: 1/2x, 3/4x, 1x, 5/4x.",
         "START|Colony options: speed, tax rate, expand the dome, disasters, save, load, view, music and sound volume.",
     },
     {
@@ -188,15 +192,16 @@ HELP_PAGE = {
         "",
         "ARROWS WASD|Move the cursor (Shift: 4 tiles).",
         "ENTER SPACE|Build, or upgrade a building of the tool's kind. Hold to paint.",
-        "U|Upgrade the building under the cursor, whatever the tool.",
+        "U|Upgrade what is under the cursor, any tool.",
         "BACKSPACE|Back: closes a menu or a list.",
-        "M|The colony options menu (speed, tax, save, view, volume).",
+        "M|The colony options menu.",
         "B I|Info panels.     O: overlay.     X: build menu.",
+        "R F|Zoom in, zoom out (1/2x, 3/4x, 1x, 5/4x).",
         "Q E|Previous and next tool.",
         "1-9 0 - = \\ [ ] ;|Pick tool 1 to 16 (the build menu lists them).",
         "Z C|Turn the view (X + Q E too).     V: ISO / TOP.",
         "P , .|Pause, slower, faster.     CTRL+S: quick save.",
-        "TAB|Held with a mouse: pan the view. CTRL and SHIFT with a click: see MOUSE.",
+        "TAB|With a mouse: pan, or click to zoom (see MOUSE).",
     },
     {
         "Mouse (a v32mouse device): in the emulator it goes in the Gamepad 4 slot. Its buttons appear at the right when it moves.",
@@ -204,11 +209,12 @@ HELP_PAGE = {
         "POINTER|The tile cursor follows it, in both views.",
         "LEFT CLICK|Builds, or upgrades a building of the tool's kind; drag to paint. Also the tool strip and menu rows. START > MOUSE CLICK > SELECTS: a plain click only chooses the tile.",
         "CTRL+CLICK|Builds, and Ctrl+drag paints, in either CLICK mode.",
-        "SHIFT+CLICK|Upgrades the building under the pointer, whatever the tool.",
-        "TAB+MOVE|Hold Tab and move the pointer to pan the view; the cursor and the clicks rest.",
+        "SHIFT+CLICK|Upgrades what is under the pointer, any tool.",
+        "TAB+MOVE|Hold Tab and move the pointer to pan the view.",
+        "TAB+CLICK|Hold Tab: left click zooms in, right click out.",
         "RIGHT CLICK|Info panels; also back, in menus. Drag with it, or push the pointer against a screen edge, to scroll the map.",
         "MIDDLE CLICK|Picks the tool of the building under the pointer.",
-        "BUTTONS|MENU, BUILD, INFO, LAYER, VIEW, PAUSE, and TURN < > to turn the ISO view.",
+        "BUTTONS|MENU, BUILD, INFO, LAYER, VIEW, PAUSE, TURN < > (ISO view) and ZOOM + -.",
     },
 }
 HELP_COLS = 74            -- characters per line of the text box

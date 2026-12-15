@@ -126,6 +126,7 @@ function save_game(s)
     memcard[b + 32] = pop_peak
     memcard[b + 33] = 1 + view_mode       -- 1 top-down, 2 isometric (0, in older saves: isometric)
     memcard[b + 34] = iso_rot             -- the isometric view's rotation 0..3 (0 in older saves)
+    memcard[b + 36] = zm_lv               -- the zoom level 1..4 (1/2x .. 5/4x; 0 in older saves: 1x)
     local sum = 0
     local p = b + SAVE_HDR
     for i = 1, MAP_N do
@@ -166,6 +167,9 @@ function load_game(s)
     end
     sim_new(clamp(memcard[b + 1], 1, BIOME_COUNT))
     map_clear()
+    zm_lv = memcard[b + 36]
+    if zm_lv < 1 or zm_lv > ZM_N then zm_lv = ZM_ONE end
+    zm_apply()
     iso_set_rot(clamp(memcard[b + 34], 0, 3), true)      -- before the tiles: the corridors' sprites depend on it
     dome_set(clamp(memcard[b + 5], DOME_START, DOME_MAX))
     p = b + SAVE_HDR

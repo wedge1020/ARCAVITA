@@ -60,8 +60,6 @@ fl_wx = {}           -- the landing point, world pixels
 fl_wy = {}
 fl_vx = {}           -- the screen velocity, pixels per frame
 fl_vy = {}
-fl_ang = {}          -- the streak's angle and its length in beam-sprite units (4 px each), worked out once at spawn
-fl_len = {}
 fl_hit = {}          -- 1: lands on the shield's edge, 0: in the colony
 fl_live = 0          -- streaks in flight or bursting (draw_flare skips everything when 0 and no flash)
 fl_n = 0             -- streaks spawned (every other shield hit also ripples the glass)
@@ -74,8 +72,6 @@ function fl_alloc()
         fl_wy[k] = 0
         fl_vx[k] = 0
         fl_vy[k] = 0
-        fl_ang[k] = 0.0
-        fl_len[k] = 1.0
         fl_hit[k] = 0
     end
 end
@@ -116,8 +112,6 @@ function fl_spawn()
             fl_vx[k] = math.random(-6, 6)
             fl_vy[k] = math.random(8, 13)
             fl_t[k] = math.random(22, 36)
-            fl_ang[k] = math.atan2(float(fl_vy[k]), float(fl_vx[k]))
-            fl_len[k] = float(isqrt(fl_vx[k] * fl_vx[k] + fl_vy[k] * fl_vy[k]))      -- 4 frames of travel = len * 4 px
             fl_n = fl_n + 1
             return
         end

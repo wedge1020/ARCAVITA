@@ -3,6 +3,7 @@
 tool = 2                 -- corridor
 info_on = false
 b_used = false
+y_used = false           -- the same for Y (its combos: UP and DOWN zoom): its release cycles the overlay when none was used
 x_used = false           -- a combo (X + L, R, UP, DOWN) was used while X was held: its release opens no menu
 msg_text = ""
 msg_kind = 0
@@ -290,7 +291,19 @@ function play_input()
         menu_sel = tool
         return
     end
-    if pr(IN_Y) then
+    -- Y: a tap (released with no combo used) cycles the overlay; held, UP zooms in and DOWN out
+    if IN_Y == 1 then y_used = false end
+    local yh = IN_Y > 0
+    if yh then
+        if pr(IN_UP) then
+            y_used = true
+            zoom_cursor(1)
+        end
+        if pr(IN_DOWN) then
+            y_used = true
+            zoom_cursor(-1)
+        end
+    elseif IN_Y == -1 and not y_used then
         overlay = (overlay + 1) % OV_COUNT
         snd(snd_click)
     end
@@ -307,8 +320,8 @@ function play_input()
     local step = 1
     if IN_B > 0 or in_fast then step = 4 end
     local moved = false
-    if xh then
-        -- the d-pad is part of a combo while X is held: no cursor move (and a tap that began just before the X
+    if xh or yh then
+        -- the d-pad is part of a combo while X or Y is held: no cursor move (and a tap that began just before the X
         -- press is dropped)
         iso_pend = 0
     elseif view_mode == VM_ISO then
@@ -908,7 +921,7 @@ end
 function draw_side_buttons()
     for k = 0, MB_N - 1 do
         local by = MB_Y + k * MB_DY
-        local dim = k >= 6 and view_mode ~= VM_ISO
+        local dim = (k == 6 or k == 7) and view_mode ~= VM_ISO
         if mo_btn == k + 1 and not dim then col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 170) else col(14, 22, 38, 175) end
         box(MB_X, by, MB_W, MB_H)
         if dim then col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 70) else col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 190) end

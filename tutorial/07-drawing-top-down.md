@@ -42,18 +42,21 @@ The camera follows the cursor with a dead zone, not centred on it: the cursor ca
 -- src/render.lua
 function camera_update_top(snap)
     if snap then cam_free = false elseif cam_free then return end
-    local tx = cur_x * TILE + 10 - SCREEN_W // 2
-    local ty = cur_y * TILE + 10 - VIEW_H // 2
+    local zt = zm_tile
+    local tx = cur_x * zt + zt // 2 - SCREEN_W // 2
+    local ty = cur_y * zt + zt // 2 - VIEW_H // 2
     -- keep the cursor inside a margin instead of always centring it
-    local sx = cur_x * TILE - cam_x
-    local sy = cur_y * TILE - cam_y
+    local sx = cur_x * zt - cam_x
+    local sy = cur_y * zt - cam_y
     local nx = cam_x
     local ny = cam_y
-    if sx < 120 then nx = cur_x * TILE - 120 end
-    if sx > SCREEN_W - 140 then nx = cur_x * TILE - (SCREEN_W - 140) end
-    if sy < 60 then ny = cur_y * TILE - 60 end
-    if sy > VIEW_H - 80 then ny = cur_y * TILE - (VIEW_H - 80) end
+    if sx < 120 then nx = cur_x * zt - 120 end
+    if sx > SCREEN_W - 140 then nx = cur_x * zt - (SCREEN_W - 140) end
+    if sy < 60 then ny = cur_y * zt - 60 end
+    if sy > VIEW_H - 80 then ny = cur_y * zt - (VIEW_H - 80) end
 ```
+
+(`zm_tile` is the tile's size on the screen, 20 pixels at 1x; the zoom of chapter 15 changes it, and the world is measured in the same zoomed pixels. Read it as `TILE` for now.)
 
 The new target is then clamped to the world and the camera moves a third of the way there each frame (`cam_x = cam_x + (nx - cam_x) // 3`), which is a cheap ease-out in integers. `snap` jumps at once, for a new game and a view switch. `cam_free` is set by the mouse (chapter 10) so that panning by hand is not undone by the cursor.
 
@@ -64,10 +67,10 @@ The drawing code visits only the tiles that can be on screen. The window in tile
 ```lua
 -- src/render.lua
 function draw_tiles_lua()
-    vt_x0 = clamp(view_x // TILE, 0, MAP_W - 1)
-    vt_x1 = clamp((view_x + SCREEN_W - 1) // TILE, 0, MAP_W - 1)
-    vt_y0 = clamp((view_y + VIEW_Y0) // TILE, 0, MAP_H - 1)
-    vt_y1 = clamp((view_y + PANEL_Y - 1) // TILE, 0, MAP_H - 1)
+    vt_x0 = clamp(view_x // zm_tile, 0, MAP_W - 1)
+    vt_x1 = clamp((view_x + SCREEN_W - 1) // zm_tile, 0, MAP_W - 1)
+    vt_y0 = clamp((view_y + VIEW_Y0) // zm_tile, 0, MAP_H - 1)
+    vt_y1 = clamp((view_y + PANEL_Y - 1) // zm_tile, 0, MAP_H - 1)
 ```
 
 That is **culling**: of 1,728 tiles at most about 33 by 16 are looked at. The second pass walks them with an index that is incremented (`i = i + 1`) instead of recomputed, one array read per tile for its sprite.
@@ -85,19 +88,14 @@ Most of the floor is empty plate, and the same sprite repeated 1,728 times would
         for bx = vt_x0 // 4, vt_x1 // 4 do
             local b = by * BLK_W + bx + 1
             if blk_full[b] == 1 then
-                ioports.gpu.region = fb + blk_var[b]
-                ioports.gpu.x = bx * 80 - view_x
-                ioports.gpu.y = by * 80 - view_y
-                ioports.gpu.draw()
+                zdraw(fb + blk_var[b], bx * zb - view_x, by * zb - view_y)
             else
                 for y = by * 4, by * 4 + 3 do
                     local i = y * MAP_W + bx * 4 + 1
-                    ioports.gpu.y = y * TILE - view_y
+                    local sy = y * zt - view_y
                     for x = bx * 4, bx * 4 + 3 do
                         if m_d2[i] <= r2 then
-                            ioports.gpu.region = fl + m_var[i]
-                            ioports.gpu.x = x * TILE - view_x
-                            ioports.gpu.draw()
+                            zdraw(fl + m_var[i], x * zt - view_x, sy)
                         end
                         i = i + 1
                     end
@@ -121,15 +119,12 @@ Pass 2 would have to know, for each tile, which sprite to draw: type, level, cor
     local g = net_gen
     for y = vt_y0, vt_y1 do
         local i = y * MAP_W + vt_x0 + 1
-        local sy = y * TILE - view_y
-        ioports.gpu.y = sy
+        local sy = y * zt - view_y
         for x = vt_x0, vt_x1 do
             local reg = m_reg[i]
             if reg >= 0 then
-                local sx = x * TILE - view_x
-                ioports.gpu.region = reg
-                ioports.gpu.x = sx
-                ioports.gpu.draw()
+                local sx = x * zt - view_x
+                zdraw(reg, sx, sy)
 ```
 
 A value of `-1` means nothing to draw, and most tiles are that. For the rest, a building is one draw. The same loop adds the fire, flood or gas overlay (an animated four-frame region chosen once per frame, `dmg_reg`) and a blinking red dot on a building that is cut off from the hub (`m_conn[i] ~= g`, chapter 8).
@@ -156,7 +151,7 @@ function draw_edges()
     ioports.gpu.blending("add")
     local a = 18 + shield * 40 // max_i(1, shield_max)
     col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], a)
-    ioports.gpu.region = R_EDGE
+    local x0 = view_x - zm_tile
 ```
 
 Additive blending adds the sprite's colour to what is already there, so light accumulates, which is what a glow should do. It must be put back to `"alpha"` afterwards; the function does, at its end.

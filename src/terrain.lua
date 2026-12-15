@@ -43,7 +43,7 @@ tr_ru = 0               -- iso_rot * 16 + 1 (ISO_ROTM)
 
 -- The lists of the window; an entry packs a screen position and a region or a decoration type in one word
 -- (x + 512, y + 512 in 11 bits each, the rest above): features, open space, decorations (and their depth).
-TR_LMAX = 96
+TR_LMAX = 160
 tr_nf = 0
 tr_nv = 0
 tr_nd = 0
@@ -53,7 +53,7 @@ tr_vl = {}
 tr_dl = {}
 tr_dk = {}              -- a decoration's depth (u + v + 64) * 16 + a phase for its animation
 tr_dord = {}
-TR_FMAX = 80
+TR_FMAX = 160
 tr_xl = {}              -- the ground rectangles (packed like the others)
 tr_nx = 0
 tr_ol = {}              -- the decorations in drawing order, packed with their region
@@ -77,6 +77,10 @@ tr_pol = 0
 tr_fast = 0
 tr_bp = 0
 tr_bn = 0
+tr_vx = 0               -- the view the lists were made for (a multiple of 32 px: they are made again only when it moves
+tr_vy = 0               -- that far) and what the screen has moved since: the draws add it
+tr_dx = 0
+tr_dy = 0
 tr_cuv = 0              -- the dome's centre tile in the rotated frame, u + v (the split between behind and in front)
 
 -- The data of biome b: made once when the biome is first drawn (a few frames at the start of a colony, none at boot).
@@ -183,13 +187,19 @@ end
 -- Fill the lists with what is in the window of the screen: the chunk's top vertex is at
 -- ((bu - bv) * 64 + iso_ox - view_x, (bu + bv) * 32 - view_y), s = bu + bv, d = bu - bv.
 function tr_scan()
-    local vx = view_x
-    local vy = view_y
+    local vx = tr_vx
+    local vy = tr_vy
     local ox = iso_ox - vx
-    local dlo = (0 - ox - 192) // 64
-    local dhi = (SCREEN_W - ox + 128) // 64 + 1
-    local slo = (vy - 64) // 32
-    local shi = (vy + PANEL_Y + tr_hmax) // 32
+    local bw = iso_bw
+    local bh = iso_bh
+    local dlo = (0 - ox - 3 * bw) // bw
+    local dhi = (SCREEN_W + 32 - ox + 2 * bw) // bw + 1
+    local slo = (vy - bw) // bh
+    local shi = (vy + PANEL_Y + 32 + zm_s(tr_hmax)) // bh
+    local tw = iso_tw
+    local th = iso_th
+    local m60 = zm_s(60)
+    local m40 = zm_s(40)
     local nf = 0
     local nv = 0
     local nd = 0
@@ -207,7 +217,7 @@ function tr_scan()
     for s = slo, shi do
         local d = dlo
         if (d - s) & 1 == 1 then d = d + 1 end
-        local sy = s * 32 - vy
+        local sy = s * bh - vy
         while d <= dhi do
             local bu = (s + d) // 2
             local bv = (s - d) // 2
@@ -219,13 +229,13 @@ function tr_scan()
                         if ft >= 16 then
                             if nv < TR_LMAX then
                                 nv = nv + 1
-                                tr_vl[nv] = (d * 64 + ox + 512) | ((sy + 512) << 11) | ((TR_VOID + (bu * 3 + bv * 5) % 3) << 22)
+                                tr_vl[nv] = (d * bw + ox + 512) | ((sy + 512) << 11) | ((TR_VOID + (bu * 3 + bv * 5) % 3) << 22)
                             end
                         else
                             local reg = tr_fe[ISO_ROTM[ru + ft] + 1]
                             if reg >= 0 and nf < TR_LMAX then
                                 nf = nf + 1
-                                tr_fl[nf] = (d * 64 + ox + 512) | ((sy + 512) << 11) | (reg << 22)
+                                tr_fl[nf] = (d * bw + ox + 512) | ((sy + 512) << 11) | (reg << 22)
                             end
                         end
                     end
@@ -234,9 +244,9 @@ function tr_scan()
                         tr_deco_uv(bu, bv, (w >> 9) & 3, (w >> 11) & 3)
                         local u = iso_u
                         local v = iso_v
-                        local x = (u - v) * 16 + ox
-                        local y = (u + v) * 8 - vy
-                        if x > -60 and x < SCREEN_W + 60 and y > 0 and y < PANEL_Y + 40 then
+                        local x = (u - v) * tw + ox
+                        local y = (u + v) * th - vy
+                        if x > -m60 and x < SCREEN_W + 32 + m60 and y > 0 and y < PANEL_Y + 32 + m40 then
                             nd = nd + 1
                             tr_dl[nd] = (x + 512) | ((y + 512) << 11) | (dt << 22)
                             tr_dk[nd] = (u + v + 64) * 16 + ((bu * 7 + bv * 3) & 15)
@@ -287,7 +297,7 @@ function tr_scan()
         if g2 ~= 0 then
             ng = ng + 1
             tr_gx[ng] = (a & 2047) - 512
-            tr_gy[ng] = ((a >> 11) & 2047) - 512 + (g2 >> 8) - 128
+            tr_gy[ng] = ((a >> 11) & 2047) - 512 + zm_s((g2 >> 8) - 128)
             tr_gt[ng] = dt
             tr_gp[ng] = tr_dk[j] & 15
         end
@@ -308,8 +318,12 @@ function tr_prepare()
         tr_load(biome)
         tr_dome_changed()
     end
-    local k1 = (view_x + 128) * 1024 + (view_y + 512)
-    local k2 = iso_rot * 64 + dome_r
+    tr_vx = view_x // 32 * 32
+    tr_vy = view_y // 32 * 32
+    tr_dx = tr_vx - view_x
+    tr_dy = tr_vy - view_y
+    local k1 = (tr_vx + 128) * 1024 + (tr_vy + 512)
+    local k2 = zm_lv * 256 + iso_rot * 64 + dome_r
     if k1 ~= tr_key or k2 ~= tr_key2 then
         tr_key = k1
         tr_key2 = k2
@@ -320,24 +334,26 @@ end
 -- The ground rectangles, row by row, skipping the ones wholly under the dome's floor (made with the other lists).
 function tr_scan_fill()
     local fb = TR_FILL[biome]
-    local x0 = iso_ox - view_x
-    local i0 = (view_x - iso_ox) // 128
-    local i1 = (view_x - iso_ox + SCREEN_W - 1) // 128
-    local j0 = (view_y + VIEW_Y0 - 64) // 64 + 1
-    local j1 = (view_y + PANEL_Y - 1) // 64
-    local rho = (dome_r - 1) * TILE
+    local x0 = iso_ox - tr_vx
+    local rw = 2 * iso_bw
+    local rh = 2 * iso_bh
+    local i0 = (tr_vx - iso_ox) // rw
+    local i1 = (tr_vx - iso_ox + SCREEN_W + 31) // rw
+    local j0 = (tr_vy + VIEW_Y0 - rh) // rh + 1
+    local j1 = (tr_vy + PANEL_Y + 31) // rh
+    local rho = (dome_r - 1) * zm_tile
     local ca = rho * 1131 // 1000
     local cb = rho * 566 // 1000
-    local cx = dm_cx
-    local cy = dm_cy
+    local cx = dm_cx + tr_dx
+    local cy = dm_cy + tr_dy
     local n = 0
     for j = j0, j1 do
-        local y = j * 64 - view_y
+        local y = j * rh - tr_vy
         local lo = 1 << 20
         local hi = -lo
         if cb > 0 then
             local dy = y - cy
-            local dy2 = y + 64 - cy
+            local dy2 = y + rh - cy
             if dy < 0 then dy = -dy end
             if dy2 < 0 then dy2 = -dy2 end
             if dy2 > dy then dy = dy2 end              -- the farther of the row's two edges
@@ -351,8 +367,8 @@ function tr_scan_fill()
         local hj = (j + 512) * 7919
         local yy = (y + 512) << 11
         for i = i0, i1 do
-            local x = x0 + i * 128
-            if (x < lo or x + 128 > hi) and n < TR_FMAX then
+            local x = x0 + i * rw
+            if (x < lo or x + rw > hi) and n < TR_FMAX then
                 local h = (i + 512) * 1237 + hj          -- a scramble of the rectangle's place (one of the four variants)
                 h = h ~ (h >> 5)
                 h = h * 13
@@ -368,19 +384,26 @@ end
 -- Draw the first n words of a packed list (arr, whose data is at ptr): region, x, y.
 function tr_blit(arr, ptr, n)
     if n <= 0 then return end
+    ioports.gpu.scaleX = float(zm_q) / 4.0
+    ioports.gpu.scaleY = float(zm_q) / 4.0
     if tr_fast == 0 then
         for k = 1, n do
             local a = arr[k]
-            ioports.gpu.region = a >> 22
-            ioports.gpu.x = (a & 2047) - 512
-            ioports.gpu.y = ((a >> 11) & 2047) - 512
-            ioports.gpu.draw()
+            zdraw(a >> 22, (a & 2047) - 512 + tr_dx, ((a >> 11) & 2047) - 512 + tr_dy)
         end
         return
     end
     tr_bp = ptr
     tr_bn = n
     __asm__([[
+MOV R5, GPUCommand_DrawRegion
+MOV R0, {zm_q}
+IEQ R0, 4
+JT R0, __tr_c1
+MOV R5, GPUCommand_DrawRegionZoomed
+__tr_c1:
+MOV R6, {tr_dx}
+MOV R7, {tr_dy}
 MOV R2, {tr_bp}
 MOV R4, {tr_bn}
 __tr_bl:
@@ -391,12 +414,14 @@ OUT GPU_SelectedRegion, R0
 MOV R0, R3
 AND R0, 2047
 ISUB R0, 512
+IADD R0, R6
 OUT GPU_DrawingPointX, R0
 IDIV R3, 2048
 AND R3, 2047
 ISUB R3, 512
+IADD R3, R7
 OUT GPU_DrawingPointY, R3
-OUT GPU_Command, GPUCommand_DrawRegion
+OUT GPU_Command, R5
 IADD R2, 1
 ISUB R4, 1
 JT R4, __tr_bl
@@ -409,7 +434,7 @@ function tr_draw_ground()
     ioports.gpu.texture = terrtex
     tr_blit(tr_xl, tr_pxl, tr_nx)
     tr_blit(tr_vl, tr_pvl, tr_nv)
-    if tr_nf > 0 then
+    if tr_nf > 0 and zm_q <= 4 then          -- (zoomed in, the features are left out: the GPU has no pixels for them)
         if biome == B_EMBER then
             local p = 232 + sinb(anim * 2) // 64              -- the lava breathes
             col(255, p, p, 255)
@@ -439,10 +464,7 @@ function tr_draw_decor(k0, k1, g0, g1)
         else
             for k = k0, k1 do
                 local a = tr_ol[k]
-                ioports.gpu.region = a >> 22
-                ioports.gpu.x = (a & 2047) - 512
-                ioports.gpu.y = ((a >> 11) & 2047) - 512
-                ioports.gpu.draw()
+                zdraw(a >> 22, (a & 2047) - 512 + tr_dx, ((a >> 11) & 2047) - 512 + tr_dy)
             end
         end
     end
@@ -466,16 +488,12 @@ function tr_draw_decor(k0, k1, g0, g1)
         if al > 0 then
             local g1 = tr_dg1[dt]
             col(g1 & 255, (g1 >> 8) & 255, g1 >> 16, al)
-            ioports.gpu.x = tr_gx[k]
-            ioports.gpu.y = tr_gy[k]
+            ioports.gpu.x = tr_gx[k] + tr_dx
+            ioports.gpu.y = tr_gy[k] + tr_dy
             local sc = t >> 11
-            if sc == 100 then
-                ioports.gpu.draw()
-            else
-                ioports.gpu.scaleX = float(sc) / 100.0
-                ioports.gpu.scaleY = float(sc) / 100.0
-                ioports.gpu.draw("zoom")
-            end
+            ioports.gpu.scaleX = float(sc) / 100.0 * float(zm_q) / 4.0
+            ioports.gpu.scaleY = float(sc) / 100.0 * float(zm_q) / 4.0
+            ioports.gpu.draw("zoom")
         end
     end
     ioports.gpu.blending("alpha")

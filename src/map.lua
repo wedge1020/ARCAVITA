@@ -406,6 +406,7 @@ end
 -- Every gun of the colony (turrets, missile batteries, flak, tesla coils), rebuilt when one is built, upgraded or lost.
 TUR_MAX = 96
 tur_n = 0
+tur_ver = 0      -- counts the rebuilds (a cache of the draw order is made for one version)
 tur_x = {}       -- centre, world pixels
 tur_y = {}
 tur_i = {}       -- tile index
@@ -436,6 +437,7 @@ end
 
 function turrets_rebuild()
     tur_n = 0
+    tur_ver = tur_ver + 1
     for i = 1, MAP_N do
         local dk = DEF_KIND[m_type[i] + 1]
         if dk > 0 and tur_n < TUR_MAX then

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Headless checks of the cursor controls in v32sim: movement along one grid axis in every rotation, hold timing
 (first move at once, then a delayed slow repeat), one-frame taps, the X combos (tap = build menu, X + L / R turns the view,
-X + UP / DOWN switches the view) and the save of the rotation.
+X + UP / DOWN switches the view), the Y combos (tap = overlay, Y + UP / DOWN = zoom) and the save of the rotation and the zoom.
 
     python3 tools/movetest.py [--plain]        (needs a built cartridge; exit status 0 when every check passes)
 
@@ -15,7 +15,7 @@ plain = '--plain' in sys.argv
 ROM = os.path.join(ROOT, 'bin', 'arcavita.v32' if plain else 'arcavitaOpt.v32')
 ASM = open(os.path.join(ROOT, 'obj', 'arcavita.asm' if plain else 'arcavitaOpt.asm')).read()
 ADDR = dict(re.findall(r'^%define\s+var_(\S+)\s+(0x[0-9A-Fa-f]+)\s*$', ASM, re.M))
-VARS = ['cur_x', 'cur_y', 'iso_rot', 'view_mode', 'menu', 'gs']
+VARS = ['cur_x', 'cur_y', 'iso_rot', 'view_mode', 'menu', 'gs', 'zm_lv', 'overlay']
 
 START = 90                       # the colony is up (title, then the site choice, as in tools/playscript.py)
 BOOT = 'A@30-31,A@60-61'
@@ -96,6 +96,24 @@ check('top view: d-pad is the plain grid (RIGHT = x+1, DOWN = y+1)', ['X@%d-%d' 
 check('top view: hold RIGHT 70 frames', ['X@%d-%d' % (START + 10, START + 30), 'UP@%d-%d' % (START + 12, START + 13),
       'RIGHT@%d-%d' % (START + 40, START + 109)], START + 120, dict(view_mode=0, cur_x=24 + moves_after(70) - 0, cur_y=20))
 
+# Y: a tap (released with no combo) cycles the overlay; held with UP / DOWN it zooms (level 3 is 1x, 1 is 1/2x, 4 is 5/4x)
+def y_combo(t, dirs):
+    ev = ['Y@%d-%d' % (t, t + 8 * len(dirs) + 4)]
+    for i, d in enumerate(dirs): ev.append('%s@%d-%d' % (d, t + 2 + 8 * i, t + 3 + 8 * i))
+    return ev
+check('Y tap cycles the overlay, no zoom', ['Y@%d-%d' % (START + 10, START + 13)], START + 40, dict(overlay=1, zm_lv=3))
+check('Y held long with no combo: the overlay on release', ['Y@%d-%d' % (START + 10, START + 80)], START + 100, dict(overlay=1, zm_lv=3))
+check('Y + UP zooms in (5/4x), no overlay, no cursor move', y_combo(START + 10, ['UP']), START + 60, dict(zm_lv=4, overlay=0, cur_x=24, cur_y=20))
+check('Y + UP twice stops at 5/4x', y_combo(START + 10, ['UP', 'UP']), START + 70, dict(zm_lv=4, overlay=0))
+check('Y + DOWN zooms out (3/4x)', y_combo(START + 10, ['DOWN']), START + 60, dict(zm_lv=2, overlay=0, cur_x=24, cur_y=20))
+check('Y + DOWN twice: 1/2x', y_combo(START + 10, ['DOWN', 'DOWN']), START + 70, dict(zm_lv=1, overlay=0))
+check('Y + DOWN three times stops at 1/2x', y_combo(START + 10, ['DOWN', 'DOWN', 'DOWN']), START + 80, dict(zm_lv=1, overlay=0))
+check('Y + DOWN, Y + UP: back to 1x', y_combo(START + 10, ['DOWN', 'UP']), START + 70, dict(zm_lv=3, overlay=0))
+check('top view: Y + UP zooms too', ['X@%d-%d' % (START + 10, START + 30), 'UP@%d-%d' % (START + 12, START + 13)] + y_combo(START + 40, ['UP']),
+      START + 90, dict(view_mode=0, zm_lv=4))
+check('the zoom keeps the cursor tile: R key is no gamepad button (cursor stays)', y_combo(START + 10, ['DOWN']) + ['RIGHT@%d-%d' % (START + 50, START + 51)],
+      START + 80, dict(zm_lv=2, cur_x=25, cur_y=20))
+
 def taps(t, buttons, hold=2, gap=4):
     ev = []
     for b in buttons:
@@ -127,6 +145,15 @@ def post_iso_turn(t):
     return ['X@%d-%d' % (t, t + 20), 'DOWN@%d-%d' % (t + 2, t + 3)] + turn_events(t + 30, 1)[0]
 save_load('save and load: rotation 2 (iso)', pre_rot2, post_turn, dict(iso_rot=2, view_mode=1, gs=4))
 save_load('save and load: rotation 3 and the overhead view', pre_rot3_top, post_iso_turn, dict(iso_rot=3, view_mode=0, gs=4))
+
+def pre_zoom_in(t):
+    return y_combo(t, ['UP'])
+def post_zoom_out(t):
+    return y_combo(t, ['DOWN', 'DOWN'])
+save_load('save and load: zoom 5/4x', pre_zoom_in, post_zoom_out, dict(zm_lv=4, gs=4))
+def pre_zoom_out(t):
+    return y_combo(t, ['DOWN', 'DOWN'])
+save_load('save and load: zoom 1/2x', pre_zoom_out, post_turn, dict(zm_lv=1, gs=4))
 
 def go(t):
     name, events, frames, expect = t

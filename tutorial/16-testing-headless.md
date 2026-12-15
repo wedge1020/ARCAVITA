@@ -94,19 +94,20 @@ A caution that came from using it: a loaded colony runs the simulation, and so r
 
 Chapter 10 added two devices. They are the hardest part of the game to test by hand, because they involve pixel positions, and they were tested with `tools/mousekbd_test.py`. v32sim can emulate both devices on gamepad ports (`--v32kbd=2` and `--v32mouse=3`, the ports the game reads) and accepts commands for them on its batch pipe: `mouse move DX DY`, `mouse click left|right|middle`, `kbd key NAME`, and `run N` to advance N frames.
 
-The script reads the game's state between commands, using the addresses from the assembly. To aim at a tile it reads the camera and the view mode and applies the projection of chapter 15:
+The script reads the game's state between commands, using the addresses from the assembly. To aim at a tile it reads the camera, the view mode and the zoom level (`zm_q`) and applies the projection of chapter 15:
 
 ```python
 # tools/mousekbd_test.py
     def tile_px(self, tx, ty):
-        cx, cy, vm = self.g('cam_x'), self.g('cam_y'), self.g('view_mode')
+        cx, cy, vm, zq = self.g('cam_x'), self.g('cam_y'), self.g('view_mode'), self.g('zm_q')
         if vm == 1:
-            # the tile's place (u, v) in the view's rotated frame (src/iso.lua, iso_uv)
+            # the tile's place (u, v) in the view's rotated frame (src/iso.lua, iso_uv); the zoom scales the steps: a tile is
+            # 4 zq wide and 2 zq high on each side (zm_q: quarters, 4 = 1x)
             rot = self.g('iso_rot')
             u, v = [(tx, ty), (35 - ty, tx), (47 - tx, 35 - ty), (ty, 47 - tx)][rot]
-            ox = 16 * (48 if rot & 1 else 36)
-            return ((u - v) * 16 + ox - cx, (u + v) * 8 + 8 - cy + 24)
-        return (tx * 20 + 10 - cx, ty * 20 + 10 - cy + 24)
+            ox = 4 * zq * (48 if rot & 1 else 36)
+            return ((u - v) * 4 * zq + ox - cx, (u + v) * 2 * zq + 2 * zq - cy + 24)
+        return (tx * 5 * zq + 5 * zq // 2 - cx, ty * 5 * zq + 5 * zq // 2 - cy + 24)
 ```
 
 (The 24 is the height of the HUD bar above the world, and the four `(u, v)` pairs are the rotations of chapter 15, written out again. The test duplicates the projection in Python on purpose: if the game's picking were wrong in a way that matched the game's drawing, a test that used the game's own formulas would agree with it. This one is written from the picture.)
