@@ -456,13 +456,12 @@ function iso_gun(j)
     w2s(tur_x[j], tur_y[j])
     local sx = sc_x
     local dk = tur_k[j]
-    local sy = sc_y - zm_s(6)
-    if dk == 2 then sy = sc_y - zm_s(9) elseif dk == 3 then sy = sc_y - zm_s(7) end
+    local sy = sc_y - zm_s(GUN_H[dk])
     local mg = zm_s(20)
     if sx > -mg and sx < SCREEN_W + mg and sy > 0 and sy < PANEL_Y + mg then
         if dk == 4 then
             ioports.gpu.texture = atlas
-            tesla_glow(j, sx, sc_y - zm_s(29), 0.6 + 0.02 * tur_l[j])
+            tesla_glow(j, sx, sy, 0.6 + 0.02 * tur_l[j])
             ioports.gpu.texture = zm_itex
         else
             if enemy_n == 0 then tur_ang[j] = tur_ang[j] + 6 end

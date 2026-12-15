@@ -748,6 +748,24 @@ function draw_pips()
     end
 end
 
+-- Where a shot of a gun of kind dk leaves: (sx, sy) is its tile's middle on the screen, (ex, ey) the target. The tip of
+-- the barrel, which points at the target (defence_fire), in gm_x, gm_y.
+gm_x = 0
+gm_y = 0
+function gun_muzzle(dk, sx, sy, ex, ey)
+    local n = GUN_LEN_TOP[dk]
+    if view_mode == VM_ISO then
+        sy = sy - zm_s(GUN_H[dk])
+        n = GUN_LEN[dk]
+    end
+    local dx = ex - sx
+    local dy = ey - sy
+    local d = max_i(isqrt(dx * dx + dy * dy), 1)
+    n = min_i(zm_s(n), d // 2)                                   -- (a target right over the gun)
+    gm_x = sx + dx * n // d
+    gm_y = sy + dy * n // d
+end
+
 function draw_fx()
     for k = 1, FX_MAX do
         if fx_on[k] then
@@ -785,14 +803,16 @@ function draw_fx()
                 col_white()
             elseif kind == FX_BEAM then
                 w2s(fx_x2[k], fx_y2[k])
-                if view_mode == VM_ISO then sy = sy - zm_s(12) end        -- the muzzle is above the base
-                draw_beam_seg(sx, sy, sc_x, sc_y, 255, 255, 255, t * 40)
+                gun_muzzle(1, sx, sy, sc_x, sc_y)
+                draw_beam_seg(gm_x, gm_y, sc_x, sc_y, 255, 255, 255, t * 40)
             elseif kind == FX_MISS then
                 -- a missile flies from the launcher to the target in 12 frames, with a smoke trail
                 w2s(fx_x2[k], fx_y2[k])
                 local ex = sc_x
                 local ey = sc_y
-                if view_mode == VM_ISO then sy = sy - zm_s(14) end
+                gun_muzzle(2, sx, sy, ex, ey)
+                sx = gm_x
+                sy = gm_y
                 local p = 12 - t
                 local mx = sx + (ex - sx) * p // 12
                 local my = sy + (ey - sy) * p // 12
@@ -811,8 +831,8 @@ function draw_fx()
                 zrot()
             elseif kind == FX_FLAK then
                 w2s(fx_x2[k], fx_y2[k])
-                if view_mode == VM_ISO then sy = sy - zm_s(10) end
-                draw_beam_seg(sx, sy, sc_x, sc_y, 255, 200, 90, t * 60)
+                gun_muzzle(3, sx, sy, sc_x, sc_y)
+                draw_beam_seg(gm_x, gm_y, sc_x, sc_y, 255, 200, 90, t * 60)
                 ioports.gpu.blending("add")
                 col(255, 220, 140, t * 50)
                 zdraw(R_SPARK, sc_x, sc_y)
@@ -842,7 +862,9 @@ function draw_fx()
                 w2s(fx_x2[k], fx_y2[k])
                 local ex = sc_x
                 local ey = sc_y
-                if view_mode == VM_ISO then sy = sy - zm_s(24) end
+                gun_muzzle(4, sx, sy, ex, ey)
+                sx = gm_x
+                sy = gm_y
                 local ax = sx
                 local ay = sy
                 for j = 1, 3 do

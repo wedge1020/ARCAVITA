@@ -791,10 +791,14 @@ function defence_fire(j, dk)
     if best == 0 then return 0 end
     local ex = e_x[best] // 16
     local ey = e_y[best] // 16
-    tur_ang[j] = int(math.atan2(float(ey - ty), float(ex - tx)) * 1000)
     local lift = enemy_lift(best)
     local lx = ex + lift * iso_lfx
     local ly = ey + lift * iso_lfy
+    -- the barrel points along the shot: from the head, which is above the tile in the isometric view (lifted like an
+    -- attacker in the air, enemy_lift), to where the target is drawn
+    local gl = 0
+    if view_mode == VM_ISO then gl = GUN_H[dk] * 5 // 4 end
+    tur_ang[j] = int(math.atan2(float(ly - ty - gl * iso_lfy), float(lx - tx - gl * iso_lfx)) * 1000)
     if dk == 1 then
         fx_spawn(FX_BEAM, tx, ty, lx, ly)
         fx_spawn(FX_SPARK, lx, ly, 0, 0)

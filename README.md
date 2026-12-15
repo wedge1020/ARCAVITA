@@ -128,7 +128,8 @@ tool. The tile under the cursor glows **yellow** while the building on it can be
 | Tier 2 upgrades | 50% | | | 500 colonists | | | |
 | Tier 3 upgrades | 90% | | | 2,000 colonists and a hospital (a Tier 2 clinic) | | | |
 
-Cooldowns are `DEF_CD` in frames (60 a second), ranges `DEF_RANGE` in world pixels (20 a tile). All numbers are in
+Cooldowns are `DEF_CD` in frames (60 a second), ranges `DEF_RANGE` in world pixels (20 a tile). `GUN_H` and `GUN_LEN` say where a gun's head turns
+and how long its barrel is: the sprite is drawn and its shot leaves there (`gun_muzzle`), so change them with the art. All numbers are in
 `src/const.lua` (`BUILD_COST`, `UPKEEP`, `POWER_USE`, `UPG_*`, `DEF_*`, `UNL_POP`); the words are in `src/text.lua`.
 Guns need power (25% of the demand or more) and a corridor link like everything else, and pay a bounty for what they
 destroy (10 cr; 15 a crawler, 120 a pirate ship, 250 a magma worm, 600 a leviathan). A slowed attacker acts on every

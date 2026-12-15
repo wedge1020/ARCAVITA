@@ -61,7 +61,7 @@ class Sim:
 
     def g(self, name): return s32(self.word(int(ADDR[name], 16)) & 0xFFFFFFFF)
     def on(self, name): return self.g(name) != self.FALSE
-    def poke(self, name, v): self.cmd('set 0x%X=0x%X' % (int(ADDR[name], 16), v & 0xFFFFFFFF))
+    def poke(self, name, v): self.cmd('set 0x%08X=0x%08X' % (int(ADDR[name], 16), v & 0xFFFFFFFF))     # (short values are not taken)
 
     def tile(self, x, y, arr='m_type'):
         tab = self.word(int(ADDR[arr], 16)) & 0x3FFFFF
@@ -265,10 +265,16 @@ def play(cls, tag):
         s.ok(); s.run(200)
         check('a press lets the leviathan come', s.g('enemy_n') == 1 and s.g('tu_step') == 18 and s.tiles() == n)
         s.shot('18_attack')
-        t = 0
+        t, muzzle = 0, None
         while s.g('tu_step') == 18 and t < 3000:
             s.run(20); t += 20
             if t == 320: s.shot('18_fight')
+            if s.g('gm_x') != 0 and muzzle is None and s.g('enemy_n') == 1:
+                # where the last shot left, against the turret's tile (23, 19) on the screen: the head is 6 pixels above its
+                # middle, the barrel 12 long (GUN_H, GUN_LEN; the dome shakes by 3 when it is hit)
+                zq, rot = s.g('zm_q'), s.g('iso_rot')
+                if rot == 0 and zq == 4: muzzle = (s.g('gm_x') - ((23 - 19) * 16 + 576 - s.g('cam_x')), s.g('gm_y') - ((23 + 19) * 8 + 8 - s.g('cam_y') + 24 - 6))
+        if muzzle: check('the beam leaves the tip of the barrel', 8 <= (muzzle[0] ** 2 + muzzle[1] ** 2) ** .5 <= 17, '%d,%d from the head' % muzzle)
         check('the turret fells it', s.g('def_kills') == kills + 1 and s.g('tu_step') == 19, '(%d frames, shield %d)' % (t + 200, s.g('shield')))
         s.run(8)
         rub = [(x, y) for y in range(11, 26) for x in range(17, 32) if s.tile(x, y) == RUBBLE]
@@ -312,8 +318,8 @@ def menus():
         check('lesson 4 finds its plant there: it waits, so that the text is read', s.on('tu_wait') and s.on('tu_met') and s.g('tu_step') == 4)
         s.shot('met')
         s.tap('a'); check('... and goes on', s.g('tu_step') == 5)
-        s.poke('credits', 100); s.run(5)
-        check('a colony without money is given some', s.g('credits') >= 5900, '%d' % s.g('credits'))
+        s.poke('credits', 100); low = s.g('credits'); s.run(5)
+        check('a colony without money is given some', low == 100 and s.g('credits') == 6000, '%d -> %d' % (low, s.g('credits')))
         s.tap('start')
         for _ in range(12): s.tap('down')
         s.tap('right'); s.tap('b'); s.run(5); s.shot('es')

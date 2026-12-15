@@ -93,6 +93,11 @@ DEF_HIT = { 1, 1, 1, 1, 1, 1, 1, 1,
             0, 0, 1, 1, 1, 0, 0, 1,
             1, 1, 0, 0, 0, 1, 1, 1,
             1, 1, 1, 1, 1, 1, 1, 1 }
+-- Where a gun's head turns (pixels above the middle of its tile in the isometric view; a tesla coil: its ball) and how far
+-- its barrel reaches from there, per kind: the heads are drawn there (iso_gun) and the shots leave from there (gun_muzzle).
+GUN_H = { 6, 9, 7, 36 }
+GUN_LEN = { 12, 16, 11, 0 }              -- isometric sprites (tools/make_iso.py)
+GUN_LEN_TOP = { 12, 14, 10, 0 }          -- top-down sprites (tools/make_atlas.py)
 DEF_AUX   = { 0, 0, 0,         26, 32, 38,      0, 0, 0,         80, 100, 120 }
 
 -- Unlocks (the build tree): bits of `unlocked`, set by unlock_check() when the requirement is met and kept
