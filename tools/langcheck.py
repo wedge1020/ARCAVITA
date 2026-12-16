@@ -217,6 +217,13 @@ for lang, T in L.items():
     # screens
     fit(lang, 'tagline', g('TXT_TAGLINE'), 60)
     for s in g('TXT_T_ITEMS'): fit(lang, 'title item (BIOS font)', s, 20)
+    # one or two players: the players screen (a box is 206 px: 28), its messages, and the tool strip's two columns (the upgrade and the names: 18)
+    for s in g('TXT_T_PL'): fit(lang, 'title item (BIOS font)', s, 20)
+    for s in [g('TXT_P_TITLE')] + g('TXT_P_DESC') + g('TXT_P_KEYS'): fit(lang, 'players screen', s, 64)
+    for s in [g('TXT_P_PRESS')] + g('TXT_P_DEV'): fit(lang, 'players screen: a box', s, 28)
+    for k in ('TXT_PL_STOP', 'TXT_PL_MAX', 'TXT_PL_FAR'): fit(lang, k, g(k), 88)
+    for s in g('TXT_TIER_SHORT'): fit(lang, 'tool strip, two players', g('TXT_UPG_HINT') + s, 18)
+    for s in g('TOOL_NAME') + [g('TXT_D_HALF'), g('TXT_UPG_MAXED'), g('TXT_LOCKED')]: fit(lang, 'tool strip, two players', s, 18)
     for s in g('BIOME_NAME'): fit(lang, 'site name (BIOS font)', s, 40)
     for k in ('BIOME_DOME', 'BIOME_DESC1', 'BIOME_DESC2', 'BIOME_THREAT'):
         for s in g(k): fit(lang, k, s, 62)
@@ -226,7 +233,7 @@ for lang, T in L.items():
     fit(lang, 'lost', g('TXT_L_SURV_A') + '12' + g('TXT_L_SURV_B') + '11' + g('TXT_L_SURV_C'), 48)
     fit(lang, 'lost', g('TXT_L_PEAK') + '12.345.', 48)
     for k in ('HELP_FOOT_FIRST', 'HELP_FOOT_LAST'): fit(lang, k, g(k), 70)
-    for s in g('HELP_TITLE'): fit(lang, 'help title', s + '  7/7', 60)
+    for s in g('HELP_TITLE'): fit(lang, 'help title', s + '  8/8', 60)
 
 # ------------------------------------------------------------------ 2b. the modes and DEFEND (src/defend.lua)
 for lang, T in L.items():

@@ -138,4 +138,4 @@ The third mode is meant to be the player's own colony under the same waves. In t
 
 Two games from one set of rules, with the difference in a handful of switches; an opponent-free AI in about two hundred lines that makes a working town out of an order, a pattern and a need; waves that can be forecast and saved; and a way to play a hundred games over a coffee.
 
-Previous: [18. Translations](18-translations.md). Back to the [README](README.md).
+Previous: [18. Translations](18-translations.md). Next: [20. Two players](20-two-players.md). Back to the [README](README.md).

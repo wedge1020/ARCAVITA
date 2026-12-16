@@ -100,13 +100,13 @@ function cursor_state()
     if can_apply(tool) then return 1 end
     if inside(cur_x, cur_y) then
         local i = idx(cur_x, cur_y)
-        if (m_type[i] == TOOL_TYPE[tool] or kb_on) and upg_why(i) == 0 then return 2 end
+        if (m_type[i] == TOOL_TYPE[tool] or (kb_on and pl_kbm())) and upg_why(i) == 0 then return 2 end
     end
     return 0
 end
 ```
 
-1 is the cool colour of the site (the tool can be used here), 0 is red (nothing can be done), and 2 is **yellow**: the building on the tile can be upgraded right now. Before, red meant both "occupied" and "occupied, but you could upgrade it", and a player had to try a tile to find out. `upg_why(i)` is the upgrade rule as a number (0 can be upgraded, 1 not a building with tiers, 2 fully upgraded, 3 the next tier is still locked, 4 on fire), with no strings in it, because it runs every frame; `upg_block(i)` turns the same number into the message the player reads when an upgrade is refused. Yellow does not wait for the money: a colony that cannot pay yet still sees yellow (the tool strip shows the price in orange and the message says what is missing when it is tried), because the question the colour answers is "is there an upgrade here", not "can I afford it now". It also depends on the player's way to ask for it: the building's own tool (A, a click), or a keyboard (`kb_on`), where U and Shift+click upgrade with any tool. `game_loop()` stores the result in `cur_state` before it draws, and both views and the bottom bar's hint read it. The ISO view draws it in a special way (chapter 15).
+1 is the cool colour of the site (the tool can be used here), 0 is red (nothing can be done), and 2 is **yellow**: the building on the tile can be upgraded right now. Before, red meant both "occupied" and "occupied, but you could upgrade it", and a player had to try a tile to find out. `upg_why(i)` is the upgrade rule as a number (0 can be upgraded, 1 not a building with tiers, 2 fully upgraded, 3 the next tier is still locked, 4 on fire), with no strings in it, because it runs every frame; `upg_block(i)` turns the same number into the message the player reads when an upgrade is refused. Yellow does not wait for the money: a colony that cannot pay yet still sees yellow (the tool strip shows the price in orange and the message says what is missing when it is tried), because the question the colour answers is "is there an upgrade here", not "can I afford it now". It also depends on the player's way to ask for it: the building's own tool (A, a click), or a keyboard (`kb_on`; `pl_kbm()` is always true for one player, chapter 20), where U and Shift+click upgrade with any tool. `game_loop()` stores the result in `cur_state` before it draws, and both views and the bottom bar's hint read it. The ISO view draws it in a special way (chapter 15).
 
 ## Menus
 

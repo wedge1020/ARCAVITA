@@ -798,6 +798,30 @@ add('HAND', 27, 22, hand_arrow, 25, 11)
 def side_button():                                      # the border of a button at the side of the map (devices.lua: MB_W x MB_H), white
     col('#ffffff'); cx.rectangle(0, 0, 46, 15); cx.rectangle(1, 1, 44, 13); cx.set_fill_rule(cairo.FILL_RULE_EVEN_ODD); cx.fill(); cx.set_fill_rule(cairo.FILL_RULE_WINDING)
 add('BUTTON', 46, 15, side_button)
+PLAYER = [('#1f6fe0', '#8cc4ff'), ('#c42f94', '#ff9ae0')]              # the two players' colours: the fill and the light edge
+DIGIT = ['..##. .###. ####. ..##. ..##. ..##. ..##. ..##. #####'.replace(' ', '').ljust(45, '.'),          # 5 x 9, a pixel a character
+         '.###. #...# ....# ....# ...#. ..#.. .#... #.... #####'.replace(' ', '')]
+def digit(p, x, y, sx, sy, c):
+    rows = [DIGIT[p][k * 5:k * 5 + 5] for k in range(9)]
+    for j, r in enumerate(rows):
+        for i, ch in enumerate(r):
+            if ch == '#': rect(x + i * sx, y + j * sy, sx, sy, c)
+def player_cap(p):                                      # the cap over a player's cursor (players.lua): a lid with the number set in it, its tip the hotspot
+    def f():
+        pts = [(3, 2), (23, 2), (25, 4), (25, 17), (23, 19), (17.5, 19), (13, 25), (8.5, 19), (3, 19), (1, 17), (1, 4)]
+        cx.move_to(*pts[0])
+        for q in pts[1:]: cx.line_to(*q)
+        cx.close_path(); cx.set_line_join(cairo.LINE_JOIN_ROUND); cx.set_line_width(2); col('#060c18'); cx.stroke_preserve(); col(PLAYER[p][1]); cx.fill()
+        rrect(3, 4, 20, 13, 2, '#060c18'); rrect(4, 5, 18, 11, 1.5, PLAYER[p][0])
+        digit(p, 10, 6, 1, 1, '#ffffff'); digit(p, 11, 6, 1, 1, '#ffffff')
+    return f
+for p in (0, 1): add('CAP_%d' % (p + 1), 26, 27, player_cap(p), 13, 26)
+def player_num(p):                                      # the small number of the tool strip
+    def f():
+        rect(0, 0, 9, 11, '#060c18'); rect(1, 1, 7, 9, PLAYER[p][0])
+        digit(p, 2, 1, 1, 1, '#ffffff')
+    return f
+for p in (0, 1): add('NUM_%d' % (p + 1), 9, 11, player_num(p))
 def tile_glow():
     # the glow of the cursor tile in the top-down view (additive, white: the game tints it): a soft square a little
     # wider than the tile, the alpha building up toward the middle. The hotspot is the tile's top-left corner.

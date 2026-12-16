@@ -199,6 +199,25 @@ the waves (`wv_*`), the new attackers, mines and beacons (`xt_*`), the governor 
 Chapter 19 of the book in `tutorial/` explains it. A third mode, **SURVIVE** (hard: your own colony *and* the waves), is prepared but not
 offered: `mode_set(MODE_SURVIVE)` gives the waves with every tool; it needs its texts, a strip with room for 19 tools and its balance, then `MODE_N = 3`.
 
+## Two players
+
+Two people can build one colony, in BUILD or in DEFEND, on one screen. The last row of the title (**1 PLAYER** / **2 PLAYERS**) opens a screen
+where each player presses a button on the device to play with: **gamepad 1**, **gamepad 2** (the emulator's slots 1 and 2), or the **keyboard and the mouse**,
+which go together to one player. The first to press is player 1. It holds for new and for loaded colonies until the console is switched off; nothing about it is saved,
+so any colony can be played by one or by two. With one player everything is as before: gamepad 1, keyboard and mouse together.
+
+* **Each player has** a cursor with a numbered cap (**1** blue, **2** pink) and a tool; both show on the tool strip. Both can build and paint at the same time.
+* **Shared:** credits, speed, overlay, messages, camera and zoom, and the info panels: B brings them over to the one who pressed it, B again closes them. Whoever opens a menu
+  works it (its corner has the number), and the colony waits meanwhile. If that gamepad is unplugged, the other player takes over.
+* **The screen:** both cursors stay on it. The camera follows them, and where it cannot have both, the cursor that moves stops, and a message says to zoom out.
+  Zooming is by hand, for both, by either player. Zooming in, turning the view and changing it are refused while the two would not fit. At 1/2x even the largest dome fits the isometric view
+  from side to side; in the overhead view it is a little too high, and the cursors stop before both edges.
+* **The mouse's pointer** stays on its tile when the other player moves the view or zooms; panning stops where the other cursor would leave the screen.
+* The **tutorial** is for one player.
+
+The second player costs about 5% of the CPU (wave 15 in High Orbit with 60 guns, v32sim, `-O3`: mean 60% with one and 66% with two, 10 late frames in 8,000 with either). The code is `src/players.lua`;
+chapter 20 of the book in `tutorial/` explains it.
+
 ## Keyboard and mouse
 
 The cartridge reads a **v32io** keyboard (v32kbd) and mouse (v32mouse) next to
@@ -209,7 +228,7 @@ emulator's own *Keyboard* gamepad device is not one.
 
 * **Slots.** In the emulator's *Gamepads* menu the keyboard device (`v32kbd`) goes in the **Gamepad 3** slot and the
   mouse (`v32mouse`) in **Gamepad 4**. Gamepad 1 is the normal gamepad and works exactly as before, with or without
-  the others; Gamepad 2 is unused.
+  the others; Gamepad 2 is for a second player (see *Two players*).
 * **Absent devices.** Nothing changes without them: the keyboard is "on" only
   after the first real key press, the mouse after its first movement or click
   (no pointer is drawn, no mouse buttons or hotkey labels are shown before
@@ -412,7 +431,8 @@ disk: leave it. `bin/` and `obj/` are not in git, but old files there keep their
   turrets, effects), `defend` (the modes, and DEFEND), `render` (the top-down view and the drawing both views
   share: enemies, effects, threat arrows), `iso` (the isometric view), `pace` (30 pictures a second under load), `ui`
   (HUD, menus, tools), `tutorial` (the interactive tutorial), `dome` (the glass dome), `devices` (keyboard and mouse), `save` (memory
-  card), `terrain` (the land around the dome in the isometric view), `screens` (title, site choice, help, game over).
+  card), `terrain` (the land around the dome in the isometric view), `screens` (title, site choice, help, game over), `players` (two players: whose cursor is in the
+  globals, the players screen, the shared camera, the caps).
   `atlas.lua`, `iso_atlas.lua` and `terrain_atlas.lua` are generated.
 * Every number is an integer; floats appear only for the GPU's scale and
   angle ports. Positions of moving things are pixels x 16.
@@ -624,14 +644,14 @@ ARCAVITA speaks English (the default), Spanish and French. Everything the player
   and the big numbers, `bigtxt`) is Windows-1252: `bios_code` maps an accent region to its code there.
 * **Settings**: the language is word 1 bits 12-15 of the settings record (see *Notes on the code*), saved with the
   volumes when no game is being played.
-* **Layout**: the help is seven pages laid out by `help_layout` (`screens.lua`): `HELP_COLS = 77` columns, fully justified
+* **Layout**: the help is eight pages laid out by `help_layout` (`screens.lua`): `HELP_COLS = 77` columns, fully justified
   (the extra pixels go into the gaps), a line height per page and language (`HELP_LH`: 13 or 14 px), so that each page
   ends above the footer. Mouse-strip labels are at most 6 characters. `tools/langcheck.py` checks all of it.
 * **Adding a language**: copy `lang_es.lua` to `lang_xx.lua` and rename the function; translate (keep the table shapes:
   `langcheck.py` compares them with English); add its name to `LANG_NAME` and raise `LANG_N` in `text.lua`; add the
   `--#include` line in `ARCAVITA.lua`; add a branch for it in `lang_set` (and a `LANG_X` entry in `screens.lua` for the title's selector); if it needs glyphs that are not in the atlas, add them to `FONTX_CHARS` in `make_atlas.py` and to
   `font_region` / `bios_code` in `util.lua`, then run `python3 tools/make_atlas.py`. Run `python3 tools/langcheck.py`, then
-  look at the seven help pages and the menus: `tools/langtest.py` and the screenshots (`--gpu-eager`) show what is cut.
+  look at the eight help pages and the menus: `tools/langtest.py` and the screenshots (`--gpu-eager`) show what is cut.
 * **Native readers**: a Spanish playtester has found no issues so far. The texts of the Verdant Wilds and the tutorial's *First choose* line came after
   that, and the French has not been read by a native speaker at all.
 
@@ -651,7 +671,7 @@ ARCAVITA speaks English (the default), Spanish and French. Everything the player
 * `tools/langtest.py` drives v32sim's batch prompt: the title selector, the settings record's bits 12-15 on the card, a
   restart on the same card, the START menu's LANGUAGE row, and a run with no card. `tools/langcheck.py` (no emulator) reads the
   three language functions and checks that they have the same names and shapes, that every string fits its box (tool and
-  message widths, narrow mouse-strip labels, menu rows, info panels) and that each of the seven help pages, laid out like
+  message widths, narrow mouse-strip labels, menu rows, info panels) and that each of the eight help pages, laid out like
   `help_layout` does, fits above its footer (`-v` prints the heights).
 * `tools/defend_test.py [--only pad|site|arrows|pace|save|end|kbd|mouse] [--lang 0|1|2] [--out DIR]` (about 4 minutes) plays DEFEND: the choice of the mode,
   the colony that builds itself, what can and cannot be built, sold and upgraded, mines and beacons, the waves and their unlocks, the attackers of all five sites, the arrows (lit only while somebody is still to come from that side), the 30 pictures a second (same speed, no press lost), the core,
@@ -687,6 +707,9 @@ ARCAVITA speaks English (the default), Spanish and French. Everything the player
   the settings word on the card and its reload at the next boot; and the zoom: the R / F keys, the ZOOM + / ZOOM - buttons and
   Tab + click at each level, with the hover picking the right tile at every level in both views. Screenshots go to the output folder; exit status 0 when all
   checks pass. Needs a built cartridge.
+* `tools/twoplayer_test.py [--rom ROM] [--out DIR] [--only NAME]` plays both players: two gamepads, and a gamepad with the keyboard and the mouse
+  (either of them as player 1): the players screen, building and painting at the same time, both cursors on the screen after every long walk, turn, zoom
+  and change of view, the refusals, whose menu it is (also when a gamepad is unplugged), the info panel, save and load, DEFEND, the tutorial.
 * Rotation in the code: the isometric view works in a rotated frame (u,v)
   (`iso_uv`/`iso_xy`); the assembly passes read the start index and strides
   (`iso_i0/su/sv`, block strides `iso_bi0/bsu/bsv`) and `iso_ox` from globals,

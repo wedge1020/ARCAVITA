@@ -266,8 +266,9 @@ IN_L = 0
 IN_R = 0
 IN_START = 0
 
-function input_read()
-    ioports.inp.gamepad = 0
+-- The buttons of the gamepad in port n (0: the first)
+function input_port(n)
+    ioports.inp.gamepad = n
     IN_LEFT = ioports.inp.left
     IN_RIGHT = ioports.inp.right
     IN_UP = ioports.inp.up
@@ -279,6 +280,36 @@ function input_read()
     IN_L = ioports.inp.L
     IN_R = ioports.inp.R
     IN_START = ioports.inp.START
+end
+
+function input_none()
+    IN_LEFT = 0
+    IN_RIGHT = 0
+    IN_UP = 0
+    IN_DOWN = 0
+    IN_A = 0
+    IN_B = 0
+    IN_X = 0
+    IN_Y = 0
+    IN_L = 0
+    IN_R = 0
+    IN_START = 0
+end
+
+-- One player in the colony, or any screen that is not the colony: the first gamepad (dev_update adds the keyboard and the mouse), and
+-- with two players, or while they say who they are, the second one as well.
+function input_read()
+    input_port(0)
+    if gs == GS_PLAY or (pl_want == 1 and gs ~= GS_PLAYERS) then return end
+    ioports.inp.gamepad = 1
+    if not ioports.inp.status then return end
+    IN_LEFT = dev_merge(IN_LEFT, ioports.inp.left)
+    IN_RIGHT = dev_merge(IN_RIGHT, ioports.inp.right)
+    IN_UP = dev_merge(IN_UP, ioports.inp.up)
+    IN_DOWN = dev_merge(IN_DOWN, ioports.inp.down)
+    IN_A = dev_merge(IN_A, ioports.inp.A)
+    IN_B = dev_merge(IN_B, ioports.inp.B)
+    IN_START = dev_merge(IN_START, ioports.inp.START)
 end
 
 -- Pressed this frame

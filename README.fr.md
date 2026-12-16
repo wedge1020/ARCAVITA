@@ -31,6 +31,8 @@ La manette suffit ; clavier et souris sont possibles. La progression est sauvega
   clic souris, clavier/souris, **langue**, quitter).
 * Clavier : flèches ou WASD, Entrée/Espace construit, **U** améliore, **M** ouvre les options, **Retour arrière** revient, **Ctrl+S** sauvegarde.
 * Souris : la barre de boutons à droite (MENU, BÂTIR, INFOS, CALQUE, VUE, PAUSE, ROT., ZOOM), clic gauche pour construire.
+* **Deux joueurs** : la dernière ligne du titre. Chacun appuie sur ce qu'il va utiliser (manette 1, manette 2, ou clavier et souris ensemble) et a son curseur
+  numéroté et son outil ; la vue est commune et le zoom manuel. Les deux curseurs restent à l'écran : pour s'éloigner plus, dézoomez.
 * Les **couloirs** portent tout depuis le **noyau** ; un **bâtiment** ne fonctionne que s'il touche un couloir relié au noyau.
   Les **zones** (habitat, ateliers, marchés) croissent seules s'il y a de la demande, de l'énergie, de l'air et de la valeur au sol.
 * La monnaie est le **crédit** (`12 345 cr`). Douze mois de dette, ou une dette de plus de 8 000 cr, et la colonie est perdue.

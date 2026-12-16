@@ -297,6 +297,17 @@ function lang_load_en()
     TXT_TAGLINE = "A COLONY UNDER GLASS"
     TXT_T_ITEMS = { "NEW COLONY", "CONTINUE", "TUTORIAL", "HOW TO PLAY" }            -- the title menu (BIOS font: 20 characters)
     TXT_S_CHOOSE = "CHOOSE A SITE"
+    -- one or two players (players.lua): the title's last row and the screen it opens (the boxes are 206 pixels wide)
+    TXT_T_PL = { "1 PLAYER", "2 PLAYERS" }                               -- BIOS font: 20 characters
+    TXT_P_TITLE = "HOW MANY PLAYERS?"
+    TXT_P_DESC = { "One cursor: the gamepad, the keyboard and the mouse all move it.",
+                   "Two cursors, one colony, one screen." }
+    TXT_P_PRESS = "press A, Enter or click"
+    TXT_P_DEV = { "GAMEPAD 1", "GAMEPAD 2", "KEYBOARD + MOUSE" }
+    TXT_P_KEYS = { "A choose   B back   UP/DOWN players", "Each player: press a button on what you play with   B again", "A done   B again" }
+    TXT_PL_STOP = "You cannot move farther apart at this zoom: zoom out first."
+    TXT_PL_MAX = "You cannot move farther apart: the other cursor would leave the screen."
+    TXT_PL_FAR = "You are too far apart for that: move closer together first."
     TXT_S_KEYS = "A start   B back   LEFT/RIGHT site   UP/DOWN mode"
     TXT_L_TITLE = "COLONY LOST"
     TXT_L_1 = "The colony went bankrupt and was abandoned."
@@ -479,8 +490,8 @@ function lang_load_en()
     --   ""   a small gap
     --   "label|text"  a table row: the label in the first column, the text wrapped and justified in the second
     --   anything else: a paragraph, wrapped and justified (its last line is left aligned)
-    HELP_TITLE = { "HOW TO PLAY", "READING THE SCREEN", "THE BUILD TREE", "DEFEND MODE", "GAMEPAD", "KEYBOARD", "MOUSE" }
-    HELP_LH = { 14, 14, 14, 13, 14, 14, 14 }              -- the height of a line of each page, in pixels (a page that does not fit gets less)
+    HELP_TITLE = { "HOW TO PLAY", "READING THE SCREEN", "THE BUILD TREE", "DEFEND MODE", "GAMEPAD", "KEYBOARD", "MOUSE", "TWO PLAYERS" }
+    HELP_LH = { 14, 14, 14, 13, 14, 14, 14, 14 }              -- the height of a line of each page, in pixels (a page that does not fit gets less)
     HELP_PAGE = {
         {
             "Build a colony inside the dome and keep it alive. Lay CORRIDORS out from the hub: a building works only when it touches a corridor that is linked to the hub.",
@@ -557,6 +568,16 @@ function lang_load_en()
             "RIGHT CLICK|Info panels; also back, in menus. Drag with it, or push the pointer against a screen edge, to scroll the map.",
             "MIDDLE CLICK|Picks the tool of the building under the pointer.",
             "BUTTONS|MENU, BUILD, INFO, LAYER, VIEW, PAUSE, TURN < > (ISO view) and ZOOM + -.",
+        },
+        {
+            "Two can build one colony, on one screen: the last row of the title. Each player then presses a button on a gamepad (slots 1 and 2 of the emulator) or on the keyboard or the mouse, which are one player's together.",
+            "#EACH PLAYER'S OWN",
+            "A cursor with a numbered cap, 1 or 2, and a tool: the same numbers are on the tool strip.",
+            "#SHARED",
+            "The credits, the view, the overlay and the info panels, which show the tile of the one who asked last. Whoever opens a menu works it, and the colony waits meanwhile.",
+            "#THE SCREEN",
+            "Both cursors stay on it. The view follows them; when they are as far apart as it can show, they stop: zoom out (Y + DOWN, F, ZOOM -) to go on. Zooming in, turning and the other view are refused while the two would not fit.",
+            "The tutorial is for one player. A saved colony can be played by one or by two.",
         },
     }
     HELP_FOOT_FIRST = "A next page   B back   LEFT RIGHT pages"

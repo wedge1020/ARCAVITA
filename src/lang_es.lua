@@ -263,6 +263,17 @@ function lang_load_es()
     TXT_TAGLINE = "UNA COLONIA BAJO EL CRISTAL"
     TXT_T_ITEMS = { "NUEVA COLONIA", "CONTINUAR", "TUTORIAL", "CÓMO JUGAR" }
     TXT_S_CHOOSE = "ELIGE UN LUGAR"
+    -- one or two players (players.lua): the title's last row and the screen it opens (the boxes are 206 pixels wide)
+    TXT_T_PL = { "1 JUGADOR", "2 JUGADORES" }                               -- BIOS font: 20 characters
+    TXT_P_TITLE = "¿CUÁNTOS JUGADORES?"
+    TXT_P_DESC = { "Un cursor: lo mueven el mando, el teclado y el ratón.",
+                   "Dos cursores, una colonia, una pantalla." }
+    TXT_P_PRESS = "pulsa A, Intro o haz clic"
+    TXT_P_DEV = { "MANDO 1", "MANDO 2", "TECLADO + RATÓN" }
+    TXT_P_KEYS = { "A elegir   B volver   ARRIBA/ABAJO jugadores", "Cada jugador: pulsa un botón de lo que vayas a usar   B repetir", "A listo   B repetir" }
+    TXT_PL_STOP = "No es posible alejarse más con este zoom: hay que alejar la vista antes."
+    TXT_PL_MAX = "No es posible alejarse más: el otro cursor saldría de la pantalla."
+    TXT_PL_FAR = "Los cursores están demasiado lejos para eso: hay que acercarlos antes."
     TXT_S_KEYS = "A iniciar   B volver   IZQ/DER lugar   ARRIBA/ABAJO modo"
     TXT_L_TITLE = "COLONIA PERDIDA"
     TXT_L_1 = "La colonia quebró y fue abandonada."
@@ -435,8 +446,8 @@ function lang_load_es()
     }
 
     -- -------------------------------------------------------- help
-    HELP_TITLE = { "CÓMO JUGAR", "LEER LA PANTALLA", "EL ÁRBOL DE CONSTRUCCIÓN", "MODO DEFENDER", "MANDO", "TECLADO", "RATÓN" }
-    HELP_LH = { 14, 14, 13, 13, 14, 14, 13 }
+    HELP_TITLE = { "CÓMO JUGAR", "LEER LA PANTALLA", "EL ÁRBOL DE CONSTRUCCIÓN", "MODO DEFENDER", "MANDO", "TECLADO", "RATÓN", "DOS JUGADORES" }
+    HELP_LH = { 14, 14, 13, 13, 14, 14, 13, 14 }
     HELP_PAGE = {
         {
             "Construye una colonia dentro de la cúpula y mantenla con vida. Tiende PASILLOS desde el núcleo: un edificio solo funciona si toca un pasillo enlazado con el núcleo.",
@@ -513,6 +524,16 @@ function lang_load_es()
             "CLIC DER.|Info; atrás en los menús. Arrastra con él, o empuja el puntero contra el borde de la pantalla, para desplazar el mapa.",
             "CLIC CENTRAL|Elige la herramienta del edificio bajo el puntero.",
             "BOTONES|MENÚ, OBRAS, INFO, CAPAS, VISTA, PAUSA, GIRO < > (vista ISO) y ZOOM + -.",
+        },
+        {
+            "Dos personas pueden construir una colonia en una pantalla: última fila del título. Después cada jugador pulsa un botón en un mando (ranuras 1 y 2 del emulador) o en el teclado o el ratón, que juntos son de un solo jugador.",
+            "#DE CADA UNO",
+            "Un cursor con una etiqueta numerada, 1 o 2, y una herramienta: los mismos números están en la barra.",
+            "#DE LOS DOS",
+            "Los créditos, la vista, las capas y los paneles de información, que muestran la casilla de quien los pidió. Quien abre un menú lo maneja, y la colonia espera mientras tanto.",
+            "#LA PANTALLA",
+            "Los dos cursores siguen siempre en ella. La vista los acompaña; cuando no pueden separarse más, se detienen: aleja la vista (Y + ABAJO, F, ZOOM -) para continuar. Acercar, girar o cambiar la vista no es posible si los dos no caben.",
+            "El tutorial es para un jugador. Una colonia guardada sirve para uno o para dos.",
         },
     }
     HELP_FOOT_FIRST = "A página siguiente   B volver   IZQ DER páginas"

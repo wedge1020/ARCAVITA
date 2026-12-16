@@ -115,6 +115,9 @@ function dev_hint()
     local d = dev_last
     if d == 1 and not kb_on then d = 0 end
     if d == 2 and not mo_on then d = 0 end
+    if pl_n == 2 then
+        if not pl_kbm() then d = 0 elseif d == 0 then d = mo_on and 2 or 1 end
+    end
     if md_ai then
         if cur_state == 2 then
             if m_type[idx(cur_x, cur_y)] == TOOL_TYPE[tool] then return HINT_UPG[d + 1] end
@@ -172,6 +175,10 @@ function dev_set_mode(m)
 end
 
 function dev_toggle_mode()
+    if pl_n == 2 and dev_mode == DEV_AUTO and gs == GS_PLAY then          -- (not under the hands of the one who plays with them)
+        snd(snd_error)
+        return
+    end
     if dev_mode == DEV_AUTO then dev_set_mode(DEV_OFF) else dev_set_mode(DEV_AUTO) end
     snd(snd_click)
 end
@@ -231,7 +238,7 @@ end
 -- A key that went down (an event of kbd.event(), the key code): the keys that are no buttons.
 function kb_hotkey(code, ctrl)
     if gs ~= GS_PLAY then return end
-    if menu ~= MENU_NONE and menu ~= MENU_BUILD then return end
+    if menu ~= MENU_NONE and (menu ~= MENU_BUILD or not pl_mine()) then return end
     local k = 0
     if code >= 49 and code <= 57 then k = code - 48           -- 1-9
     elseif code == 48 then k = 10                             -- 0
@@ -339,6 +346,7 @@ end
 function cam_pan(dx, dy)
     cam_x = cam_x + dx
     cam_y = cam_y + dy
+    if pl_n == 2 then pl_pan() end
     cam_clamp()
     cam_free = true
 end
@@ -365,8 +373,7 @@ function mo_press_button(k)
         menu_open(MENU_BUILD)
         menu_sel = max_i(tl_slot(tool), 1)
     elseif k == 3 then
-        info_on = not info_on
-        snd(snd_click)
+        info_toggle()
     elseif k == 4 then
         overlay = (overlay + 1) % OV_COUNT
         snd(snd_click)
@@ -464,8 +471,7 @@ function mo_play(ml, mm, mr, pl, pm, pr_)
         end
     end
     if not mr and pr_ and mo_rp and not mo_drag then
-        info_on = not info_on
-        snd(snd_click)
+        info_toggle()
     end
     if not mr then
         mo_rp = false
@@ -538,7 +544,7 @@ function mo_screen(ml, mr, pl, pr_)
         mo_row = 0
         for k = 1, TITLE_N do
             local y = TITLE_Y + (k - 1) * TITLE_DY
-            if mo_x >= 220 and mo_x < 420 and mo_y >= y - 4 and mo_y < y + 22 then mo_row = k end
+            if mo_x >= 220 and mo_x < 420 and mo_y >= y - 4 and mo_y < y - 4 + TITLE_DY then mo_row = k end
         end
         if mo_row > 0 and (mo_dx ~= 0 or mo_dy ~= 0 or (ml and not pl)) then title_sel = mo_row end
         if ml and not pl and mo_row > 0 then mv_h[VB_A] = true end
@@ -563,6 +569,13 @@ function mo_screen(ml, mr, pl, pr_)
             elseif mo_x >= 90 and mo_x < 243 and mo_y >= 110 and mo_y < 300 then mv_h[VB_LEFT] = true
             elseif mo_x >= 397 and mo_x < 550 and mo_y >= 110 and mo_y < 300 then mv_h[VB_RIGHT] = true
             else mv_h[VB_A] = true end
+        end
+        if mr and not pr_ then mv_h[VB_B] = true end
+    elseif gs == GS_PLAYERS then
+        -- a row: its number of players, and then A; anywhere else A too (the device is claimed with it)
+        if ml and not pl then
+            if pl_stage == 0 and mo_y >= PL_Y and mo_y < PL_Y + 2 * SITE_MDY then pl_sel = 1 + (mo_y - PL_Y) // SITE_MDY end
+            mv_h[VB_A] = true
         end
         if mr and not pr_ then mv_h[VB_B] = true end
     elseif gs == GS_HELP then
@@ -608,7 +621,7 @@ function mo_update()
         if menu == MENU_NONE then
             mi_key = -1
             mo_play(l, m, r, pl, pm, pr_)
-        else
+        elseif pl_mine() then
             mo_menu(l, r, pl, pr_)
         end
     elseif gs == GS_SLOTS then

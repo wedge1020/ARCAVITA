@@ -76,6 +76,7 @@
 --#include "src/save.lua"
 --#include "src/screens.lua"
 --#include "src/pace.lua"
+--#include "src/players.lua"
 
 gs = GS_TITLE
 
@@ -108,16 +109,25 @@ end
 -- The colony's picture
 function play_draw()
     camera_update(false)
-    cur_state = cursor_state()
+    if pl_n == 1 then cur_state = cursor_state() end            -- (two players: pl_input)
     zm_reserve()
     draw_world()
     draw_flare()
     tu_draw_marks()
     draw_zoom_label()
     draw_hud()
+    if pl_n == 2 then pl_set(pl_info) end            -- (players.lua: the tile of the one who asked, the menu of the one who opened it)
     draw_info()
     tu_draw()
+    if pl_n == 2 then
+        pl_mark_info()
+        pl_set(pl_menu)
+    end
     draw_menu()
+    if pl_n == 2 then
+        pl_mark_menu()
+        pl_set(1)
+    end
     tu_draw_menu()
 end
 
@@ -125,14 +135,21 @@ end
 -- false in the one that thinks, for both, and true in the one that only draws.
 function game_loop()
     if not pf_draws then anim = anim + 1 end
-    input_read()
-    dev_update()
+    local two = pl_n == 2 and gs == GS_PLAY          -- two players: each one's device in turn, below (players.lua)
+    if not two then
+        input_read()
+        dev_update()
+    end
     if set_dirty and (gs ~= GS_PLAY or menu == MENU_NONE) then settings_save() end
     ioports.gpu.texture = atlas
     if gs == GS_PLAY then
         pf_begin()
-        tu_input()
-        play_input()
+        if two then
+            pl_input()
+        else
+            tu_input()
+            play_input()
+        end
         if pf_half and (menu ~= MENU_NONE or gs ~= GS_PLAY) then pf_stop() end
         if pf_half and not pf_draws then
             play_step()
@@ -156,6 +173,8 @@ function game_loop()
         slots_update()
     elseif gs == GS_HELP then
         help_update()
+    elseif gs == GS_PLAYERS then
+        players_update()
     else
         title_update()
     end

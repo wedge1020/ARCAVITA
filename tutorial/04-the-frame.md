@@ -55,11 +55,17 @@ function play_draw()
 end
 function game_loop()
     if not pf_draws then anim = anim + 1 end
-    input_read()
-    dev_update()
+    if not two then
+        input_read()
+        dev_update()
+    end
     ioports.gpu.texture = atlas
     if gs == GS_PLAY then
-        play_input()
+        if two then
+            pl_input()
+        else
+            play_input()
+        end
         if not pf_half then play_step() end
         if gs == GS_PLAY then play_draw() end
         dev_draw()
@@ -79,7 +85,7 @@ function game_loop()
 end
 ```
 
-(`pf_half` and `pf_draws` belong to the 30 pictures a second of chapter 14; think of both as false.) Read it as the five steps of a frame:
+(`pf_half` and `pf_draws` belong to the 30 pictures a second of chapter 14; think of both as false. `two` is for two players, chapter 20; think of it as false too.) Read it as the five steps of a frame:
 
 1. `anim` is a frame counter that animations use (`anim // 20 % 2` is a blink).
 2. `input_read()` reads the gamepad; `dev_update()` merges the keyboard and mouse into the same variables (chapter 10).
@@ -102,6 +108,7 @@ GS_HELP = 3
 GS_PLAY = 4
 GS_LOST = 5
 GS_WON = 6                     -- DEFEND: the goal is reached (df_win)
+GS_PLAYERS = 7                 -- one or two players, and with what (players.lua)
 ```
 
 Every state has an update function that reads its own input, changes `gs` when it must, and draws its own screen. That is all a state machine needs here. The edges of the graph:
@@ -112,6 +119,7 @@ GS_TITLE --A on NEW COLONY--> GS_BIOME --A--> GS_PLAY --bankrupt--> GS_LOST --A-
     +--CONTINUE--> GS_SLOTS --A (a saved slot)------+
     +--TUTORIAL--> GS_PLAY (with tu_on, chapter 10)
     +--HOW TO PLAY--> GS_HELP --B--> GS_TITLE
+    +--1 PLAYER--> GS_PLAYERS --> GS_TITLE (chapter 20)
 ```
 
 A transition is one assignment plus whatever the new state needs prepared. `start_play()` shows the pattern: a new colony resets everything, a loaded one keeps what the loader restored:
@@ -175,8 +183,8 @@ IN_L = 0
 IN_R = 0
 IN_START = 0
 
-function input_read()
-    ioports.inp.gamepad = 0
+function input_port(n)
+    ioports.inp.gamepad = n
     IN_LEFT = ioports.inp.left
     IN_RIGHT = ioports.inp.right
     IN_UP = ioports.inp.up
@@ -191,7 +199,7 @@ function input_read()
 end
 ```
 
-The game reads every counter once per frame into globals, and all other code reads the globals. That has two effects. A button is read at the same value everywhere in a frame. And the keyboard and mouse (chapter 10) can add their own presses by changing the `IN_*` values after `input_read()`, so no other code needs to know where a press came from.
+The game reads every counter once per frame into globals, and all other code reads the globals. That has two effects. A button is read at the same value everywhere in a frame. And the keyboard and mouse (chapter 10) can add their own presses by changing the `IN_*` values after `input_read()` (which is `input_port(0)`, the first gamepad), so no other code needs to know where a press came from.
 
 ## Press, hold, repeat, tap
 

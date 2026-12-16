@@ -189,7 +189,7 @@ function cursor_state()
     if can_apply(tool) then return 1 end
     if inside(cur_x, cur_y) then
         local i = idx(cur_x, cur_y)
-        if (m_type[i] == TOOL_TYPE[tool] or kb_on) and upg_why(i) == 0 then return 2 end
+        if (m_type[i] == TOOL_TYPE[tool] or (kb_on and pl_kbm())) and upg_why(i) == 0 then return 2 end
     end
     return 0
 end
@@ -382,6 +382,8 @@ function play_input()
             snd(snd_click)
         end
     end
+    local ox = cur_x
+    local oy = cur_y
     local step = 1
     if IN_B > 0 or in_fast then step = 4 end
     local moved = false
@@ -415,6 +417,7 @@ function play_input()
         -- the gamepad or a key moved the cursor: the camera follows it again, and the pointer lets go of it
         cam_free = false
         cur_by_mouse = false
+        if pl_n == 2 then pl_hold(ox, oy) end                          -- (not out of the other one's screen)
     end
     if cur_mouse_moved then
         moved = true
@@ -424,12 +427,22 @@ function play_input()
     if IN_B == 1 then b_used = false end
     if IN_B > 0 and moved then b_used = true end
     if IN_B == -1 and not b_used then
-        info_on = not info_on
-        snd(snd_click)
+        info_toggle()
     end
     -- A: build; holding A and moving paints
     if pr(IN_A) then apply_tool(true)
     elseif IN_A > 1 and moved then apply_tool(false) end
+end
+
+-- The info panels on or off; with two players, first over to the one who asks.
+function info_toggle()
+    if info_on and pl_info ~= pl then
+        pl_info = pl
+    else
+        info_on = not info_on
+        pl_info = pl
+    end
+    snd(snd_click)
 end
 
 -- X + L / R: turn the isometric view (the overhead view cannot turn).
@@ -445,6 +458,7 @@ end
 -- ------------------------------------------------------------ menus
 function menu_open(m)
     menu = m
+    pl_menu = pl
     iso_pend = 0
     menu_sel = 1
     snd(snd_select)
@@ -632,8 +646,10 @@ function menu_input()
 end
 
 function toggle_view()
+    if pl_refuse(VM_ISO + VM_TOP - view_mode, iso_rot, zm_q) then return end
     view_mode = VM_ISO + VM_TOP - view_mode
     cam_free = false
+    pl_let_go()
     iso_hint_t = 120
     camera_update(true)
     snd(snd_click)
@@ -857,7 +873,7 @@ function draw_hud()
         local k = tl_k[n]
         local lk = TOOL_LOCK[k]
         lk = lk ~= 0 and unlocked & lk == 0
-        if k == tool then
+        if k == tool and pl_n == 1 then
             col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 255)
             frame_box(x - 2, PANEL_Y + 2, 24, 24)
             col_white()
@@ -873,15 +889,19 @@ function draw_hud()
             col_white()
             draw(R_LOCK, x + 12, PANEL_Y + 16)
         end
-        if mo_on and k == mo_tool and k ~= tool then
+        if mo_on and k == mo_tool and (k ~= tool or pl_n == 2) then
             col(255, 255, 255, 120)
             frame_box(x - 2, PANEL_Y + 2, 24, 24)
         end
         x = x + STRIP_DX
     end
     col(255, 255, 255, 255)
-    local uh = upg_hint()
-    if mo_on and mo_tool > 0 and mo_tool ~= tool then
+    local uh = 0
+    if pl_n == 1 then uh = upg_hint() end
+    if pl_n == 2 then
+        pl_strip()
+        pl_strip_text()
+    elseif mo_on and mo_tool > 0 and mo_tool ~= tool then
         -- pointing at another tool: its name and cost, dim
         col(200, 210, 225, 255)
         txt(STRIP_TX, PANEL_Y + 4, tool_name(mo_tool))
@@ -916,7 +936,9 @@ function draw_hud()
         txt(6, PANEL_Y + 29, msg_text)
     else
         col(120, 140, 165, 255)
+        if pl_n == 2 then pl_set(pl_last) end
         txt(6, PANEL_Y + 29, dev_hint())
+        if pl_n == 2 then pl_set(1) end
     end
     if overlay ~= OV_NONE then
         col(6, 12, 22, 200)
@@ -1442,7 +1464,7 @@ function draw_menu()
                 col(255, 140, 110, 255)
                 txtr(x + 372, yy, tool_req(k, false))
             else
-                if kb_on then
+                if kb_on and pl_kbm() then
                     col(140, 160, 190, 255)
                     txt(x + 176, yy, HOTKEY_LABEL[n])
                 end

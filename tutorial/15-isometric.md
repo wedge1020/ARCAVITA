@@ -281,9 +281,9 @@ The price is one frame (16 ms) of delay on the first step, which no player will 
 
 ```lua
 -- src/iso.lua
-        iso_run(iso_sgv, iso_sgu, ic_v, ic_u - 1)
-        if ic_bld then iso_cursor_column() end
-        iso_run(ic_v, ic_u, ic_v, ic_u)
+    iso_run(iso_sgv, iso_sgu, ic_v, ic_u - 1)
+    if ic_bld then iso_cursor_column() end
+    iso_run(ic_v, ic_u, ic_v, ic_u)
 ```
 
 A tile that is not among the drawn ones (outside the dome, or off the screen) is handled by drawing the whole cursor after the last run, and `iso_draw_tiles_lua()` gets the same hooks, since it is the oracle for the assembly.

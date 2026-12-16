@@ -177,6 +177,8 @@ end
 
 -- X + L / R: turn the view one step (-1 left, 1 right), keeping the cursor's tile where the camera looks.
 function iso_turn(d)
+    if pl_refuse(VM_ISO, iso_rot + d + 4, zm_q) then return end
+    pl_let_go()
     iso_set_rot(iso_rot + d)
     iso_hint_t = 120
     cam_free = false
@@ -354,8 +356,8 @@ ic_ob = 255
 ic_p = 0              -- pulses
 ic_q = 0
 
-function iso_cursor_setup()
-    iso_uv(cur_x, cur_y)
+function iso_cursor_setup(cx, cy, st)
+    iso_uv(cx, cy)
     ic_u = iso_u
     ic_v = iso_v
     ic_sx = (iso_u - iso_v) * iso_tw + iso_ox - view_x
@@ -363,7 +365,6 @@ function iso_cursor_setup()
     ic_p = (anim // 4) % 8
     if ic_p > 4 then ic_p = 8 - ic_p end
     ic_q = sinb(anim * 3) // 64 + 16            -- 0..32, a period of about 85 frames
-    local st = cur_state
     if st == 1 then
         ic_r = (GLOW_R[biome] + 510) // 3
         ic_g = (GLOW_G[biome] + 510) // 3
@@ -386,7 +387,7 @@ function iso_cursor_setup()
         ic_og = 70
         ic_ob = 70
     end
-    local t = m_type[idx(cur_x, cur_y)]
+    local t = m_type[idx(cx, cy)]
     ic_bld = t ~= T_EMPTY and t ~= T_RUBBLE
 end
 
@@ -552,28 +553,63 @@ end
 -- The cursor and the guns, in order: the guns before the cursor, then what is before the cursor, its column of light, its tile, the
 -- guns standing on it and its front edges, then the rest of the guns and of the tiles.
 function iso_tiles_with_cursor()
-    iso_cursor_setup()
-    local k = ic_v + 1
-    ic_in = ic_u >= iso_rowa[k] and ic_u <= iso_rowb[k]
     iso_sgv = 0
     iso_sgu = -1000
     local a = 1
-    if ic_in then
-        a = iso_guns_to(1, (ic_v * 64 + ic_u) * 2)
-        iso_run(iso_sgv, iso_sgu, ic_v, ic_u - 1)
-        if ic_bld then iso_cursor_column() end
-        iso_run(ic_v, ic_u, ic_v, ic_u)
-        while a <= igs_n and igs_u[a] == ic_u and igs_v[a] == ic_v do
-            iso_gun(igs_j[a])
-            a = a + 1
+    if pl_n == 1 then
+        iso_cursor_setup(cur_x, cur_y, cur_state)
+        a = iso_cursor_at(1)
+    else
+        -- two of them: the one whose tile comes first in the view's order goes first. On one tile there is one to see.
+        iso_uv(cur_x, cur_y)
+        local k1 = iso_v * 64 + iso_u
+        iso_uv(ps_x[2], ps_y[2])
+        local k2 = iso_v * 64 + iso_u
+        if k2 < k1 then
+            iso_cursor_setup(ps_x[2], ps_y[2], ps_st[2])
+            a = iso_cursor_at(1)
         end
-        iso_cursor_front(false)
-        iso_sgv = ic_v
-        iso_sgu = ic_u + 1
+        iso_cursor_setup(cur_x, cur_y, cur_state)
+        a = iso_cursor_at(a)
+        if k2 > k1 then
+            iso_cursor_setup(ps_x[2], ps_y[2], ps_st[2])
+            a = iso_cursor_at(a)
+        end
     end
     a = iso_guns_to(a, 1000000)
     iso_run(iso_sgv, iso_sgu, iso_nv - 1, 1000)
-    if not ic_in then iso_cursor_front(true) end
+    if pl_n == 1 then
+        if not ic_in then iso_cursor_front(true) end
+        return
+    end
+    iso_cursor_late(cur_x, cur_y, cur_state)
+    iso_cursor_late(ps_x[2], ps_y[2], ps_st[2])
+end
+
+-- The pass up to and over the cursor's tile (iso_cursor_setup has been called); a: the first gun not drawn yet, returns the next one.
+function iso_cursor_at(a)
+    local k = ic_v + 1
+    ic_in = ic_u >= iso_rowa[k] and ic_u <= iso_rowb[k]
+    if not ic_in then return a end
+    a = iso_guns_to(a, (ic_v * 64 + ic_u) * 2)
+    iso_run(iso_sgv, iso_sgu, ic_v, ic_u - 1)
+    if ic_bld then iso_cursor_column() end
+    iso_run(ic_v, ic_u, ic_v, ic_u)
+    while a <= igs_n and igs_u[a] == ic_u and igs_v[a] == ic_v do
+        iso_gun(igs_j[a])
+        a = a + 1
+    end
+    iso_cursor_front(false)
+    iso_sgv = ic_v
+    iso_sgu = ic_u + 1
+    return a
+end
+
+-- A cursor that is on none of the tiles of the pass (outside the dome): after it
+function iso_cursor_late(x, y, st)
+    iso_cursor_setup(x, y, st)
+    local k = ic_v + 1
+    if ic_u < iso_rowa[k] or ic_u > iso_rowb[k] then iso_cursor_front(true) end
 end
 
 -- ------------------------------------------------------------ the tiles
@@ -585,13 +621,17 @@ function iso_draw_tiles()
     iso_bounds()
     if igs_ver ~= tur_ver or igs_rot ~= iso_rot or igs_lv ~= zm_lv then iso_guns_sort() end
     if fast_ok == 0 then
-        iso_cursor_setup()
+        iso_cursor_setup(cur_x, cur_y, cur_state)
         if #ig_at == 0 then
             for i = 1, MAP_N do ig_at[i] = 0 end
         end
         for j = 1, tur_n do ig_at[tur_i[j]] = j end
         iso_draw_tiles_lua()
         for j = 1, tur_n do ig_at[tur_i[j]] = 0 end
+        if pl_n == 2 then
+            iso_cursor_setup(ps_x[2], ps_y[2], ps_st[2])          -- (the second cursor over it all)
+            iso_cursor_front(false)
+        end
         return
     end
     fp_fb = IFBLK_REGION[biome]
@@ -1081,4 +1121,5 @@ function draw_world_iso()
     draw_enemies()
     draw_fx()
     draw_threat_arrows()
+    draw_caps()
 end

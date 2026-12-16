@@ -113,6 +113,10 @@ tu_goal = ""
 function tutorial_start()
     game_new(B_ABYSS, MODE_BUILD)
     start_play(true)
+    if pl_n == 2 then
+        pl_n = 1                         -- (the lessons are for one player)
+        camera_update(true)
+    end
     msg_t = 0
     msg_q = ""
     tu_on = true

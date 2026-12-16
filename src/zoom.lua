@@ -175,13 +175,17 @@ function zm_step(d, ax, ay)
         zm_t = 90
         return
     end
+    if d > 0 and pl_refuse(view_mode, iso_rot, ZM_Q[lv]) then return end
     local oq = zm_q
+    local ox = cam_x
+    local oy = cam_y
     zm_lv = lv
     zm_apply()
     local nq = zm_q
     cam_x = (ax + cam_x) * nq // oq - ax
     cam_y = (ay - VIEW_Y0 + cam_y) * nq // oq - (ay - VIEW_Y0)
     cam_clamp()
+    if pl_n == 2 then pl_carry(ox, oy, oq) end
     zm_t = 90
     tr_key = -1
     snd(snd_click)

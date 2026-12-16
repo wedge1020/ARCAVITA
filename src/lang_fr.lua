@@ -265,6 +265,17 @@ function lang_load_fr()
     TXT_TAGLINE = "UNE COLONIE SOUS VERRE"
     TXT_T_ITEMS = { "NOUVELLE COLONIE", "CONTINUER", "TUTORIEL", "COMMENT JOUER" }
     TXT_S_CHOOSE = "CHOISISSEZ UN SITE"
+    -- one or two players (players.lua): the title's last row and the screen it opens (the boxes are 206 pixels wide)
+    TXT_T_PL = { "1 JOUEUR", "2 JOUEURS" }                               -- BIOS font: 20 characters
+    TXT_P_TITLE = "COMBIEN DE JOUEURS\194\160?"
+    TXT_P_DESC = { "Un curseur\194\160: manette, clavier et souris le déplacent ensemble.",
+                   "Deux curseurs, une colonie, un écran." }
+    TXT_P_PRESS = "A, Entrée ou un clic"
+    TXT_P_DEV = { "MANETTE 1", "MANETTE 2", "CLAVIER + SOURIS" }
+    TXT_P_KEYS = { "A choisir   B retour   HAUT/BAS joueurs", "Chaque joueur\194\160: appuyez sur votre appareil   B recommencer", "A terminé   B recommencer" }
+    TXT_PL_STOP = "Impossible de vous éloigner plus à ce zoom\194\160: dézoomez d'abord."
+    TXT_PL_MAX = "Impossible de vous éloigner plus\194\160: l'autre curseur sortirait de l'écran."
+    TXT_PL_FAR = "Vous êtes trop éloignés pour cela\194\160: rapprochez-vous d'abord."
     TXT_S_KEYS = "A démarrer   B retour   GAUCHE/DROITE site   HAUT/BAS mode"
     TXT_L_TITLE = "COLONIE PERDUE"
     TXT_L_1 = "La colonie a fait faillite et a été abandonnée."
@@ -437,8 +448,8 @@ function lang_load_fr()
     }
 
     -- -------------------------------------------------------- help
-    HELP_TITLE = { "COMMENT JOUER", "LIRE L'ÉCRAN", "L'ARBRE DE CONSTRUCTION", "MODE DÉFENDRE", "MANETTE", "CLAVIER", "SOURIS" }
-    HELP_LH = { 13, 14, 13, 13, 14, 13, 13 }
+    HELP_TITLE = { "COMMENT JOUER", "LIRE L'ÉCRAN", "L'ARBRE DE CONSTRUCTION", "MODE DÉFENDRE", "MANETTE", "CLAVIER", "SOURIS", "DEUX JOUEURS" }
+    HELP_LH = { 13, 14, 13, 13, 14, 13, 13, 14 }
     HELP_PAGE = {
         {
             "Bâtissez une colonie sous le dôme et gardez-la en vie. Tirez des COULOIRS depuis le noyau\194\160: un bâtiment ne fonctionne que s'il touche un couloir relié au noyau.",
@@ -515,6 +526,16 @@ function lang_load_fr()
             "CLIC DROIT|Infos\194\160; retour dans les menus. Glisser avec lui, ou pousser le pointeur contre un bord de l'écran, fait défiler la carte.",
             "CLIC MOLETTE|Choisit l'outil du bâtiment sous le pointeur.",
             "BOUTONS|MENU, BÂTIR, INFOS, CALQUE, VUE, PAUSE, ROT. < > (vue ISO), ZOOM + -.",
+        },
+        {
+            "À deux, on bâtit une colonie sur un seul écran\194\160: dernière ligne du titre. Chaque joueur appuie ensuite sur une manette (emplacements 1 et 2 de l'émulateur), ou sur le clavier ou la souris, qui vont ensemble à un seul joueur.",
+            "#À CHACUN",
+            "Un curseur avec une étiquette numérotée, 1 ou 2, et un outil\194\160: les mêmes numéros sont sur la barre d'outils.",
+            "#EN COMMUN",
+            "Les crédits, la vue, les calques et les panneaux d'infos, qui montrent la case du dernier à les demander. Celui qui ouvre un menu s'en sert seul, et la colonie attend pendant ce temps.",
+            "#L'ÉCRAN",
+            "Les deux curseurs y restent toujours. La vue les suit\194\160; quand ils sont trop éloignés, ils s'arrêtent\194\160: dézoomez (Y + BAS, F, ZOOM -) pour continuer. Zoomer, tourner ou changer de vue est refusé si les deux n'y tiennent pas.",
+            "Le tutoriel est pour un joueur. Une colonie sauvegardée se joue seul ou à deux.",
         },
     }
     HELP_FOOT_FIRST = "A page suivante   B retour   GAUCHE DROITE pages"

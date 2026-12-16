@@ -34,6 +34,7 @@ GS_HELP = 3
 GS_PLAY = 4
 GS_LOST = 5
 GS_WON = 6                     -- DEFEND: the goal is reached (df_win)
+GS_PLAYERS = 7                 -- one or two players, and with what (players.lua)
 
 -- Tile types
 T_EMPTY = 0

@@ -1,9 +1,9 @@
 -- Arcavita: title, biome choice, load screen, help and game over.
 
--- The title's menu: 1 new colony, 2 continue, 3 tutorial, 4 how to play (devices.lua has the clicks)
-TITLE_N = 4
+-- The title's menu: 1 new colony, 2 continue, 3 tutorial, 4 how to play, 5 one or two players (devices.lua has the clicks)
+TITLE_N = 5
 TITLE_Y = 182
-TITLE_DY = 26
+TITLE_DY = 22
 title_sel = 1
 title_biome = B_ABYSS
 biome_sel = B_ABYSS
@@ -70,6 +70,7 @@ function start_play(fresh)
     end
     if tl_slot(tool) == 0 then tool = tl_k[2] end                   -- (a loaded game in another mode)
     iso_hint_t = 180
+    pl_start()
     camera_update(true)
     if fresh and md_ai then
         -- the dome in the middle of the screen, under the banner, until the cursor is moved
@@ -134,10 +135,14 @@ function title_update()
             snd(snd_select)
             tutorial_start()
             return
-        else
+        elseif title_sel == 4 then
             gs = GS_HELP
             help_page = 1
             snd(snd_select)
+        else
+            players_open()
+            snd(snd_select)
+            return
         end
     end
     biome = title_biome
@@ -148,10 +153,11 @@ function title_update()
     txtc(320, 136, TXT_TAGLINE)
     for k = 1, TITLE_N do
         local y = TITLE_Y + (k - 1) * TITLE_DY
-        local s = TXT_T_ITEMS[k]
+        local s = TXT_T_PL[pl_want]
+        if k < TITLE_N then s = TXT_T_ITEMS[k] end
         if k == title_sel then
             col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 110)
-            box(220, y - 4, 200, 26)
+            box(220, y - 2, 200, TITLE_DY)
             col(255, 255, 255, 255)
         elseif k == 2 and not (has_save and card_ok()) then
             col(110, 120, 140, 255)
@@ -161,7 +167,7 @@ function title_update()
         bigtxtc(320, y, s, 1)
     end
     col(150, 170, 200, 255)
-    if not card_ok() then txtc(320, 290, TXT_NO_CARD_TITLE) end
+    if not card_ok() then txtc(320, 291, TXT_NO_CARD_TITLE) end
     draw_lang_bar()
     col_white()
 end

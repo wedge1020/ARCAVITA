@@ -64,7 +64,7 @@ def build(tmp, site, bot, stop=9999):
     s = open(os.path.join(ROOT, 'ARCAVITA.lua'), encoding='utf-8').read()
     s = replaced(s, '--#include "src/screens.lua"\n', '--#include "src/screens.lua"\nBOT_SITE = %d\nBOT_KIND = %d\nBOT_STOP = %d\nBOT_RICH = %s\n'
                  '--#include "src/balance_bot.lua"\n' % (site, BOTS[bot], stop, str(rich).lower()))
-    s = replaced(s, '    if not pf_draws then anim = anim + 1 end\n    input_read()\n', '    if not pf_draws then anim = anim + 1 end\n    bot_loop()\n    if gs ~= GS_TITLE and not bt_show then return end\n    input_read()\n')
+    s = replaced(s, '    if not pf_draws then anim = anim + 1 end\n', '    if not pf_draws then anim = anim + 1 end\n    bot_loop()\n    if gs ~= GS_TITLE and not bt_show then return end\n')
     with open(os.path.join(d, 'ARCAVITA.lua'), 'w', encoding='utf-8') as f: f.write(s)
     tool(['v32lua', '--no-build-scripts', '-o', 'obj/ARCAVITA.asm', 'ARCAVITA.lua'], d)
     if opt:

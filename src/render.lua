@@ -1020,9 +1020,9 @@ end
 -- The cursor tile in the top-down view: a soft square glow under the outline (additive, pulsing slowly). Its colour is
 -- the cursor's state (cursor_state, ui.lua): the biome's glow colour mixed with white when the tool can be used here,
 -- yellow when the building here can be upgraded, warm red when nothing can be done.
-function draw_cursor(st)
-    local sx = cur_x * zm_tile - view_x
-    local sy = cur_y * zm_tile - view_y
+function draw_cursor(x, y, st)
+    local sx = x * zm_tile - view_x
+    local sy = y * zm_tile - view_y
     local p = (anim // 4) % 8
     if p > 4 then p = 8 - p end
     local q = sinb(anim * 3) // 64 + 16
@@ -1068,12 +1068,14 @@ function draw_world_top()
     draw_enemies()
     draw_fx()
     draw_threat_arrows()
-    draw_cursor(cur_state)
+    if pl_n == 2 then draw_cursor(ps_x[2], ps_y[2], ps_st[2]) end
+    draw_cursor(cur_x, cur_y, cur_state)
+    draw_caps()
 end
 
 -- The camera and the world pass of the current view (the isometric ones are in iso.lua).
 function camera_update(snap)
-    if view_mode == VM_ISO then camera_update_iso(snap) else camera_update_top(snap) end
+    if pl_n == 2 then pl_camera(snap) elseif view_mode == VM_ISO then camera_update_iso(snap) else camera_update_top(snap) end
 end
 
 -- The solar flare's spectacle (events.lua has the state): streaks falling onto the dome, their bursts, then the flash
