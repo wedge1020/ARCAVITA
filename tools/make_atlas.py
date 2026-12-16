@@ -697,6 +697,227 @@ def pad_hint():
         poly([(x1 + ux * 2.5, y1 + uy * 2.5), (x1 - ux * 2 - uy * 3.0, y1 - uy * 2 + ux * 3.0), (x1 - ux * 2 + uy * 3.0, y1 - uy * 2 - ux * 3.0)], '#ffffff', 1.0)
 add('PADHINT', 56, 28, pad_hint, 28, 14)
 
+# ---------------------------------------------------------------- DEFEND mode: its attackers (every site has its own look for
+# the same four kinds), the railgun, the mine and the beacon. Everything faces +x, like the older attackers.
+def glowdot(x, y, r, c, a=0.9):
+    rg = cairo.RadialGradient(x, y, 0, x, y, r)
+    rg.add_color_stop_rgba(0, *hexc(c, a)); rg.add_color_stop_rgba(1, *hexc(c, 0))
+    cx.set_source(rg); cx.arc(x, y, r, 0, 2 * math.pi); cx.fill()
+def arcline(x, y, r, a0, a1, c, w, a=None):
+    col(c, a); cx.set_line_width(w); cx.new_sub_path(); cx.arc(x, y, r, a0, a1); cx.stroke()
+
+# swarmers: 16 x 12, small and quick, they ram the dome
+def sw_abyss(k):                                                     # a razor fish
+    def f():
+        d = 2 if k else -2
+        poly([(5, 6), (0, 2 + d * .5), (1.5, 6), (0, 10 + d * .5)], '#c8503a')
+        ell(8.5, 6, 6, 3.8, '#e8704a'); ell(8.5, 5, 5, 2.2, '#ffa46a')
+        poly([(6, 3), (9, 0), (11, 3)], '#c8503a')
+        circ(12, 4.8, 1.3, '#ffffff'); circ(12.4, 4.8, 0.7, '#100808')
+        for q in range(3): poly([(12 + q * .9, 7.2), (12.6 + q * .9, 9), (13.2 + q * .9, 7.2)], '#ffffff')
+    return f
+def sw_orbit(k):                                                     # a hunter drone
+    def f():
+        rect(4, 0.5, 5, 2, '#5a6480'); rect(4, 9.5, 5, 2, '#5a6480'); line(7, 2, 7, 10, '#8a94b0', 1.6)
+        if k: rect(1.5, 0.8, 3, 1.4, '#ffb040'); rect(1.5, 9.8, 3, 1.4, '#ffb040')
+        else: rect(2.6, 0.8, 2, 1.4, '#ff7a2a'); rect(2.6, 9.8, 2, 1.4, '#ff7a2a')
+        ell(9, 6, 4.6, 3, '#a8b4d0'); ell(9, 5.2, 3.6, 1.6, '#e0e8ff')
+        circ(12.2, 6, 1.6, '#ff3a5a'); circ(12.5, 5.7, 0.6, '#ffffff')
+    return f
+def sw_ember(k):                                                     # a cinder wasp
+    def f():
+        s = 4.6 if k else 2.6
+        for d in (-1, 1): ell(7, 6 + d * s, 2.6, 1.9 if k else 2.6, '#ffe0a0', 0.75)
+        ell(4.4, 6, 4, 2.6, '#ff7a1a'); line(3, 4, 3, 8, '#3a1408', 1.2); line(5.4, 3.8, 5.4, 8.2, '#3a1408', 1.2)
+        ell(9, 6, 2.6, 2.4, '#5a2410'); circ(12, 6, 2.1, '#ffa02a'); circ(12.8, 5, .8, '#fff4c0'); circ(12.8, 7, .8, '#fff4c0')
+        line(0.2, 6, 1, 6, '#fff0c0', 0.8)
+    return f
+def sw_chasm(k):                                                     # a cave bat
+    def f():
+        s = 5.8 if k else 3.6
+        for d in (-1, 1):
+            poly([(9, 6), (7, 6 + d * s), (4.4, 6 + d * (s - 1.6)), (3.4, 6 + d * s), (2.4, 6 + d * 1.4), (5, 6)], '#6a4a9a')
+            line(8.6, 6, 7, 6 + d * (s - .4), '#a88ae0', 0.8)
+        ell(8.6, 6, 3.6, 2.2, '#3a2860'); poly([(11, 4.2), (13.4, 2.4), (12.6, 5)], '#6a4a9a'); poly([(11, 7.8), (13.4, 9.6), (12.6, 7)], '#6a4a9a')
+        circ(11.8, 6, 1.9, '#4a3478'); circ(12.6, 5.2, .75, '#7affc8'); circ(12.6, 6.8, .75, '#7affc8')
+    return f
+for b, fn in zip(BIOMES, (sw_abyss, sw_orbit, sw_ember, sw_chasm)):
+    for k in range(2): add('SWARM_%s_%d' % (b.upper(), k), 16, 12, fn(k), 8, 6)
+
+# spitters: 26 x 20, they stop short of the dome and shoot
+def sp_abyss(k):                                                     # a squid, its siphon forward
+    def f():
+        for j in range(5):
+            y = 5 + j * 2.5; d = 1.6 * math.sin(j * 2.1 + k * math.pi)
+            col('#b85a8a'); cx.set_line_width(1.6); cx.move_to(9, y); cx.curve_to(6, y + d, 4, y - d, 0.8, y + d); cx.stroke()
+        ell(14, 10, 8, 6.6, '#c86a9a'); ell(14, 8.2, 6.4, 3.8, '#f09ac0')
+        for x, y, r in ((11, 7, 1), (14, 6, 1.2), (12, 12, 1), (9.5, 10, .9)): circ(x, y, r, '#8a3a6a', 0.7)
+        poly([(20, 7), (25, 8.4), (25, 11.6), (20, 13)], '#8a3a6a'); circ(24.4, 10, 1.3, '#7affe8')
+        circ(17, 6.6, 2, '#fff8d0'); circ(17.5, 6.6, 1, '#100818'); circ(17, 13.4, 2, '#fff8d0'); circ(17.5, 13.4, 1, '#100818')
+    return f
+def sp_orbit(k):                                                     # a gunboat
+    def f():
+        glowdot(3, 5, 4 if k else 3, '#5ac8ff'); glowdot(3, 15, 4 if k else 3, '#5ac8ff')
+        poly([(4, 2), (14, 4), (22, 8), (22, 12), (14, 16), (4, 18), (7, 10)], '#4a5474')
+        poly([(6, 4), (14, 5.4), (20, 9), (12, 10), (8, 10)], '#7a88b0')
+        rect(16, 9, 9.5, 2, '#20263a'); rect(22.5, 8.6, 3, 2.8, '#ff5a6a'); ell(13, 10, 3, 2, '#ffd84a')
+    return f
+def sp_ember(k):                                                     # a salamander that spits lava
+    def f():
+        col('#8a2a10'); cx.set_line_width(2.6); cx.move_to(8, 10); cx.curve_to(5, 6 + 8 * k, 3, 14 - 8 * k, 0.8, 10); cx.stroke()
+        for x in (9, 16):
+            for d in (-1, 1): line(x, 10, x + (2 if (k + (x > 10)) % 2 else -2), 10 + d * 7.4, '#8a2a10', 2)
+        ell(12.5, 10, 7.4, 4.6, '#c8401a'); ell(12.5, 8.6, 6, 2.4, '#ff7a3a')
+        for x in (8, 11, 14, 17): circ(x, 10, 1.1, '#ffd84a')
+        ell(20.5, 10, 4.4, 3.8, '#d84a1a'); circ(21, 7.6, 1.1, '#fff0a0'); circ(21, 12.4, 1.1, '#fff0a0'); glowdot(24, 10, 2.4, '#fff0a0', 1)
+    return f
+def sp_chasm(k):                                                     # a floating spore pod
+    def f():
+        for j in range(4):
+            d = 1.5 * math.sin(j * 1.8 + k * math.pi)
+            line(9, 5.5 + j * 3, 1, 4 + j * 4 + d, '#3a8a78', 1.2)
+        ell(13, 10, 8, 7.4, '#2a6a60'); ell(13, 8.4, 6.6, 4.8, '#4ab09a')
+        for x, y, r in ((10, 6, 1.6), (14.5, 5.4, 1.9), (12, 11, 1.5), (8.4, 10.5, 1.2), (14, 14, 1.3)): circ(x, y, r, '#c0ffe8', 0.75)
+        poly([(19, 6), (25, 8), (25, 12), (19, 14)], '#1e4a44'); circ(24, 10, 1.8, '#d0ff6a')
+    return f
+for b, fn in zip(BIOMES, (sp_abyss, sp_orbit, sp_ember, sp_chasm)):
+    for k in range(2): add('SPIT_%s_%d' % (b.upper(), k), 26, 20, fn(k), 13, 10)
+
+# brutes: 32 x 26, slow and armoured
+def legs(n, x0, dx, cy, l, k, c, w):
+    for j in range(n):
+        for d in (-1, 1):
+            s = 1.8 if (j + k + (d > 0)) % 2 else -1.8
+            x = x0 + j * dx
+            line(x, cy + d * 5, x + s, cy + d * (5 + l * .6), c, w); line(x + s, cy + d * (5 + l * .6), x + s * 1.6 - 1, cy + d * (5 + l), c, w * .8)
+def br_abyss(k):                                                     # a king crab
+    def f():
+        legs(3, 8, 4.6, 13, 7, k, '#8a3a2a', 2)
+        ell(13.5, 13, 10, 8, '#a8402a'); ell(13.5, 11.4, 8.6, 5.6, '#d86a40')
+        for x, y in ((9, 9), (13.5, 7.6), (18, 9.4), (11.6, 13), (16, 13)): circ(x, y, 1.3, '#ffb880')
+        for d in (-1, 1):
+            o = 1 if k else 0
+            line(21, 13 + d * 4, 25, 13 + d * 8, '#8a3a2a', 2.6)
+            poly([(23, 13 + d * 6), (28, 13 + d * (9.4 + o)), (31.4, 13 + d * 5), (28, 13 + d * (6 - o * .6)), (30, 13 + d * 3.2), (25, 13 + d * 4)], '#e07a4a')
+        circ(22.6, 11, 1.3, '#ffffff'); circ(22.6, 15, 1.3, '#ffffff'); circ(23, 11, .7, '#100808'); circ(23, 15, .7, '#100808')
+    return f
+def br_orbit(k):                                                     # an armoured assault walker of the pirates
+    def f():
+        legs(2, 9, 9, 13, 7, k, '#3a425c', 3)
+        rrect(4, 5, 19, 16, 4, '#4a5474'); rrect(6, 6.4, 15, 8, 3, '#7a88b0')
+        poly([(23, 7), (29, 10), (29, 16), (23, 19)], '#c83a4a'); rect(26, 11.6, 5.6, 2.8, '#20263a')
+        rect(8, 16, 11, 2.6, '#ffb040'); rect(10, 16, 2, 2.6, '#20263a'); rect(14, 16, 2, 2.6, '#20263a')
+        circ(13, 10, 2.8, '#20263a'); circ(13, 10, 1.6, '#ff4a5a')
+    return f
+def br_ember(k):                                                     # a golem of basalt
+    def f():
+        for d in (-1, 1):
+            o = 3 if (k == 0) == (d > 0) else 0
+            circ(21 + o, 13 + d * 9, 3.6, '#3a2a26'); circ(21 + o, 13 + d * 9 - .8, 2.4, '#5a4640')
+        poly([(3, 9), (8, 3), (18, 2.6), (24, 8), (24, 18), (18, 23.4), (8, 23), (3, 17)], '#3a2a26')
+        poly([(5, 9), (9, 4.8), (17, 4.4), (21, 8), (14, 12), (7, 12)], '#6a544c')
+        for p in ([(5, 12), (10, 14), (14, 12), (20, 15)], [(10, 14), (9, 20)], [(14, 12), (13, 6)], [(20, 15), (17, 21)]):
+            for q in range(len(p) - 1): line(*p[q], *p[q + 1], '#ff8a2a', 1.4)
+        circ(24.4, 10.4, 1.7, '#ffe070'); circ(24.4, 15.6, 1.7, '#ffe070')
+    return f
+def br_chasm(k):                                                     # a crystal beetle
+    def f():
+        legs(3, 8, 5, 13, 6, k, '#2a2448', 2)
+        ell(13, 13, 10.4, 8.2, '#34285c'); ell(13, 11.6, 9, 6, '#54448c'); line(3, 13, 22, 13, '#1c1636', 1.3)
+        for p in ([(7, 8), (10, 2), (12, 9)], [(12, 8), (16, 3), (17, 10)], [(8, 18), (10, 23.6), (13, 17)], [(14, 17), (17, 22), (18, 16)]):
+            poly(p, '#5ae8c8'); poly([p[0], p[1], ((p[0][0] + p[2][0]) / 2, (p[0][1] + p[2][1]) / 2)], '#b0fff0')
+        ell(23.4, 13, 4, 4.4, '#2a2048')
+        for d in (-1, 1): poly([(25, 13 + d * 2), (31, 13 + d * 3.6), (29, 13 + d * .6)], '#8a7ac8'); circ(24.4, 13 + d * 2.4, 1.1, '#c8ffe8')
+    return f
+for b, fn in zip(BIOMES, (br_abyss, br_orbit, br_ember, br_chasm)):
+    for k in range(2): add('BRUTE_%s_%d' % (b.upper(), k), 32, 26, fn(k), 15, 13)
+
+# the commanders of every fifth wave: 76 x 56
+def bo_abyss():                                                      # the kraken
+    for j in range(7):
+        y = 10 + j * 6; s = 1 if j % 2 else -1
+        for w, c in ((4.4, '#4a1a4a'), (2.4, '#8a3a7a')):
+            col(c); cx.set_line_width(w); cx.move_to(34, 14 + j * 4.6); cx.curve_to(24, y + s * 8, 14, y - s * 8, 2, 28 + (y - 28) * 1.25 + s * 3); cx.stroke()
+    ell(46, 28, 23, 20, '#5a2458'); ell(46, 24, 20, 14, '#8a3c80'); ell(44, 19, 13, 6.6, '#b45aa0')
+    for x, y, r in ((34, 18, 2.4), (41, 13, 2), (49, 14, 2.4), (36, 36, 2.4), (45, 40, 2), (54, 38, 1.8)): circ(x, y, r, '#f09ad0', 0.6)
+    for d in (-1, 1):
+        ell(59, 28 + d * 9, 5.4, 4.6, '#fff0a0'); ell(60.4, 28 + d * 9, 1.7, 4, '#180818'); glowdot(59, 28 + d * 9, 9, '#ffe84a', 0.35)
+    poly([(66, 23), (75, 28), (66, 33), (69, 28)], '#e8d8a8'); poly([(64, 24), (71, 28), (64, 32)], '#b89a60')
+def bo_orbit():                                                      # the dreadnought
+    for y in (14, 24, 32, 42): glowdot(5, y, 7, '#5ac8ff')
+    poly([(6, 6), (30, 10), (54, 18), (74, 26), (74, 30), (54, 38), (30, 46), (6, 50), (12, 28)], '#343c58')
+    poly([(9, 9), (30, 13), (54, 21), (70, 27), (40, 28), (14, 27)], '#5c6890')
+    poly([(18, 14), (30, 16), (46, 22), (30, 24), (20, 23)], '#8a98c4')
+    poly([(28, 22), (46, 24), (52, 28), (46, 32), (28, 34), (24, 28)], '#20263a'); ell(40, 28, 7, 3.4, '#ffd84a'); ell(41, 27, 4, 1.6, '#fff8d0')
+    for d in (-1, 1):
+        for x in (20, 34, 48):
+            yy = 28 + d * (15.5 - (x - 20) * .24); circ(x, yy, 3.2, '#20263a'); rect(x, yy - .9, 8, 1.8, '#c8d0e8'); circ(x, yy, 1.5, '#ff4a5a')
+    poly([(60, 24), (75, 28), (60, 32)], '#c83a4a'); line(8, 8, 52, 18.6, '#b0bce0', 1); rect(12, 37, 8, 3, '#c83a4a'); rect(23, 35.4, 6, 3, '#c83a4a')
+def bo_ember():                                                      # the magma titan
+    for d in (-1, 1):
+        circ(52, 28 + d * 20, 7.6, '#2c1a14'); circ(52, 27 + d * 20, 5.6, '#5a3c30'); line(40, 28 + d * 14, 50, 28 + d * 19, '#3a241c', 8)
+        for q in (-3, 0, 3): poly([(57, 28 + d * 20 + q - 1.2), (64, 28 + d * 20 + q), (57, 28 + d * 20 + q + 1.2)], '#e8c8a0')
+    poly([(4, 20), (14, 7), (34, 4), (50, 12), (54, 28), (50, 44), (34, 52), (14, 49), (4, 36)], '#2c1a14')
+    poly([(8, 20), (16, 10), (33, 7.6), (46, 14), (40, 25), (18, 27)], '#5e4036'); poly([(16, 12), (32, 9.6), (38, 14), (26, 19)], '#86604e')
+    for p in ([(6, 28), (18, 30), (26, 25), (38, 30), (48, 26)], [(18, 30), (16, 42), (24, 48)], [(26, 25), (28, 12)], [(38, 30), (40, 44)], [(48, 26), (46, 14)]):
+        for w, c in ((4, '#c83a10'), (2, '#ffc04a')):
+            for q in range(len(p) - 1): line(*p[q], *p[q + 1], c, w)
+    glowdot(27, 28, 9, '#ffd84a', 0.8)
+    poly([(50, 16), (66, 19), (71, 28), (66, 37), (50, 40)], '#3a241c'); poly([(52, 18), (64, 20.6), (67, 26), (54, 27)], '#6a483c')
+    for d in (-1, 1): poly([(58, 28 + d * 10), (68, 28 + d * 17), (64, 28 + d * 8)], '#e8c8a0'); ell(62, 28 + d * 5, 3, 1.8, '#fff0a0')
+    glowdot(70, 28, 5, '#ffb03a', 1)
+def bo_chasm():                                                      # the brood queen
+    for j in range(4):
+        for d in (-1, 1):
+            x = 28 + j * 7; line(x, 28 + d * 8, x + 5 - j, 28 + d * 19, '#2a2048', 3); line(x + 5 - j, 28 + d * 19, x - 2 + j * 2.4, 28 + d * 27, '#2a2048', 2.2)
+    ell(19, 28, 18, 16, '#2c2250'); ell(19, 24.6, 16, 11, '#4c3c84')
+    for x in (8, 15, 22, 29): arcline(x - 9, 28, 14.5, -0.9, 0.9, '#5ae8c8', 1.6, 0.8)
+    for x, y, r in ((11, 21, 3), (19, 18, 3.4), (26, 22, 2.6), (13, 33, 2.8), (22, 35, 3)): circ(x, y, r, '#a0ffe0', 0.5); circ(x, y, r * .5, '#e8fff8', 0.8)
+    ell(44, 28, 13, 10, '#3a2c68'); ell(44, 25.4, 11, 6, '#6a58a8')
+    poly([(38, 22), (43, 8), (48, 21)], '#5ae8c8'); poly([(46, 21), (52, 11), (54, 22)], '#8affe0'); poly([(38, 34), (43, 48), (48, 35)], '#3ab8a0'); poly([(46, 35), (52, 45), (54, 34)], '#5ae8c8')
+    ell(60, 28, 8, 8.4, '#2a2048'); ell(60, 25.6, 6.4, 4.4, '#54448c')
+    for d in (-1, 1):
+        poly([(64, 28 + d * 4), (74, 28 + d * 8), (75, 28 + d * 2.4), (70, 28 + d * 4)], '#c8b8f0')
+        circ(62, 28 + d * 3.4, 2, '#d8ff6a'); circ(57.6, 28 + d * 5.6, 1.3, '#d8ff6a')
+for b, fn in zip(BIOMES, (bo_abyss, bo_orbit, bo_ember, bo_chasm)): add('BOSS_' + b.upper(), 76, 56, fn, 38, 28)
+
+# the railgun (top-down base and gun), the mine (two blinks), the beacon (two blinks), the core's icon, the crosshair of the waves
+def rail_base():
+    poly([(6, 2), (14, 2), (18, 6), (18, 14), (14, 18), (6, 18), (2, 14), (2, 6)], '#4a3a6a')
+    poly([(7, 4), (13, 4), (16, 7), (16, 13), (13, 16), (7, 16), (4, 13), (4, 7)], '#6a58a0')
+    for k in range(4):
+        a = k * math.pi / 2; circ(10 + 6.6 * math.cos(a), 10 + 6.6 * math.sin(a), 1.2, '#ff9aff')
+    circ(10, 10, 3.2, '#241a3c')
+add('RAIL', T, T, rail_base)
+def rgun():
+    rect(0, 2, 22, 2.2, '#241a3c'); rect(0, 5.8, 22, 2.2, '#241a3c'); rect(2, 2.4, 19, 1.2, '#c8b8f0'); rect(2, 6.2, 19, 1.2, '#c8b8f0')
+    rect(5, 4.4, 17, 1.2, '#ff9aff'); circ(5, 5, 4, '#8a78c0'); circ(4.4, 4.3, 1.4, '#ffffff', 0.7)
+add('RGUN', 23, 10, rgun, 5, 5)
+def mine(k):
+    def f():
+        ell(8, 12, 7, 3, '#000000', 0.35)
+        for j in range(6):
+            a = j * math.pi / 3 + .3; line(8, 8, 8 + 7 * math.cos(a), 8 + 7 * math.sin(a), '#8a94a8', 1.4)
+        circ(8, 8, 5, '#3a4254'); circ(7.2, 7, 3.4, '#5e6a84'); circ(8, 8, 1.8, '#ff4a3a' if k else '#6a2420')
+        if k: glowdot(8, 8, 5, '#ff6a4a', 0.7)
+    return f
+for k in range(2): add('MINE_%d' % k, 16, 16, mine(k), 8, 10)
+def beacon(k):
+    def f():
+        ell(9, 26, 8, 3.4, '#000000', 0.35); poly([(2, 26), (9, 22), (16, 26), (9, 29)], '#4a5474'); poly([(4, 25), (9, 22.4), (14, 25), (9, 27.4)], '#7a88b0')
+        line(5, 25, 9, 9, '#c8d0e8', 1.4); line(13, 25, 9, 9, '#9aa4c0', 1.4); line(6.4, 19, 11.6, 19, '#9aa4c0', 1)
+        glowdot(9, 8, 8 if k else 6, '#ffd84a', 0.9 if k else 0.5); circ(9, 8, 3, '#ffb040'); circ(8.2, 7.2, 1.2, '#ffffff')
+    return f
+for k in range(2): add('BEACON_%d' % k, 18, 30, beacon(k), 9, 25)
+def ic_core():
+    poly([(7, 1), (12.6, 4), (12.6, 10), (7, 13), (1.4, 10), (1.4, 4)], '#5ae8ff'); poly([(7, 2.8), (11, 5), (11, 9), (7, 11.2), (3, 9), (3, 5)], '#123048')
+    circ(7, 7, 2.6, '#ffd84a'); circ(6.4, 6.4, 1, '#ffffff')
+add('IC_CORE', 14, 14, ic_core)
+def ic_foe():
+    ell(7, 6, 5.6, 5, '#ff6a5a'); rect(4, 8, 6, 4, '#ff6a5a'); circ(4.8, 6, 1.6, '#200808'); circ(9.2, 6, 1.6, '#200808')
+    for x in (5, 7, 9): line(x, 10, x, 12.4, '#200808', .9)
+add('IC_FOE', 14, 14, ic_foe)
+
 # ---------------------------------------------------------------- HUD icons (14x14)
 I = 14
 def ic_credit():
@@ -747,7 +968,7 @@ def logo():
     rect(x0, 76, ext[4], 2, '#5ae8ff', 0.8)
 
 # second region of the atlas below the backgrounds
-shelf.update(x=BGW + 1, y=290, h=0, x0=BGW + 1)
+shelf.update(x=BGW + 1, y=max(290, shelf['y'] + shelf['h'] + 1), h=0, x0=BGW + 1)
 add('LOGO', 400, 84, logo)
 font_first = len(regions)
 for c in range(32, 127):

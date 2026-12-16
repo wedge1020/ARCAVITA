@@ -552,7 +552,8 @@ function draw_tile_extras()
                 tesla_glow(j, sx, sy, 0.6 + 0.02 * tur_l[j])
             else
                 if enemy_n == 0 then tur_ang[j] = tur_ang[j] + 6 end
-                if dk == 1 then ioports.gpu.region = R_GUN elseif dk == 2 then ioports.gpu.region = R_MGUN else ioports.gpu.region = R_FGUN end
+                if dk == 1 then ioports.gpu.region = R_GUN elseif dk == 2 then ioports.gpu.region = R_MGUN
+                elseif dk == 5 then ioports.gpu.region = R_RGUN else ioports.gpu.region = R_FGUN end
                 local gl = tur_l[j]
                 if gl > 0 then gun_tint(gl) end
                 ioports.gpu.x = sx
@@ -566,9 +567,9 @@ function draw_tile_extras()
 end
 
 -- The colour of a kind of defence's range ring
-DEF_COLR = { 255, 255, 255, 90 }
-DEF_COLG = { 80, 170, 240, 200 }
-DEF_COLB = { 80, 60, 90, 255 }
+DEF_COLR = { 255, 255, 255, 90, 230 }
+DEF_COLG = { 80, 170, 240, 200, 130 }
+DEF_COLB = { 80, 60, 90, 255, 255 }
 
 -- Overlay colours, one translucent square per tile.
 function overlay_color(i)
@@ -668,7 +669,8 @@ function draw_enemies()
                     zrot()
                 else
                     local reg = R_PIRATE
-                    if kind == EK_LEVI then reg = R_LEVI_0 + (anim // 16) % 2
+                    if kind >= EK_SWARM then reg = df_region(kind, anim + k * 5)
+                    elseif kind == EK_LEVI then reg = R_LEVI_0 + (anim // 16) % 2
                     elseif kind == EK_WORM then reg = R_WORM_H
                     elseif kind == EK_CRAWL then reg = R_CRAWL_0 + (anim // 3 + k) % 2 end
                     local ang = math.atan2(float(svy), float(svx))
@@ -692,7 +694,16 @@ function draw_enemies()
                     ioports.gpu.angle = ang
                     zrot()
                     -- health pip for the big ones
-                    if kind == EK_LEVI or kind == EK_WORM then
+                    if kind >= EK_BRUTE then
+                        -- (a wave's: the bar is longer for a commander, and full at what it came with)
+                        local w = 18
+                        if kind == EK_BOSS then w = 60 end
+                        col(20, 10, 16, 180)
+                        box(sx - zm_s(w // 2), sy - zm_s(w // 4 + 14), zm_s(w), max_i(2, zm_s(3)))
+                        col(255, 60, 60, 230)
+                        box(sx - zm_s(w // 2), sy - zm_s(w // 4 + 14), zm_s(clamp(e_hp[k] * w // max_i(e_tx[k], 1), 1, w)), max_i(2, zm_s(3)))
+                        col_white()
+                    elseif kind == EK_LEVI or kind == EK_WORM then
                         col(255, 60, 60, 220)
                         box(sx - zm_s(12), sy - zm_s(24), zm_s(min_i(24, e_hp[k] * 24 // 60 + 1)), max_i(2, zm_s(3)))
                         col_white()
@@ -857,6 +868,16 @@ function draw_fx()
                 ioports.gpu.draw("zoom")
                 ioports.gpu.blending("alpha")
                 col_white()
+            elseif kind == FX_RAIL then
+                -- the railgun's shot: a wide violet stroke that narrows to a white one
+                w2s(fx_x2[k], fx_y2[k])
+                local ex = sc_x
+                local ey = sc_y
+                gun_muzzle(5, sx, sy, ex, ey)
+                for j = -2, 2 do
+                    if iabs(j) * 5 < t then draw_beam_seg(gm_x, gm_y + j, ex, ey + j, 235, 140, 255, t * 12) end
+                end
+                draw_beam_seg(gm_x, gm_y, ex, ey, 255, 255, 255, t * 18)
             elseif kind == FX_ARC then
                 -- a jagged arc from the coil's head to the victim
                 w2s(fx_x2[k], fx_y2[k])
@@ -958,6 +979,8 @@ function draw_world_top()
     dm_draw_front()
     ioports.gpu.texture = atlas
     draw_pips()
+    df_draw_dirs()
+    xt_draw()
     draw_enemies()
     draw_fx()
     draw_threat_arrows()

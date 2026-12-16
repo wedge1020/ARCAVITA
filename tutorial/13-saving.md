@@ -169,10 +169,12 @@ function settings_load()
     set_click = (w >> 8) & 1
     set_tut = (w >> 9) & 1
     set_lang = (w >> 12) & 15
+    if set_lang >= LANG_N then set_lang = 0 end         -- (a language this version does not know: English)
+    for b = 1, BIOME_COUNT do df_best[b] = (memcard[2] >> (b * 8 - 8)) & 255 end
 end
 ```
 
-Word 0 is a magic number (`ARS1`), word 1 packs the fields (bits 0 to 3 music, 4 to 7 effects, 8 click mode, 9 whether the in-game tutorial has been finished, 12 to 15 the language, chapter 18), and words 2 to 7 are reserved. A new setting takes a few spare bits and never a word of its own, and a card without the magic gives the defaults. As everywhere, `card_ok()` is called right before the access. The record is saved when the options menu is closed (`set_dirty`), not at every step of a volume bar.
+Word 0 is a magic number (`ARS1`), word 1 packs the fields (bits 0 to 3 music, 4 to 7 effects, 8 click mode, 9 whether the in-game tutorial has been finished, 12 to 15 the language, chapter 18), word 2 the most waves beaten at each site in the DEFEND mode (chapter 19), 8 bits each, and words 3 to 7 are reserved. A new setting takes a few spare bits of word 1 or a reserved word, and a card without the magic gives the defaults. As everywhere, `card_ok()` is called right before the access. The record is saved when the options menu is closed (`set_dirty`), not at every step of a volume bar.
 
 ## The menus
 

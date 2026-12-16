@@ -18,7 +18,7 @@ A console game is a loop that runs once per frame: read the input, change the st
 A v32lua program can write `main()` and loop itself, calling `system.wait()` once per frame. The game uses the other form: it defines `init()`, which the runtime calls once, and `game_loop()`, which it calls once per frame and which ends with the wait. That keeps the frame boundary out of the game's code.
 
 ```lua
--- arcavita.lua
+-- ARCAVITA.lua
 gs = GS_TITLE
 
 function init()
@@ -39,7 +39,7 @@ end
 `init()` does everything that must happen once, in dependency order: define the regions of both textures (chapter 3), build the trig table (chapter 5), allocate every array (chapter 6, `map_alloc` and `events_alloc` fill the arrays so they never grow later), find the arrays' storage for the assembly passes (chapter 14), build the dome's strips, set the volume, and enter the title screen.
 
 ```lua
--- arcavita.lua
+-- ARCAVITA.lua
 function game_loop()
     anim = anim + 1
     input_read()
@@ -95,6 +95,7 @@ GS_SLOTS = 2
 GS_HELP = 3
 GS_PLAY = 4
 GS_LOST = 5
+GS_WON = 6                     -- DEFEND: the goal is reached (df_win)
 ```
 
 Every state has an update function that reads its own input, changes `gs` when it must, and draws its own screen. That is all a state machine needs here. The edges of the graph:
@@ -124,7 +125,9 @@ function start_play(fresh)
         events_reset()
         net_update()
         turrets_rebuild()
-        say(TXT_WELCOME .. BIOME_NAME[biome] .. TXT_WELCOME_B, 1)
+        -- ...
+            say(TXT_WELCOME .. BIOME_NAME[biome] .. TXT_WELCOME_B, 1)
+        end
     end
     camera_update(true)
     play_music(biome_music(biome))

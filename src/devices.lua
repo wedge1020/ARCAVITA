@@ -2,7 +2,7 @@
 --
 -- The console has only gamepads; the keyboard and the mouse arrive disguised as gamepads (the v32io adapter, or an
 -- emulator with the v32kbd / v32mouse devices): the keyboard on port 2 (the emulator's Gamepad 3), the mouse on
--- port 3 (Gamepad 4); `--#keyboard 2` and `--#mouse 3` in arcavita.lua say so. The gamepad on port 0 keeps working
+-- port 3 (Gamepad 4); `--#keyboard 2` and `--#mouse 3` in ARCAVITA.lua say so. The gamepad on port 0 keeps working
 -- exactly as before and all three can be used together.
 --
 -- How: input_read() fills IN_* from the gamepad; dev_update() then runs the devices and merges what they press
@@ -115,6 +115,13 @@ function dev_hint()
     local d = dev_last
     if d == 1 and not kb_on then d = 0 end
     if d == 2 and not mo_on then d = 0 end
+    if md_ai then
+        if cur_state == 2 then
+            if m_type[idx(cur_x, cur_y)] == TOOL_TYPE[tool] then return HINT_UPG[d + 1] end
+            return HINT_UPG_ANY[d + 1]
+        end
+        return HINT_D[d + 1]
+    end
     if inside(cur_x, cur_y) then
         local t = m_type[idx(cur_x, cur_y)]
         if cur_state == 2 then
@@ -235,7 +242,8 @@ function kb_hotkey(code, ctrl)
     elseif code == 93 then k = 15                             -- ]
     elseif code == 59 then k = 16 end                         -- ;
     if k > 0 and not ctrl then
-        if select_tool(k) and menu == MENU_BUILD then menu_close() end
+        if k > tl_n then return end
+        if select_tool(tl_k[k]) and menu == MENU_BUILD then menu_close() end
         return
     end
     if menu ~= MENU_NONE then return end
@@ -250,6 +258,7 @@ function kb_hotkey(code, ctrl)
     elseif code == 114 and not ctrl then zoom_cursor(1)       -- R  zoom in
     elseif code == 102 and not ctrl then zoom_cursor(-1)      -- F  zoom out
     elseif code == 112 and not ctrl then dev_pause()          -- P
+    elseif code == 110 and not ctrl and md_waves then wv_call()       -- N  the next wave, now
     elseif code == 118 and not ctrl then toggle_view()        -- V
     elseif code == 117 and not ctrl then                      -- U  upgrade what is under the cursor
         if inside(cur_x, cur_y) then upgrade_tile(idx(cur_x, cur_y), cur_x, cur_y) end
@@ -344,8 +353,8 @@ end
 function mo_tool_at(x, y)
     if y < PANEL_Y or y >= PANEL_Y + 28 or x < 2 then return 0 end
     local k = (x - 2) // STRIP_DX + 1
-    if k > TOOL_COUNT then return 0 end
-    return k
+    if k > tl_n then return 0 end
+    return tl_k[k]
 end
 
 -- A click on one of the buttons at the side of the map.
@@ -354,7 +363,7 @@ function mo_press_button(k)
         menu_open(MENU_PAUSE)
     elseif k == 2 then
         menu_open(MENU_BUILD)
-        menu_sel = tool
+        menu_sel = max_i(tl_slot(tool), 1)
     elseif k == 3 then
         info_on = not info_on
         snd(snd_click)
@@ -392,7 +401,8 @@ end
 function mo_play(ml, mm, mr, pl, pm, pr_)
     mo_btn = mo_button_at(mo_x, mo_y)
     local on_panel = tu_over(mo_x, mo_y)                  -- the tutorial's panel lies over the map
-    local on_map = mo_y >= VIEW_Y0 and mo_y < PANEL_Y and mo_btn == 0 and not on_panel
+    local on_banner = md_waves and mo_x >= DF_BX and mo_x < DF_BX + DF_BW and mo_y >= DF_BY and mo_y < DF_BY + 16
+    local on_map = mo_y >= VIEW_Y0 and mo_y < PANEL_Y and mo_btn == 0 and not on_panel and not on_banner
     mo_tool = 0
     if mo_y >= PANEL_Y then mo_tool = mo_tool_at(mo_x, mo_y) end
     -- Tab held: moving the pointer pans the view (the map follows it, as when it is dragged); the cursor, the clicks and
@@ -420,6 +430,8 @@ function mo_play(ml, mm, mr, pl, pm, pr_)
         elseif mo_y < 22 and mo_x >= 590 then
             speed = (speed + 1) % 4
             snd(snd_click)
+        elseif on_banner then
+            wv_call()
         elseif on_panel then
             if tu_wait then mv_h[VB_A] = true end            -- (a click on it goes on)
         elseif on_map and not panning then
@@ -466,9 +478,9 @@ function mo_play(ml, mm, mr, pl, pm, pr_)
             local t = m_type[idx(mo_tx, mo_ty)]
             local k = 0
             if t == T_CORR then k = 2
-            elseif t >= T_HAB and t <= T_TESLA and t ~= T_HUB and t ~= T_RUBBLE then k = TYPE_TOOL[t + 1]
+            elseif t >= T_HAB and t <= T_RAIL and t ~= T_HUB and t ~= T_RUBBLE then k = TYPE_TOOL[t + 1]
             elseif t == T_RUBBLE then k = TOOL_BULLDOZE end
-            if k > 0 then select_tool(k) end
+            if k > 0 and tl_slot(k) > 0 then select_tool(k) end
         end
     end
     -- the pointer at the edge of the screen scrolls the map
@@ -542,8 +554,14 @@ function mo_screen(ml, mr, pl, pr_)
         end
     elseif gs == GS_BIOME then
         if ml and not pl then
-            if mo_x >= 90 and mo_x < 243 and mo_y >= 60 and mo_y < 260 then mv_h[VB_LEFT] = true
-            elseif mo_x >= 397 and mo_x < 550 and mo_y >= 60 and mo_y < 260 then mv_h[VB_RIGHT] = true
+            local md = site_mode_at(mo_x, mo_y)
+            if md >= 0 then
+                if md ~= mode_sel then
+                    mode_sel = md
+                    snd(snd_click)
+                end
+            elseif mo_x >= 90 and mo_x < 243 and mo_y >= 110 and mo_y < 300 then mv_h[VB_LEFT] = true
+            elseif mo_x >= 397 and mo_x < 550 and mo_y >= 110 and mo_y < 300 then mv_h[VB_RIGHT] = true
             else mv_h[VB_A] = true end
         end
         if mr and not pr_ then mv_h[VB_B] = true end

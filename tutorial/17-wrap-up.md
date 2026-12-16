@@ -38,12 +38,12 @@ make
 ls -l bin
 ```
 
-`bin/arcavita.v32` is the compiler's output, and `bin/arcavitaOpt.v32` is the same program after `v32opt -L lua -O3`. Chapter 14 measured the difference: about 3 points of CPU in the scripted run, and 100 KB less program. The Makefile builds the second one only if `v32opt` is in the PATH, and says so when it skips it.
+`bin/ARCAVITA.v32` is the compiler's output, and `bin/ARCAVITAOpt.v32` is the same program after `v32opt -L lua -O3`. Chapter 14 measured the difference: about 3 points of CPU in the scripted run, and 100 KB less program. The Makefile builds the second one only if `v32opt` is in the PATH, and says so when it skips it.
 
 Three things to know about the files:
 
 - **They are big.** Each is about 196 MB, nearly all of it music: the five `.m4a` tracks are decoded by `MEDIAtoVIRCON` into the console's own sound format, which is much larger than the compressed files. The cartridge format has room for it, but a build needs the five tracks to exist (the README says the build scripts expect them), and disk space.
-- **The build scripts are generated.** `v32lua` wrote `Make.sh`, `Make.bat` and a `Makefile` from the hints at the top of `arcavita.lua`, and leaves a Makefile it did not write alone. The game's Makefile has a few hand-written rules (the optimized cartridge, `archive:`), so a new sound hint means regenerating the scripts and putting those rules back, as the README warns.
+- **The build scripts are generated.** `v32lua` wrote `Make.sh`, `Make.bat` and a `Makefile` from the hints at the top of `ARCAVITA.lua`, and leaves a Makefile it did not write alone. The game's Makefile has a few hand-written rules (the optimized cartridge, `archive:`), so a new sound hint means regenerating the scripts and putting those rules back, as the README warns.
 - **Keyboard and mouse are optional.** A cartridge with `--#keyboard 2` and `--#mouse 3` still plays with a gamepad on port 0, and the emulator's own *Gamepad 3* and *Gamepad 4* must be set to the v32io devices for the extra controls to work.
 
 The XML that describes the cartridge (title, version, the textures and sounds) is generated too, from the same hints (`--#title`, `--#version`, `--#texture`, `--#sound`), so there is no hand-written file to keep in step.
@@ -52,15 +52,14 @@ The XML that describes the cartridge (title, version, the textures and sounds) i
 
 What is not finished, kept in one list so that it is not forgotten. Each is from a chapter above, and none stops the game from working.
 
-1. **The game over screen makes garbage every frame** (chapter 14): about 213 words a frame, and a collection every 307 frames or so. Fix: build the two lines once on entry.
-2. **A paused game does not update the network** (chapter 16): `sim_step` returns at speed 0 before `net_update()`, so corridors built while paused change connectivity only after resuming. Fix: move the check after the update, or call `net_update()` when `net_dirty` is set in the paused case.
-3. **A press can be lost when a frame overruns** (chapter 4): the code reads `IN_B == -1` (the release of B shows the info panels) and `pr()` tests for `== 1`. A frame that takes twice its time makes the counter skip that value. In play the frames stay far below the budget, but a load does reach 100% for a few frames (chapter 14), and so the problem is real there.
-4. **The help text numbers the ports from 1** (chapter 10): it says "Gamepad 3" and "Gamepad 4", as the emulator's menus do, while the source and the README say ports 2 and 3. Both are right in their own convention, and the reader has to know which is which. A line in the help screen would settle it.
-5. **A pick in the isometric view takes the floor diamond** (chapter 10): clicking the top of a tall building picks the tile behind it.
-6. **The glow colours and the generator's palette are two lists** (chapter 12), kept by hand.
-7. **A weak checksum and one copy** (chapter 13): the save is as safe as a power cut can be made with one area per slot. An interrupted save loses that slot's previous colony.
-8. **A global name clash was fixed once, with no record of what collided** (chapter 14). A search for a new global name across the source is the only defence there is.
-9. **Everything was run in one emulator** (chapter 16).
+1. **A paused game does not update the network** (chapter 16): `sim_step` returns at speed 0 before `net_update()`, so corridors built while paused change connectivity only after resuming. Fix: move the check after the update, or call `net_update()` when `net_dirty` is set in the paused case.
+2. **A press can be lost when a frame overruns** (chapter 4): the code reads `IN_B == -1` (the release of B shows the info panels) and `pr()` tests for `== 1`. A frame that takes twice its time makes the counter skip that value. In play the frames stay far below the budget, but a load does reach 100% for a few frames (chapter 14), and so the problem is real there.
+3. **The help text numbers the ports from 1** (chapter 10): it says "Gamepad 3" and "Gamepad 4", as the emulator's menus do, while the source and the README say ports 2 and 3. Both are right in their own convention, and the reader has to know which is which. A line in the help screen would settle it.
+4. **A pick in the isometric view takes the floor diamond** (chapter 10): clicking the top of a tall building picks the tile behind it.
+5. **The glow colours and the generator's palette are two lists** (chapter 12), kept by hand.
+6. **A weak checksum and one copy** (chapter 13): the save is as safe as a power cut can be made with one area per slot. An interrupted save loses that slot's previous colony.
+7. **A global name clash was fixed once, with no record of what collided** (chapter 14). A search for a new global name across the source is the only defence there is.
+8. **Everything was run in one emulator** (chapter 16).
 
 ## Ideas to extend
 
@@ -88,6 +87,6 @@ These appeared in several chapters, which is why they are listed again.
 
 ## Where to go next
 
-The code of the game is in `src/`, 15 files of 67 to 771 lines; `arcavita.lua` is the entry point and the place where the hints are. `README.md` in the game's folder is a reference for the controls, the formats and the tools. If you want to read one file after this book, read `events.lua`: it is the one that mixes the most of the ideas, and the one that is most fun to change.
+The code of the game is in `src/`, 15 files of 67 to 771 lines; `ARCAVITA.lua` is the entry point and the place where the hints are. `README.md` in the game's folder is a reference for the controls, the formats and the tools. If you want to read one file after this book, read `events.lua`: it is the one that mixes the most of the ideas, and the one that is most fun to change.
 
 Previous: [16. Testing headless](16-testing-headless.md). Next: [18. Translations](18-translations.md). Back to the [README](README.md).

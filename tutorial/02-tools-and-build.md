@@ -18,7 +18,7 @@ Before any game code there has to be a way to turn a folder of Lua, PNG and WAV 
 
 | Tool | What it does | Version used here |
 |---|---|---|
-| `v32lua` | the compiler: `.lua` to `.asm`, plus the cartridge XML and the build scripts | 20261214-dev |
+| `v32lua` | the compiler: `.lua` to `.asm`, plus the cartridge XML and the build scripts | 20261215-dev |
 | `v32as` | assembler: `.asm` to `.vbin`. Writes the same bytes as the stock `assemble` | 20261207 |
 | `v32opt` | optimizer: rewrites an `.asm` to run faster | 20261214-dev |
 | `v32sim` | headless simulator: runs a `.v32` cartridge, takes screenshots, scripts the gamepad, measures cycles | 20261213-dev |
@@ -44,7 +44,7 @@ make install        # copies the binary to ~/bin (or ~/bin/bin.<arch> if that ex
 Check the PATH and the versions:
 
 ```sh
-v32lua --version      # v32lua 20261214-dev
+v32lua --version      # v32lua 20261215-dev
 v32as --version       # v32as 20261207-release
 v32opt --version      # 20261214-dev
 v32sim -V             # v32sim 20261213-dev
@@ -116,7 +116,7 @@ A hint the compiler cannot read is never dropped in silence: a bad `--#texture`,
 ARCAVITA's header lists two textures (the flat atlas, and the isometric atlas that was appended later) and sixteen sounds. Hints are **positional**: a new sound goes at the end, or every id after it changes.
 
 ```lua
--- arcavita.lua
+-- ARCAVITA.lua
 --#texture atlas "assets/atlas.png"
 -- The isometric sprites (tools/make_iso.py): appended after the atlas, texture ids follow the order.
 --#texture isotex "assets/iso.png"
@@ -152,7 +152,7 @@ make                                   # now: MEDIAtoVIRCON assets/beep.m4a -o o
 
 The second `make` picks up the `.m4a` without running `v32lua` again, because the Makefile chooses the rule with `$(wildcard assets/beep.m4a)`, `Make.sh` tests `[ -f assets/beep.m4a ]` and `Make.bat` tests `if exist`. (This was checked while writing this chapter: the first build converts the `.wav`, the second the `.m4a`.) Before v32lua 20261214-dev, the choice was frozen when the scripts were written, and dropping the new file in changed nothing until the compiler ran again.
 
-The music is the reason the finished cartridge is large: the converter turns each 3 to 4 MB `.m4a` into raw sound, and `bin/arcavita.v32` is about 196 MB.
+The music is the reason the finished cartridge is large: the converter turns each 3 to 4 MB `.m4a` into raw sound, and `bin/ARCAVITA.v32` is about 196 MB.
 
 ## The optimized twin
 
@@ -169,12 +169,12 @@ v32opt -L lua -O3 -o obj/helloOpt.asm obj/hello.asm
 Everything above applies unchanged to the game:
 
 ```sh
-cd arcavita
-make                      # bin/arcavita.v32 and bin/arcavitaOpt.v32
+cd ARCAVITA
+make                      # bin/ARCAVITA.v32 and bin/ARCAVITAOpt.v32
 ./Make.sh                 # the same without make
 ```
 
-Its `arcavita.lua` is the same kind of file as `hello.lua`, with two textures, sixteen sounds and sixteen `--#include` lines (chapter 1). The assets come from two generators that you run by hand when you change the art or the sounds (chapter 3):
+Its `ARCAVITA.lua` is the same kind of file as `hello.lua`, with two textures, sixteen sounds and sixteen `--#include` lines (chapter 1). The assets come from two generators that you run by hand when you change the art or the sounds (chapter 3):
 
 ```sh
 python3 tools/make_atlas.py       # assets/atlas.png, src/atlas.lua

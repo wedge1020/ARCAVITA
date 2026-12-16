@@ -12,8 +12,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 plain = '--plain' in sys.argv
-ROM = os.path.join(ROOT, 'bin', 'arcavita.v32' if plain else 'arcavitaOpt.v32')
-ASM = open(os.path.join(ROOT, 'obj', 'arcavita.asm' if plain else 'arcavitaOpt.asm')).read()
+ROM = os.path.join(ROOT, 'bin', 'ARCAVITA.v32' if plain else 'ARCAVITAOpt.v32')
+ASM = open(os.path.join(ROOT, 'obj', 'ARCAVITA.asm' if plain else 'ARCAVITAOpt.asm')).read()
 ADDR = dict(re.findall(r'^%define\s+var_(\S+)\s+(0x[0-9A-Fa-f]+)\s*$', ASM, re.M))
 VARS = ['cur_x', 'cur_y', 'iso_rot', 'view_mode', 'menu', 'gs', 'zm_lv', 'overlay']
 

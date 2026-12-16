@@ -28,6 +28,10 @@ e_tx = {}
 e_ty = {}
 e_slow = {}      -- frames left of a tesla coil's slowing (the enemy then acts every other frame)
 enemy_n = 0
+la_n = 0          -- the attackers of this frame (turrets_update): number, enemy index, position in pixels
+la_k = {}
+la_x = {}
+la_y = {}
 def_kills = 0     -- enemies destroyed by defences since the cartridge started (for the tests)
 
 fx_on = {}
@@ -156,6 +160,9 @@ function events_alloc()
         e_tx[k] = 0
         e_ty[k] = 0
         e_slow[k] = 0
+        la_k[k] = 0
+        la_x[k] = 0
+        la_y[k] = 0
     end
     for k = 1, FX_MAX do
         fx_on[k] = false
@@ -197,6 +204,7 @@ function fx_spawn(kind, x, y, x2, y2)
             elseif kind == FX_FLAK then fx_t[k] = 4
             elseif kind == FX_PULSE then fx_t[k] = 16
             elseif kind == FX_ARC then fx_t[k] = 6
+            elseif kind == FX_RAIL then fx_t[k] = 14
             else fx_t[k] = 12 end
             return
         end
@@ -230,9 +238,9 @@ function enemy_new(kind, x, y, hp)
             e_t[k] = 0
             e_a[k] = 0
             e_ph[k] = 0
-            e_tx[k] = 0
             e_ty[k] = 0
             e_slow[k] = 0
+            e_tx[k] = hp                    -- (what it came with: the health bar's full length; a falling one gets its target here)
             enemy_n = enemy_n + 1
             return k
         end
@@ -254,7 +262,17 @@ function enemy_kill(k, by_turret)
             elseif kind == EK_WORM then bounty = 250
             elseif kind == EK_PIRATE then bounty = 120
             elseif kind == EK_CRAWL then bounty = 15 end
+            if md_waves then
+                bounty = WV_BOUNTY[kind]
+                df_kills = df_kills + 1
+                if kind == EK_BOSS then
+                    snd(snd_boom)
+                    shake_t = 40
+                    say(BOSS_NAME[biome] .. TXT_BOUNTY .. fmt_cr(bounty) .. ".", 4)
+                end
+            end
             credits = credits + bounty
+            if md_waves then return end
             if kind == EK_LEVI or kind == EK_WORM or kind == EK_PIRATE then
                 snd(snd_boom)
                 say(BOUNTY_NAME[kind] .. TXT_BOUNTY .. fmt_cr(bounty) .. ".", 4)
@@ -293,6 +311,8 @@ function enemy_lift(k)
         alt = (iabs(e_x[k] // 16 - e_tx[k]) + iabs(e_y[k] // 16 - e_ty[k])) // 4
         if alt > 90 then alt = 90 end
         alt = alt + 4
+    elseif kind >= EK_SWARM then
+        alt = DF_ALT[(kind - EK_SWARM) * 4 + biome]
     end
     return alt * 5 // 4
 end
@@ -500,7 +520,7 @@ end
 
 function events_monthly()
     if ev_cooldown > 0 then ev_cooldown = ev_cooldown - 1 end
-    if event_active or ev_cooldown > 0 or month_total < 14 or tu_on then return end
+    if event_active or ev_cooldown > 0 or month_total < 14 or tu_on or md_waves then return end
     local chance = 3 + pop // 500
     if chance > 15 then chance = 15 end
     if math.random(100) <= chance then
@@ -512,15 +532,22 @@ end
 
 -- ------------------------------------------------------------ per frame
 function spawn_projectile()
+    local kind = EK_METEOR
+    if event_kind == EV_CAVEIN then kind = EK_ROCK elseif event_kind == EV_ERUPT then kind = EK_LAVA end
+    spawn_rain(kind)
+end
+
+-- One meteor, lava bomb or rock on its way to somewhere in the dome: the enemy's number, 0 when there was no room
+function spawn_rain(kind)
     random_dome_point()
     local tx = rnd_px
     local ty = rnd_py
     local k = 0
-    if event_kind == EV_CAVEIN then
+    if kind == EK_ROCK then
         -- from the cavern roof, straight above the dome
         k = enemy_new(EK_ROCK, tx + math.random(-30, 30), DOME_CY - dome_px() - 90, 3)
         if k > 0 then enemy_aim(k, tx, ty, 46) end
-    elseif event_kind == EV_ERUPT then
+    elseif kind == EK_LAVA then
         -- from the volcanoes, below the dome
         local a = 64 + math.random(-40, 40)
         local d = dome_px() + 380
@@ -536,6 +563,7 @@ function spawn_projectile()
         e_tx[k] = tx
         e_ty[k] = ty
     end
+    return k
 end
 
 function enemy_bolt(from_k)
@@ -553,6 +581,9 @@ function update_enemy(k)
     e_t[k] = e_t[k] + 1
     local t = e_t[k]
     local dpx = dome_px()
+    if xt_c[XT_BEACON] > 0 and e_ph[k] == 0 and DF_LURE[kind] == 1 then
+        if xt_lure(k, kind) then return end
+    end
     if kind == EK_METEOR or kind == EK_LAVA or kind == EK_ROCK then
         e_x[k] = e_x[k] + e_vx[k]
         e_y[k] = e_y[k] + e_vy[k]
@@ -574,6 +605,7 @@ function update_enemy(k)
             fx_spawn(FX_EXPL, px, py, 0, 0)
             damage_tile_at(px, py, 1)
             damage_tile_at(px + math.random(-20, 20), py + math.random(-20, 20), 0)
+            df_breach(kind)
             shake_t = max_i(shake_t, 8)
             snd(snd_boom)
             enemy_kill(k, false)
@@ -589,6 +621,7 @@ function update_enemy(k)
                 edge_toward(px, py, 14)
                 damage_tile_at(edge_px, edge_py, 0)
                 fx_spawn(FX_EXPL, edge_px, edge_py, 0, 0)
+                df_breach(kind)
             end
             enemy_kill(k, false)
         elseif t > 400 then
@@ -598,7 +631,7 @@ function update_enemy(k)
         local orbit = dpx + 70
         if e_ph[k] == 0 then
             -- close in
-            enemy_aim(k, DOME_CX, DOME_CY, 40)
+            if t % 8 == 1 or not md_waves then enemy_aim(k, DOME_CX, DOME_CY, 40) end
             e_x[k] = e_x[k] + e_vx[k]
             e_y[k] = e_y[k] + e_vy[k]
             if enemy_d2(k) <= orbit * orbit then
@@ -629,7 +662,7 @@ function update_enemy(k)
             e_x[k] = nx
             e_y[k] = ny
             if (t + k * 37) % 110 == 0 then enemy_bolt(k) end
-            if t > 1500 then e_ph[k] = 2 end
+            if t > 1500 and not md_waves then e_ph[k] = 2 end
         else
             local px = e_x[k] // 16
             local py = e_y[k] // 16
@@ -644,7 +677,7 @@ function update_enemy(k)
     elseif kind == EK_CRAWL then
         if e_ph[k] == 0 then
             -- skitter toward the dome
-            enemy_aim(k, DOME_CX, DOME_CY, 26)
+            if t % 8 == 1 or not md_waves then enemy_aim(k, DOME_CX, DOME_CY, 26) end
             e_x[k] = e_x[k] + e_vx[k] + sinb(t * 9 + k * 40) * 5 // 1024
             e_y[k] = e_y[k] + e_vy[k] + sinb(t * 7 + k * 90) * 5 // 1024
             local stop = dpx + 6
@@ -659,9 +692,10 @@ function update_enemy(k)
                     edge_toward(px, py, 14)
                     damage_tile_at(edge_px, edge_py, 0)
                     fx_spawn(FX_SPARK, edge_px, edge_py, 0, 0)
+                    df_breach(kind)
                 end
             end
-            if t > 1500 then e_ph[k] = 2 end
+            if t > 1500 and not md_waves then e_ph[k] = 2 end
         else
             local px = e_x[k] // 16
             local py = e_y[k] // 16
@@ -681,7 +715,7 @@ function update_enemy(k)
             sp = 15
         end
         if e_ph[k] == 0 then
-            enemy_aim(k, DOME_CX, DOME_CY, sp)
+            if t % 8 == 1 or not md_waves then enemy_aim(k, DOME_CX, DOME_CY, sp) end
             e_x[k] = e_x[k] + e_vx[k]
             e_y[k] = e_y[k] + e_vy[k]
             if enemy_d2(k) <= stop * stop then
@@ -706,9 +740,11 @@ function update_enemy(k)
                     damage_tile_at(edge_px + math.random(-24, 24), edge_py + math.random(-24, 24), 0)
                     fx_spawn(FX_EXPL, edge_px, edge_py, 0, 0)
                     snd(snd_boom)
+                    df_breach(kind)
                 end
             end
-            if (kind == EK_LEVI and t > 1800) or (kind == EK_WORM and t > 1600) then e_ph[k] = 2 end
+            -- (the raiders of a wave never give up)
+            if not md_waves and ((kind == EK_LEVI and t > 1800) or (kind == EK_WORM and t > 1600)) then e_ph[k] = 2 end
         else
             local px = e_x[k] // 16
             local py = e_y[k] // 16
@@ -720,6 +756,8 @@ function update_enemy(k)
                 enemy_n = enemy_n - 1
             end
         end
+    else
+        df_enemy(k, kind, t, dpx)
     end
 end
 
@@ -732,20 +770,21 @@ end
 -- Defence j (kind dk) fires if there is something in its range; returns the frames until it can fire again (0: it did
 -- not fire and looks again next frame). dk: 1 turret (a beam at the nearest), 2 missile battery (a missile at the
 -- toughest, with splash), 3 flak (a short tracer at the nearest light target), 4 tesla coil (hurts and slows everything
--- in range).
+-- in range), 5 railgun (at the toughest, through everything in the line of its shot).
 function defence_fire(j, dk)
     local di = (dk - 1) * 3 + tur_l[j] + 1
     local tx = tur_x[j]
     local ty = tur_y[j]
     local r2 = tur_r[j] * tur_r[j]
-    local hb = (dk - 1) * 8
+    local hb = (dk - 1) * EK_COUNT
     local dmg = DEF_DMG[di]
     if dk == 4 then
         local n = 0
-        for k = 1, ENEMY_MAX do
+        for q = 1, la_n do
+            local k = la_k[q]
             if e_on[k] then
-                local dx = e_x[k] // 16 - tx
-                local dy = e_y[k] // 16 - ty
+                local dx = la_x[q] - tx
+                local dy = la_y[q] - ty
                 if dx * dx + dy * dy <= r2 then
                     n = n + 1
                     if n <= 5 then
@@ -757,7 +796,10 @@ function defence_fire(j, dk)
                 end
             end
         end
-        if n == 0 then return 0 end
+        if n == 0 then
+            if md_waves then return 6 + j % 4 end
+            return 0
+        end
         fx_spawn(FX_PULSE, tx, ty, tur_r[j], 0)
         tur_ang[j] = 14
         if laser_cd == 0 then
@@ -768,14 +810,16 @@ function defence_fire(j, dk)
     end
     local best = 0
     local bd = r2 + 1
-    if dk == 2 then bd = -1 end
-    for k = 1, ENEMY_MAX do
+    local tough = dk == 2 or dk == 5
+    if tough then bd = -1 end
+    for q = 1, la_n do
+        local k = la_k[q]
         if e_on[k] and DEF_HIT[hb + e_kind[k]] == 1 then
-            local dx = e_x[k] // 16 - tx
-            local dy = e_y[k] // 16 - ty
+            local dx = la_x[q] - tx
+            local dy = la_y[q] - ty
             local d = dx * dx + dy * dy
             if d <= r2 then
-                if dk == 2 then
+                if tough then
                     -- the toughest in range
                     if e_hp[k] > bd then
                         bd = e_hp[k]
@@ -788,7 +832,10 @@ function defence_fire(j, dk)
             end
         end
     end
-    if best == 0 then return 0 end
+    if best == 0 then
+        if md_waves then return 6 + j % 4 end         -- (many guns and many attackers: they look in turns)
+        return 0
+    end
     local ex = e_x[best] // 16
     local ey = e_y[best] // 16
     local lift = enemy_lift(best)
@@ -799,7 +846,31 @@ function defence_fire(j, dk)
     local gl = 0
     if view_mode == VM_ISO then gl = GUN_H[dk] * 5 // 4 end
     tur_ang[j] = int(math.atan2(float(ly - ty - gl * iso_lfy), float(lx - tx - gl * iso_lfx)) * 1000)
+    if dk == 5 then
+        -- through everything in its way, as far as its range
+        local dx = ex - tx
+        local dy = ey - ty
+        local d = max_i(isqrt(dx * dx + dy * dy), 1)
+        local rg = tur_r[j]
+        local hw = DEF_AUX[di]
+        for q = 1, la_n do
+            local k = la_k[q]
+            if k ~= best and e_on[k] then
+                local ox = la_x[q] - tx
+                local oy = la_y[q] - ty
+                local along = (ox * dx + oy * dy) // d
+                if along > 0 and along <= rg and iabs(ox * dy - oy * dx) // d <= hw then enemy_hurt(k, dmg) end
+            end
+        end
+        fx_spawn(FX_RAIL, tx, ty, lx + dx * (rg - d) // d, ly + dy * (rg - d) // d)
+        snd(snd_laser)
+        snd(snd_boom)
+        enemy_hurt(best, dmg)
+        return DEF_CD[di]
+    end
     if dk == 1 then
+        -- armour takes two points off the turret's beam
+        if best > 0 and (e_kind[best] == EK_BRUTE or e_kind[best] == EK_BOSS) then dmg = max_i(1, dmg - 2) end
         fx_spawn(FX_BEAM, tx, ty, lx, ly)
         fx_spawn(FX_SPARK, lx, ly, 0, 0)
         if laser_cd == 0 then
@@ -817,10 +888,11 @@ function defence_fire(j, dk)
         snd(snd_boom)
         -- splash on whatever else it can hit near the target
         local sr = DEF_AUX[di]
-        for k = 1, ENEMY_MAX do
+        for q = 1, la_n do
+            local k = la_k[q]
             if k ~= best and e_on[k] and DEF_HIT[hb + e_kind[k]] == 1 then
-                local dx = e_x[k] // 16 - ex
-                local dy = e_y[k] // 16 - ey
+                local dx = la_x[q] - ex
+                local dy = la_y[q] - ey
                 if dx * dx + dy * dy <= sr * sr then enemy_hurt(k, dmg // 2) end
             end
         end
@@ -833,11 +905,28 @@ function turrets_update()
     if laser_cd > 0 then laser_cd = laser_cd - 1 end
     -- nothing to shoot at: cooldowns can wait (no per-turret work at all)
     if enemy_n <= 0 or power_ratio < 25 then return end
-    for j = 1, tur_n do
+    -- the attackers there are and where they are, once for all the guns (defence_fire); one that falls meanwhile is off in e_on
+    la_n = 0
+    for k = 1, ENEMY_MAX do
+        if e_on[k] then
+            la_n = la_n + 1
+            la_k[la_n] = k
+            la_x[la_n] = e_x[k] // 16
+            la_y[la_n] = e_y[k] // 16
+        end
+    end
+    -- in a mode with waves there are many guns: half of them a frame, their clocks two at a time
+    local first = 1
+    local step = 1
+    if md_waves then
+        first = 1 + anim % 2
+        step = 2
+    end
+    for j = first, tur_n, step do
         local i = tur_i[j]
         local dk = tur_k[j]
         if m_conn[i] == net_gen and DEF_KIND[m_type[i] + 1] == dk then
-            local cd = tur_cd[j] - 1
+            local cd = tur_cd[j] - step
             if cd <= 0 then
                 cd = 0
                 if enemy_n > 0 then cd = defence_fire(j, dk) end
@@ -848,6 +937,8 @@ function turrets_update()
 end
 
 function events_update()
+    if md_waves then wv_update() end
+    if gs ~= GS_PLAY then return end                  -- (the goal of DEFEND has just been reached)
     -- projectile showers
     if spawn_left > 0 then
         spawn_timer = spawn_timer - 1
@@ -872,7 +963,7 @@ function events_update()
         end
     end
     if tur_n > 0 then turrets_update() end
-    if event_active and enemy_n <= 0 and spawn_left <= 0 then
+    if event_active and enemy_n <= 0 and spawn_left <= 0 and not md_waves then
         event_active = false
         say(MSG_THREAT_OVER, 1)
     end

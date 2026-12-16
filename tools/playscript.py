@@ -6,12 +6,12 @@ cartridge frames worth a screenshot.
 
     python3 tools/playscript.py [BIOME [EVENT [VIEW [plain]]]]     BIOME 0..3, EVENT = row of the DISASTERS menu,
                                                           VIEW iso (default) or top (switches the view in the START menu),
-                                                          plain: for bin/arcavita.v32 (see below)
+                                                          plain: for bin/ARCAVITA.v32 (see below)
     v32sim --turbo -x -r -M card.memc --max-frames=N \\
-           --input="$(python3 tools/playscript.py)" bin/arcavitaOpt.v32
+           --input="$(python3 tools/playscript.py)" bin/ARCAVITAOpt.v32
 
-The script presses its first button at cartridge frame 30, when the optimized cartridge (bin/arcavitaOpt.v32) has its title
-up. The plain cartridge (bin/arcavita.v32) boots about two frames later and would miss that press (every later input would
+The script presses its first button at cartridge frame 30, when the optimized cartridge (bin/ARCAVITAOpt.v32) has its title
+up. The plain cartridge (bin/ARCAVITA.v32) boots about two frames later and would miss that press (every later input would
 then land on the wrong screen: a BIOME or EVENT that comes out as another one): use `plain`, which starts at frame 40.
 """
 import sys

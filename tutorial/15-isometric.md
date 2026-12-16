@@ -134,7 +134,7 @@ The GPU charges `w * h * (1 + 0.15 if scaled + 0.25 if rotated)` for every recta
 zm_itex = isotex      -- the textures of the level: isometric sprites, terrain
 ```
 
-and the passes use the plain `GPUCommand_DrawRegion` at every level. Re-rendering is better than resampling: the art at 1/2x and 3/4x is no longer a nearest-neighbour shrink full of dropped pixels, and the tile diamond is exact at every level (16 by 8, 24 by 12, 32 by 16, 40 by 20, 48 by 24). A texture holds 1024 by 1024 pixels at most: at 3/2x the four biomes' building sets do not fit one, so there are two textures and the biome picks one. The textures are listed in the `--#texture` hints in `arcavita.lua`, in order, and the order is never changed: a hint's position is its texture's id. Defining the regions of a level is straight-line generated code (`iso_define_q5()` and so on), run the first time the level is used: a table of data costs about 160 cycles an element at boot, and only the 1x regions are defined then, so the boot is not slower.
+and the passes use the plain `GPUCommand_DrawRegion` at every level. Re-rendering is better than resampling: the art at 1/2x and 3/4x is no longer a nearest-neighbour shrink full of dropped pixels, and the tile diamond is exact at every level (16 by 8, 24 by 12, 32 by 16, 40 by 20, 48 by 24). A texture holds 1024 by 1024 pixels at most: at 3/2x the four biomes' building sets do not fit one, so there are two textures and the biome picks one. The textures are listed in the `--#texture` hints in `ARCAVITA.lua`, in order, and the order is never changed: a hint's position is its texture's id. Defining the regions of a level is straight-line generated code (`iso_define_q5()` and so on), run the first time the level is used: a table of data costs about 160 cycles an element at boot, and only the 1x regions are defined then, so the boot is not slower.
 
 **Transparent pixels.** A tower is a thin body above a wide floor plate, and the plate sets the sprite's width. 31 building sprites at 1x are taller than 36 pixels. Each is cut into two rectangles: the lower part at full width (with the plate) and the upper part trimmed to the bounding box of the body, with a hotspot of its own. The upper region's id is the lower's plus a constant (`iso_top(r)`), so it needs no extra place in the texture. Per tile, the second half of the array `m_ireg` (index `MAP_N + i`) holds the upper part's region, 0 for none, and the assembly pass loads it at a fixed distance from the first with one instruction, then draws it right after the lower part:
 
@@ -395,7 +395,7 @@ The dome needed nothing: it is a circle, its centre goes through `w2s`, and a hi
 ...
     elseif IN_X == -1 and not x_used then
         menu_open(MENU_BUILD)
-        menu_sel = tool
+        menu_sel = max_i(tl_slot(tool), 1)
         return
     end
 ```

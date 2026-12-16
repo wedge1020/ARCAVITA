@@ -67,7 +67,8 @@ T_RUBBLE = 14
 T_MISSILE = 15           -- the build tree's defences (types 15 and up; the save word keeps the type in 5 bits)
 T_FLAK = 16
 T_TESLA = 17
-T_COUNT = 18
+T_RAIL = 18              -- DEFEND's railgun
+T_COUNT = 19
 ```
 
 Costs, upkeep and power use are then plain arrays indexed by `type + 1` (`BUILD_COST`, `UPKEEP`, `POWER_USE`), which is why a tile type has to be a small dense integer and not a name.

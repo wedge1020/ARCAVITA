@@ -1,11 +1,15 @@
 # ARCAVITA
 
-A colony builder for the Vircon32 console, written in Lua for **v32lua**:
-the **integer runtime** (`--#int`) and the **mark-and-sweep collector**
-(`--#gc marksweep`). Build a town under a dome in one of four hostile
-places, keep it breathing and powered, and defend the dome. The colony is
-drawn **isometrically** (SimCity 2000 style); the original top-down view is
-one menu item away.
+A colony builder for the Vircon32 console, written in Lua for **v32lua**. Build a town under a dome in one of four hostile
+places, keep it breathing and powered, and defend the dome. The colony is drawn **isometrically** (SimCity 2000 style); the
+original top-down view is one menu item away.
+
+There are two game modes, chosen with **UP / DOWN** (or a click) on the site screen:
+
+| Mode | | What you do |
+|---|---|---|
+| **BUILD** | easy | found a colony and run it at your own pace; disasters come now and then |
+| **DEFEND** | medium | a tower defence: the colony builds and runs itself, you place its guns, and the attacks come in waves (see *DEFEND* below) |
 
 | Site | Dome | Power / air | Threats |
 |---|---|---|---|
@@ -63,7 +67,6 @@ keyboard or mouse, switching as you do), **green tiles** and **green frames** sh
 * START > **TUTORIAL...** skips a lesson, or ends the tutorial and keeps the colony. Quitting or loading leaves it as well.
 * While it runs no disaster comes by itself, no month passes before there is a power plant, and a colony short of credits is given
   some. Afterwards it is an ordinary colony (save it as any other; a save does not remember the lesson).
-* Until the tutorial has been finished or there is a saved colony, the title suggests it.
 
 How a colony works:
 
@@ -134,6 +137,63 @@ and how long its barrel is: the sprite is drawn and its shot leaves there (`gun_
 Guns need power (25% of the demand or more) and a corridor link like everything else, and pay a bounty for what they
 destroy (10 cr; 15 a crawler, 120 a pirate ship, 250 a magma worm, 600 a leviathan). A slowed attacker acts on every
 other frame. The **DEFENSE** overlay draws the range of every gun in the colour of its kind.
+
+## DEFEND
+
+The computer builds the colony and runs it. You have credits of your own, and the two outer rings of the dome (any other free tile
+inside it as well) for your guns. **Beat twenty waves** and the site is secured; after that it goes on, harder and harder, for as
+long as you can hold it. The best wave of each site is kept on the memory card and shown on the site screen. Both views work, and so do
+all the controls above, with a few of its own:
+
+| Action | Gamepad | Keyboard | Mouse |
+|---|---|---|---|
+| Call the next wave now (a bonus of 8 cr for every second that was left) | hold **Y** + **A** | **N** | click the banner |
+| The list of defences | **X** | X | BUILD |
+| Sell one of your own (half of what it cost, upgrades too) | the SELL tool, **A** | `1`, Enter | the SELL tool, click |
+
+The banner under the top bar shows the countdown and what is coming (during a wave: how many are left), and arrows on the ground show
+from where. You can place and upgrade while the game is paused.
+
+**Credits:** 3,600 at the start, a monthly grant (14 cr and 1 more for every 60 colonists, so a colony that is kept safe pays better), a bounty
+for every attacker and 320 + 70 x *n* cr for beating wave *n*. There is no upkeep.
+
+**Shield and core.** Blows go to the shield first (80 points, and more with pylons; it comes back by itself). Those that get through
+burn buildings and lower the **core** (the second bar from the right). At 0% the dome is lost. A beaten wave gives back 7%.
+
+**Defences.** Guns need no corridor here, only power, which the colony takes care of. There can be 60 of them: then upgrade. The prices in this
+table are DEFEND's, the rest is as in *The build tree*.
+
+| Tool (key) | Cost | From | |
+|---|---|---|---|
+| Sell (1) | half back | 1 | only what is yours |
+| Turret (2) | 600 cr | 1 | armour takes 2 points off its beam |
+| Flak tower (3) | 500 cr | wave 2 | light targets: swarms, crawlers, spitters, bolts, what falls |
+| Missile battery (4) | 1,300 cr | wave 3 | heavy targets, long range |
+| Tesla coil (5) | 1,100 cr | wave 5 | everything near it, and slows it |
+| **Railgun** (6) | 2,000 cr | wave 7 | new: range 380, damage 40 (60, 85) to *everything in line*, 3.2 s (2.7, 2.2) |
+| Shield pylon (7) | 900 cr | 1 | +40 shield |
+| Repair bay (8) | 400 cr | 1 | puts fires out faster (the colony has some crews of its own) |
+| **Mine** (9) | 120 cr | 1 | new, *outside* the dome: goes off under the first attacker, hits all within 52 px; 20 at most |
+| **Beacon** (0) | 300 cr | 1 | new, *outside* the dome: attackers on the ground stop to tear it down; 4 at most |
+| Tier 2, Tier 3 upgrades | 50%, 90% | waves 4, 9 | |
+
+**Attackers.** Besides the leviathans, pirates, worms, crawlers and falling things of the disasters there are four new kinds, and every
+site has its own look for them:
+
+| Kind | Abyssal Trench | High Orbit | Ember Moon | Deep Chasm | What it does |
+|---|---|---|---|---|---|
+| swarm | razor fish | drones | cinder wasps | bats | rams the dome, in numbers |
+| brute | king crab | walker | golem | crystal beetle | slow, armoured, strikes hard |
+| spitter | squid | gunboat | salamander | spore pod | stops short of the dome and shoots |
+| commander | the Kraken | the Dreadnought | the Magma Titan | the Brood Queen | every fifth wave (two of them from wave 20), and sends out swarms |
+
+They come from one side at first, from two with wave 6 and from three with wave 12. Every fourth wave the dome grows by a tile (from radius
+9 to 14) and the colony builds behind it.
+
+In the code it is `src/defend.lua`: the modes (`mode_set` sets the switches `md_ai` and `md_waves` and the list of tools, and the rest of the game asks those, never the mode),
+the waves (`wv_*`), the new attackers, mines and beacons (`xt_*`), the governor that builds the colony (`gv_*`) and the numbers (`DF_*`, `WV_*`).
+Chapter 19 of the book in `tutorial/` explains it. A third mode, **SURVIVE** (hard: your own colony *and* the waves), is prepared but not
+offered: `mode_set(MODE_SURVIVE)` gives the waves with every tool; it needs its texts, a strip with room for 19 tools and its balance, then `MODE_N = 3`.
 
 ## Keyboard and mouse
 
@@ -254,19 +314,19 @@ beams follow them.
 
 ## Building
 
-Needs `v32lua` 20261214-dev or later, `v32as`, `packrom`, `png2vircon`,
+Needs `v32lua` 20261215-dev or later (older ones work, with garbage collections three times as long), `v32as`, `packrom`, `png2vircon`,
 `wav2vircon` and **MEDIAtoVIRCON** (for `.m4a` music), plus `v32opt`
 20261214-dev or later for the optimized cartridge (optional, but it is the
 one to play: about 10% less CPU).
 
 ```sh
-make                    # bin/arcavita.v32 and bin/arcavitaOpt.v32
+make                    # bin/ARCAVITA.v32 and bin/ARCAVITAOpt.v32
 ./Make.sh               # the same without make (Make.bat on Windows)
 ```
 
 `Make.sh`, `Make.bat` and the `Makefile` are written by v32lua
-(`v32lua --build-scripts=sh,bat,make -o obj/arcavita.asm arcavita.lua`);
-`--#assembler "v32as"` in `arcavita.lua` makes them use v32as
+(`v32lua --build-scripts=sh,bat,make -o obj/ARCAVITA.asm ARCAVITA.lua`);
+`--#assembler "v32as"` in `ARCAVITA.lua` makes them use v32as
 (`ASSEMBLER=...` overrides it).
 
 ### The dome
@@ -286,6 +346,22 @@ specular streak only. The sprites are `DM_*` in `tools/make_iso.py`
 culled to the screen) are in `src/dome.lua`. It costs about 2 to 3 points of
 CPU and saves about 10 points of GPU on a maxed colony compared with the former
 screen-sized ring sprite.
+
+### The file names and git on a Mac
+
+The source is `ARCAVITA.lua` and the cartridges are `bin/ARCAVITA.v32` and `bin/ARCAVITAOpt.v32` (they were `arcavita.lua`, `arcavita.v32`
+and `arcavitaOpt.v32`). On a disk that does not tell upper from lower case (macOS, Windows) git may not notice such a rename, so it has to be
+told, once, in two steps:
+
+```sh
+git mv arcavita.lua rename.tmp
+git mv rename.tmp ARCAVITA.lua
+git commit -m "Rename arcavita.lua to ARCAVITA.lua"
+```
+
+Do it **before** copying the new files over the old ones. If they were copied first, the file on the disk may have kept its old name: `ls` shows it, the
+same two commands repair it, and `git ls-files | grep -i arcavita.lua` must list one name only. `git config core.ignorecase` should say `true` on such a
+disk: leave it. `bin/` and `obj/` are not in git, but old files there keep their lower-case names as well: remove both folders once and run `make`.
 
 ### Assets
 
@@ -307,7 +383,7 @@ screen-sized ring sprite.
   game does not draw them zoomed in, and they would not fit the 1024 x 1024 texture). The textures are appended in this order
   (`atlas`, `isotex`, `terrtex`, `isotex2`, `isotex3`, `isotex5`, `terrtex2`, `terrtex3`, `terrtex5`, `isotex6a`, `isotex6b`, `terrtex6`) and never reordered: the
   hints are positional. Adding a texture means regenerating the build scripts
-  (`v32lua --build-scripts=sh,bat,make -o obj/arcavita.asm arcavita.lua`) and putting the `archive:` rule back before the
+  (`v32lua --build-scripts=sh,bat,make -o obj/ARCAVITA.asm ARCAVITA.lua`) and putting the `archive:` rule back before the
   `-include` line of the `Makefile`.
 * The mouse pointer is the `MOUSE` sprite in `tools/make_atlas.py` (hotspot 1,1).
 * `assets/sfx/*.wav` and the placeholder music `assets/music/*.wav` come
@@ -322,14 +398,14 @@ screen-sized ring sprite.
 
 ## Notes on the code
 
-* *Developer note on ports:* v32lua counts gamepad ports from 0, so `arcavita.lua` says `--#keyboard 2` and
+* *Developer note on ports:* v32lua counts gamepad ports from 0, so `ARCAVITA.lua` says `--#keyboard 2` and
   `--#mouse 3` (its defaults), which are the emulator's Gamepad 3 and Gamepad 4; nothing the player reads says more
   than the emulator's names.
-* `arcavita.lua` holds the hints, `init()` and `game_loop()`; `src/` has
+* `ARCAVITA.lua` holds the hints, `init()` and `game_loop()`; `src/` has
   one file per part: `const`, `biome`, `text` (every message, name and help page, in tables), `util` (drawing, text, input),
   `map` (tiles, coverage, the corridor network), `sim` (the monthly
   simulation, one map row at a time), `events` (disasters, attackers,
-  turrets, effects), `render` (the top-down view and the drawing both views
+  turrets, effects), `defend` (the modes, and DEFEND), `render` (the top-down view and the drawing both views
   share: enemies, effects, threat arrows), `iso` (the isometric view), `ui`
   (HUD, menus, tools), `tutorial` (the interactive tutorial), `dome` (the glass dome), `devices` (keyboard and mouse), `save` (memory
   card), `terrain` (the land around the dome in the isometric view), `screens` (title, site choice, help, game over).
@@ -405,7 +481,8 @@ screen-sized ring sprite.
   |---|---|
   | 0 | `SET_MAGIC` 0x41525331 (`ARS1`); a card without it has no settings |
   | 1 | bits 0-3 music volume (0..10), bits 4-7 sound effects volume (0..10), bit 8 mouse click (0 builds, 1 selects), bit 9 the tutorial has been finished (`set_tut`), bits 12-15 **language** (0 = English, 1 = Spanish, 2 = French; the field is `set_lang`; a value this version does not know reads as English), the other bits 0 |
-  | 2-7 | reserved, 0 |
+  | 2 | the most waves beaten in DEFEND, 8 bits a site (`df_best`) |
+  | 3-7 | reserved, 0 |
 
   A new setting takes a few bits of word 1 (or a reserved word) and never a record of its own.
 * **The tutorial** (`src/tutorial.lua`; not the folder `tutorial/`, which is the book about the code). A lesson is one column of the
@@ -417,18 +494,23 @@ screen-sized ring sprite.
   `tu_draw` and `tu_draw_menu` in `game_loop`; `tu_on` in `events_monthly`, `sim_warnings`, `sim_step`, the two camera functions
   (the cursor stays above the panel) and the 15th row of the options menu; `tu_over` in `devices.lua` (a click on the panel does not
   reach the map). It costs about 5 points of CPU while it runs and about 0.1 otherwise. The garbage collector is run at lessons that
-  have nothing to press: a collection takes 8 frames, and a tap of the d-pad can be lost in it.
-* HUD and info-panel strings are rebuilt only when their values change, so
-  the collector runs rarely (no stalls in play).
+  have nothing to press: a collection takes 2 to 3 frames, and a tap of the d-pad can be lost in it.
+* Every string on the screen is made when a value in it changes and kept until then: the HUD (`hud_strings`), the options menu's
+  rows (`menu_strings`), the slots (`slots_scan`), the info panels (`info_build` compares the values first), the site, zoom and game
+  over texts. No menu makes garbage, and the colony makes 1 to 4 words a frame, so the collector runs once in many minutes of play.
+  Keep it so: a `..` in a drawing function runs 60 times a second, and a few of them are a collection (a pause of 2 to 3 frames)
+  every few seconds. A language change empties these caches through `hud_invalidate`.
 * Save format (memory card): slots of 2,048 words from word 32; a 64-word
   header (magic `ARV1`, the colony's numbers, a checksum of the tiles, and in
   header word 33 the view: 1 top-down, 2 isometric; 0 in older saves, which open
   in ISO; in word 34 the isometric orientation 0..3, 0 in older saves; in word 35 the unlocked build-tree items,
   bits `U_*`, 0 in older saves, which work them out again from the colony when they are loaded) and one word per tile
-  (`type | level << 5 | damage << 7 | floor << 11`). The type takes 5 bits (0 to 17 are used; `load_game` turns an
+  (`type | level << 5 | damage << 7 | floor << 11`). The type takes 5 bits (0 to 18 are used; `load_game` turns an
   unknown one into empty ground); the level is a zone's density (0 to 3) or a building's upgrade (0 to 2 for Tier 1 to Tier 3; anything higher is cut to 2, and to 0 on a type that cannot be upgraded). Old saves load unchanged. The header's
   `n_pylon` is now in pylon points (2, 3 or 4 a pylon) and is worked out again at the next month. Header word 36 is the
-  zoom level 1 to 5 (`zm_lv`; 0 in older saves: 1x).
+  zoom level 1 to 5 (`zm_lv`; 0 in older saves: 1x). Words 37 to 43 are the mode (0 BUILD, also in older saves; 1 DEFEND), the wave, the
+  countdown, the waves' seed, the core, the attackers destroyed and whether the site is secured; DEFEND's mines and beacons follow the tiles (24 words from `SAVE_XT`:
+  `kind | x << 4 | y << 12 | hit points << 20`). A wave that is being fought is saved as still to come.
 * **Zoom in the code** (`src/zoom.lua`). `zm_apply()` turns the level into the steps the passes use: `iso_tw / iso_th` (tile),
   `iso_bw / iso_bh` (floor block), `zm_tile / zm_blk` (overhead), `zm_mx / zm_my`, `iso_nx / iso_ny`, and `zm_s(v)` scales a
   length. `cam_x / cam_y / view_x / view_y` are coordinates of the zoomed plane. **No sprite is scaled by the GPU**: each level
@@ -490,8 +572,7 @@ screen-sized ring sprite.
 ## Languages
 
 ARCAVITA speaks English (the default), Spanish and French. Everything the player reads is in `src/text.lua` (English),
-`src/lang_es.lua` and `src/lang_fr.lua`; the code has no player-visible literal left (the file names and the
-"v32lua ... mark & sweep GC" credit line are not translated).
+`src/lang_es.lua` and `src/lang_fr.lua`; the code has no player-visible literal left.
 
 * **One function per language** assigns every text global: `lang_load_en()` (called once, at the end of `text.lua`, so the
   boot has the English tables as plain constants), `lang_load_es()`, `lang_load_fr()`. Tables are indexed by integers (a
@@ -520,14 +601,14 @@ ARCAVITA speaks English (the default), Spanish and French. Everything the player
   and the big numbers, `bigtxt`) is Windows-1252: `bios_code` maps an accent region to its code there.
 * **Settings**: the language is word 1 bits 12-15 of the settings record (see *Notes on the code*), saved with the
   volumes when no game is being played.
-* **Layout**: the help is six pages laid out by `help_layout` (`screens.lua`): `HELP_COLS = 77` columns, fully justified
+* **Layout**: the help is seven pages laid out by `help_layout` (`screens.lua`): `HELP_COLS = 77` columns, fully justified
   (the extra pixels go into the gaps), a line height per page and language (`HELP_LH`: 13 or 14 px), so that each page
   ends above the footer. Mouse-strip labels are at most 6 characters. `tools/langcheck.py` checks all of it.
 * **Adding a language**: copy `lang_es.lua` to `lang_xx.lua` and rename the function; translate (keep the table shapes:
   `langcheck.py` compares them with English); add its name to `LANG_NAME` and raise `LANG_N` in `text.lua`; add the
-  `--#include` line in `arcavita.lua`; add a branch for it in `lang_set` (and a `LANG_X` entry in `screens.lua` for the title's selector); if it needs glyphs that are not in the atlas, add them to `FONTX_CHARS` in `make_atlas.py` and to
+  `--#include` line in `ARCAVITA.lua`; add a branch for it in `lang_set` (and a `LANG_X` entry in `screens.lua` for the title's selector); if it needs glyphs that are not in the atlas, add them to `FONTX_CHARS` in `make_atlas.py` and to
   `font_region` / `bios_code` in `util.lua`, then run `python3 tools/make_atlas.py`. Run `python3 tools/langcheck.py`, then
-  look at the six help pages and the menus: `tools/langtest.py` and the screenshots (`--gpu-eager`) show what is cut.
+  look at the seven help pages and the menus: `tools/langtest.py` and the screenshots (`--gpu-eager`) show what is cut.
 * **Not reviewed by a native speaker**: the Spanish (neutral, Latin American friendly) and French texts were written for
   this project and need a native read.
 
@@ -540,15 +621,18 @@ ARCAVITA speaks English (the default), Spanish and French. Everything the player
   the START menu; in `iso` it steps the cursor with the same d-pad directions as `top`. EVENT is the row of the
   DISASTERS menu: `python3 tools/playscript.py 1 3` summons the High Orbit's solar flare (the flash, the streaks and the
   warm power reading; it starts around cart frame 2700, look at frames 2740 to 2780). The script presses its first
-  button at cart frame 30, when the optimized ROM (`bin/arcavitaOpt.v32`) has its title up; the plain ROM
-  (`bin/arcavita.v32`) boots about two frames later, so its first press is lost and every later one lands on the wrong
+  button at cart frame 30, when the optimized ROM (`bin/ARCAVITAOpt.v32`) has its title up; the plain ROM
+  (`bin/ARCAVITA.v32`) boots about two frames later, so its first press is lost and every later one lands on the wrong
   screen (a different biome, a different disaster: this was the "solar flare gives an Ember colony with a quake" report).
   For the plain ROM add the word `plain` (it starts at frame 40): `python3 tools/playscript.py 1 3 iso plain`.
 * `tools/langtest.py` drives v32sim's batch prompt: the title selector, the settings record's bits 12-15 on the card, a
   restart on the same card, the START menu's LANGUAGE row, and a run with no card. `tools/langcheck.py` (no emulator) reads the
   three language functions and checks that they have the same names and shapes, that every string fits its box (tool and
-  message widths, narrow mouse-strip labels, menu rows, info panels) and that each of the six help pages, laid out like
+  message widths, narrow mouse-strip labels, menu rows, info panels) and that each of the seven help pages, laid out like
   `help_layout` does, fits above its footer (`-v` prints the heights).
+* `tools/defend_test.py [--only pad|site|save|end|kbd|mouse] [--lang 0|1|2] [--out DIR]` (about 4 minutes) plays DEFEND: the choice of the mode,
+  the colony that builds itself, what can and cannot be built, sold and upgraded, mines and beacons, the waves and their unlocks, the attackers of all four sites, the core,
+  losing and winning, saving and loading, and that BUILD is as it was afterwards. A screenshot of every step goes to the folder.
 * `tools/tutorial_test.py [--dev pad|kbd|mouse|menu|all] [--lang 0|1|2] [--out DIR]` (about 3 minutes) plays the whole interactive
   tutorial three times, with the gamepad, the keyboard and the mouse alone, doing what the panel asks: every lesson must wait for its
   goal and then end by itself. `menu` checks the TUTORIAL... row (skip, end), goals met ahead of their lesson, the pause notice, the
@@ -589,5 +673,5 @@ ARCAVITA speaks English (the default), Spanish and French. Everything the player
 ```sh
 python3 tools/playscript.py 0 1 > in.txt
 v32sim --turbo -x -r -M card.memc --max-frames=4400 --frame-stats=stats.csv \
-       --input="$(cat in.txt)" bin/arcavitaOpt.v32 < /dev/null
+       --input="$(cat in.txt)" bin/ARCAVITAOpt.v32 < /dev/null
 ```

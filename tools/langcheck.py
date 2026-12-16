@@ -226,7 +226,39 @@ for lang, T in L.items():
     fit(lang, 'lost', g('TXT_L_SURV_A') + '12' + g('TXT_L_SURV_B') + '11' + g('TXT_L_SURV_C'), 48)
     fit(lang, 'lost', g('TXT_L_PEAK') + '12.345.', 48)
     for k in ('HELP_FOOT_FIRST', 'HELP_FOOT_LAST'): fit(lang, k, g(k), 70)
-    for s in g('HELP_TITLE'): fit(lang, 'help title', s + '  6/6', 60)
+    for s in g('HELP_TITLE'): fit(lang, 'help title', s + '  7/7', 60)
+
+# ------------------------------------------------------------------ 2b. the modes and DEFEND (src/defend.lua)
+for lang, T in L.items():
+    g = lambda k: T[k]
+    w, big = g('TXT_D_WAVE'), '9.999 cr.'
+    plants = [s for s in g('TYPE_NAME') if s]
+    for k in ('MODE_NAME', 'MODE_DIFF', 'MODE_DESC'):
+        if len(g(k)) != 2: bad(lang, k, 'has %d entries, MODE_N is 2' % len(g(k)))
+    for s in g('MODE_NAME'): fit(lang, 'mode (BIOS font)', s, 15)
+    for s in g('MODE_DIFF'): fit(lang, 'how hard', s, 22)
+    for s in g('MODE_DESC') + g('DEF_THREAT'): fit(lang, 'site screen', s, 62)
+    fit(lang, 'site screen', g('TXT_S_MODE'), 62); fit(lang, 'best', g('TXT_D_BEST') + '125', 48)
+    for s in g('BIOME_NAME'): fit(lang, 'welcome', g('TXT_WELCOME') + s + g('TXT_D_WELCOME'), 88)
+    for s in g('BOSS_NAME'):
+        fit(lang, 'commander', w + '125' + g('TXT_D_BOSS') + s + '!', 88); fit(lang, 'commander', s + g('TXT_BOUNTY') + big, 88)
+    fit(lang, 'TXT_D_COMES', w + '125' + g('TXT_D_COMES'), 88)
+    for k in ('TXT_D_BEATEN', 'TXT_D_EARLY'): fit(lang, k, w + '125' + g(k) + big, 88)
+    for s in g('BIOME_DOME'): fit(lang, 'dome grown', s + g('TXT_D_GROWN'), 88)
+    for k in ('TXT_D_HERE', 'TXT_D_HIT', 'TXT_D_OWN', 'TXT_D_INSIDE', 'TXT_D_OUT', 'TXT_D_TAKEN', 'TXT_D_FULL', 'TXT_D_ENDLESS'): fit(lang, k, g(k), 88)
+    fit(lang, 'top bar', w + '125', 10)
+    fit(lang, 'banner', w + '125' + g('TXT_D_IN') + '45 s', 30); fit(lang, 'banner', w + '125' + g('TXT_D_LEFT') + '99', 30)
+    fit(lang, 'menu row', g('TXT_D_CALL'), 38); fit(lang, 'menu title', g('TXT_D_MENU'), 50)
+    fit(lang, 'sell', g('TXT_D_SELL'), 20); fit(lang, 'sell', g('TXT_D_SELL_DESC'), 53); fit(lang, 'sell', g('TXT_D_HALF'), 18)
+    for s in plants: fit(lang, 'tool strip: sell', g('TXT_D_SELL') + ' ' + s + g('TXT_TIER')[2], 37)
+    for s in g('HINT_D'): fit(lang, 'HINT_D', s, 69)
+    fit(lang, 'tier locked message', g('TXT_TIER_SHORT')[2] + g('TXT_UPG_LOCKED') + w + '9.', 88)
+    fit(lang, 'report grant', g('TXT_D_GRANT') + '999 cr' + g('TXT_D_PER_MONTH'), 34)
+    fit(lang, 'report core', g('TXT_D_CORE') + '100%' + g('TXT_D_I_KILLS') + '99.999', 34)
+    fit(lang, 'report wave', g('TXT_D_I_GUNS') + '60 / 60' + g('TXT_I_DOME2') + '14', 34)
+    for k in ('TXT_D_L_1', 'TXT_D_W_1', 'TXT_D_W_KEYS'): fit(lang, k, g(k), 50)
+    fit(lang, 'end', g('TXT_D_E_WAVES') + '125' + g('TXT_D_E_KILLS') + '99.999', 50)
+    fit(lang, 'won title (BIOS 20 px)', g('TXT_D_W_TITLE'), 17)
 
 # ------------------------------------------------------------------ 3. the help pages
 HELP_COLS = 77
@@ -289,7 +321,6 @@ def tut_const(name):
     return int(re.search(r'^%s\s*=\s*(\d+)' % name, s, re.M).group(1))
 TU_N, TU_COLS = tut_const('TU_N'), tut_const('TU_COLS')
 for lang, T in L.items():
-    fit(lang, 'title hint', T['TXT_T_NEW'], 62)
     fit(lang, 'TXT_M_TUTOR', T['TXT_M_TUTOR'], 38)
     for k in ('TXT_TU_MTITLE', 'TXT_TU_SKIP', 'TXT_TU_END'): fit(lang, k, T[k], 40)
     for s in T['TXT_TU_PICK'] + T['TXT_TU_ROW'] + [T['TXT_TU_GRANT'], T['TXT_TU_BYE']]: fit(lang, 'message line', s, 88)

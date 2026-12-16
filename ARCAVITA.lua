@@ -65,6 +65,7 @@
 --#include "src/map.lua"
 --#include "src/sim.lua"
 --#include "src/events.lua"
+--#include "src/defend.lua"
 --#include "src/render.lua"
 --#include "src/iso.lua"
 --#include "src/dome.lua"
@@ -124,6 +125,8 @@ function game_loop()
         end
     elseif gs == GS_LOST then
         lost_update()
+    elseif gs == GS_WON then
+        won_update()
     elseif gs == GS_BIOME then
         biome_update()
     elseif gs == GS_SLOTS then

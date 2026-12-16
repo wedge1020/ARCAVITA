@@ -29,7 +29,8 @@ function lang_load_en()
     -- -------------------------------------------------------- tools and buildings
     TOOL_NAME = { "BULLDOZE", "CORRIDOR", "HABITAT ZONE", "WORKSHOP ZONE", "MARKET ZONE",
                   "", "", "CLINIC", "GUARD POST", "REPAIR BAY", "GARDEN", "TURRET", "SHIELD PYLON",
-                  "MISSILE BATTERY", "FLAK TOWER", "TESLA COIL" }
+                  "MISSILE BATTERY", "FLAK TOWER", "TESLA COIL",
+                  "RAILGUN", "MINE", "BEACON" }
     TOOL_DESC = { "Clear a building or rubble.",
                   "Links buildings to the hub. Unlinked ones stay idle.",
                   "Homes. Grow with jobs, air, power and services.",
@@ -45,12 +46,15 @@ function lang_load_en()
                   "Strengthens the dome shield and its recharge.",
                   "Long-range heavy missiles: leviathans, worms, ships.",
                   "Rapid fire up close: meteors, rocks, bolts, crawlers.",
-                  "Pulses and slows everything near the rim." }
+                  "Pulses and slows everything near the rim.",
+                  "Heavy shot through everything in its line.",
+                  "Outside the dome: goes off under attackers.",
+                  "Outside the dome: draws ground attackers to it." }
 
     -- Tile type names (index type + 1); the power and air plants are the biome's (type_name)
     TYPE_NAME = { "EMPTY", "CORRIDOR", "HABITAT", "WORKSHOP", "MARKET", "", "", "CLINIC",
                   "GUARD POST", "REPAIR BAY", "GARDEN", "TURRET", "SHIELD PYLON", "COLONY HUB", "RUBBLE",
-                  "MISSILE BATTERY", "FLAK TOWER", "TESLA COIL" }
+                  "MISSILE BATTERY", "FLAK TOWER", "TESLA COIL", "RAILGUN" }
     LEVEL_NAME = { "zoned lot", "low density", "mid density", "high density" }
 
     -- Upgrade levels: the suffix of the name at level 1 (Tier 2) and 2 (Tier 3), and the names that replace it
@@ -61,7 +65,7 @@ function lang_load_en()
         { "CLINIC", "HOSPITAL", "MEDICAL CENTER" },
         false, false,
         { "GARDEN", "PLAZA", "GRAND PLAZA" },
-        false, false, false, false, false, false, false }
+        false, false, false, false, false, false, false, false }
 
     -- What each upgrade gives (index type + 1, then level 1 and 2), at most 28 characters (the info panel)
     UPG_FX = { false, false, false, false, false,
@@ -76,14 +80,15 @@ function lang_load_en()
                false, false,
                { "range 380, dmg 20, 1.9 s", "range 420, dmg 28, 1.5 s" },
                { "range 150, rate +20%", "range 170, rate +50%" },
-               { "range 150, dmg 5, slows", "range 170, dmg 8, slows" } }
+               { "range 150, dmg 5, slows", "range 170, dmg 8, slows" },
+               { "range 410, dmg 60, 2.7 s", "range 440, dmg 85, 2.2 s" } }
 
     -- What a defence does at Tier 1: kind (DEF_KIND) 1 to 4
     DEF_NAME = { "Beam", "Missile", "Flak", "Pulse" }
 
     -- -------------------------------------------------------- the build tree
     TXT_UNLOCKED = "UNLOCKED: "
-    UNLOCK_NAME = { "TIER 2 UPGRADES", "TIER 3 UPGRADES", "MISSILE BATTERY", "FLAK TOWER", "TESLA COIL" }   -- bits 1, 2, 4, 8, 16
+    UNLOCK_NAME = { "TIER 2 UPGRADES", "TIER 3 UPGRADES", "MISSILE BATTERY", "FLAK TOWER", "TESLA COIL", "RAILGUN" }   -- bits 1, 2, 4, 8, 16
 
     -- What a locked tool needs: short (the build menu's right column, 26 characters) and long (a message)
     TOOL_REQ = { "", "", "", "", "", "", "", "", "", "", "", "", "",
@@ -280,7 +285,7 @@ function lang_load_en()
     TXT_TAGLINE = "A COLONY UNDER GLASS"
     TXT_T_ITEMS = { "NEW COLONY", "CONTINUE", "TUTORIAL", "HOW TO PLAY" }            -- the title menu (BIOS font: 20 characters)
     TXT_S_CHOOSE = "CHOOSE A SITE"
-    TXT_S_KEYS = "A start   B back   LEFT/RIGHT choose"
+    TXT_S_KEYS = "A start   B back   LEFT/RIGHT site   UP/DOWN mode"
     TXT_L_TITLE = "COLONY LOST"
     TXT_L_1 = "The colony went bankrupt and was abandoned."
     TXT_L_SURV_A = "Survived "
@@ -289,10 +294,61 @@ function lang_load_en()
     TXT_L_PEAK = "Peak population "
     TXT_L_PRESS = "Press A"
 
+    -- -------------------------------------------------------- the modes, and DEFEND (defend.lua)
+    -- by mode: the name (BIOS font, 14 characters), how hard it is, and a line about it (64 characters)
+    MODE_NAME = { "BUILD", "DEFEND" }
+    MODE_DIFF = { "easy", "medium" }
+    MODE_DESC = { "Found a colony, then build and run it at your own pace.",
+                  "The colony runs itself. You hold the line, wave after wave." }
+    TXT_S_MODE = "GAME MODE"
+    DEF_THREAT = { "Threats: razor fish, squids, crabs, leviathans, the KRAKEN.",
+                   "Threats: drones, pirates, meteors, walkers, the DREADNOUGHT.",
+                   "Threats: wasps, worms, lava, golems, the MAGMA TITAN.",
+                   "Threats: crawlers, bats, rocks, beetles, the BROOD QUEEN." }
+    BOSS_NAME = { "The KRAKEN", "The DREADNOUGHT", "The MAGMA TITAN", "The BROOD QUEEN" }
+    TXT_D_WELCOME = ". Build TURRETS near the rim, where the arrows point."
+    TXT_D_WAVE = "WAVE "                                 -- and its number
+    TXT_D_IN = " in "                                    -- the banner: WAVE 8 in 24 s
+    TXT_D_LEFT = "   attackers left: "                   -- ... WAVE 8   attackers left: 12
+    TXT_D_COMES = " is coming!"
+    TXT_D_BOSS = " is led by a commander: "              -- BOSS_NAME, "!"
+    TXT_D_BEATEN = " beaten! Reward "
+    TXT_D_EARLY = " called early. Bonus "
+    TXT_D_HERE = "The wave is already here."
+    TXT_D_HIT = "The shield is down and the CORE is taking damage!"
+    TXT_D_GROWN = " expanded: the rim has moved out, and the colony builds behind it."
+    TXT_D_CALL = "CALL THE NEXT WAVE"
+    TXT_D_MENU = "DEFENSES"
+    TXT_D_SELL = "SELL"
+    TXT_D_SELL_DESC = "Takes down what you built, for half its price."
+    TXT_D_HALF = "half price back"                      -- 18 characters
+    TXT_D_SOLD = "Sold for "
+    TXT_D_OWN = "That belongs to the colony: it looks after itself."
+    TXT_D_INSIDE = "This goes inside the dome."
+    TXT_D_OUT = "This goes outside the dome, on the way to it."
+    TXT_D_TAKEN = "There is one here already."
+    TXT_D_FULL = "There cannot be any more of these: upgrade what there is."
+    TXT_D_GRANT = "Grant "
+    TXT_D_PER_MONTH = " a month"
+    TXT_D_CORE = "Core "
+    TXT_D_I_KILLS = "   Destroyed "
+    TXT_D_I_GUNS = "Guns "
+    TXT_I_DOME2 = "   Dome radius "
+    TXT_D_BEST = "Best: wave "
+    TXT_D_L_1 = "The core has failed and the dome is lost."
+    TXT_D_E_WAVES = "Waves beaten "
+    TXT_D_E_KILLS = "   Attackers destroyed "
+    TXT_D_W_TITLE = "SITE SECURED"                       -- BIOS font, twice its size: 17 characters
+    TXT_D_W_1 = "Twenty waves beaten: the colony is safe."
+    TXT_D_W_KEYS = "A go on without end   B title"
+    TXT_D_ENDLESS = "The waves go on, stronger and stronger. How long can you hold?"
+    HINT_D = { "A build   X defenses   Y+A next wave   START options",            -- pad, keyboard, mouse
+               "Enter build   U upgrade   X defenses   N next wave   M options",
+               "Click build   Shift+click upgrade   Click the banner: next wave" }
+
     -- -------------------------------------------------------- the interactive tutorial (tutorial.lua)
     -- One entry a lesson (TU_N): the title, the goal (at the right of the title, with its progress), what it is about
     -- (three lines of 70 characters at most) and what to press (two lines), for the gamepad, the keyboard and the mouse.
-    TXT_T_NEW = "New here? Start with the TUTORIAL."                  -- on the title, until somebody has played
     TXT_M_TUTOR = "TUTORIAL..."                          -- the options menu's row, and its menu
     TXT_TU_MTITLE = "TUTORIAL"
     TXT_TU_SKIP = "SKIP THIS LESSON"
@@ -409,8 +465,8 @@ function lang_load_en()
     --   ""   a small gap
     --   "label|text"  a table row: the label in the first column, the text wrapped and justified in the second
     --   anything else: a paragraph, wrapped and justified (its last line is left aligned)
-    HELP_TITLE = { "HOW TO PLAY", "READING THE SCREEN", "THE BUILD TREE", "GAMEPAD", "KEYBOARD", "MOUSE" }
-    HELP_LH = { 14, 14, 14, 14, 14, 14 }              -- the height of a line of each page, in pixels (a page that does not fit gets less)
+    HELP_TITLE = { "HOW TO PLAY", "READING THE SCREEN", "THE BUILD TREE", "DEFEND MODE", "GAMEPAD", "KEYBOARD", "MOUSE" }
+    HELP_LH = { 14, 14, 14, 13, 14, 14, 14 }              -- the height of a line of each page, in pixels (a page that does not fit gets less)
     HELP_PAGE = {
         {
             "Build a colony inside the dome and keep it alive. Lay CORRIDORS out from the hub: a building works only when it touches a corridor that is linked to the hub.",
@@ -437,6 +493,18 @@ function lang_load_en()
             "MISSILE BATTERY|1,000 colonists and a REPAIR BAY. Slow, long range, heavy blast: fells leviathans, worms, pirates.",
             "TESLA COIL|3,000 colonists and a SHIELD PYLON. Pulses everything near it and slows it down.",
             "Locked items are dim in the build menu, with what they need; a message announces each unlock.",
+        },
+        {
+            "The colony builds and runs itself. You place its guns, with your own credits: a grant every month (more with more colonists), a bounty for every attacker and a reward for every wave. Beat twenty waves to secure the site, then go on for as long as you can.",
+            "#THE WAVES",
+            "The banner at the top shows what is coming and when, and arrows on the ground show from where. Every fifth wave has a commander. Call a wave early for a bonus: Y+A, the key N or a click on the banner. Waves unlock new defenses and upgrades.",
+            "#THE CORE",
+            "The shield takes the blows first. When it is down, they burn buildings and drain the CORE (top right). At zero the dome is lost. A beaten wave gives a little of it back, and a SHIELD PYLON makes the shield stronger.",
+            "#NEW DEFENSES",
+            "RAILGUN|Slow and dear. Its shot goes through everything in line.",
+            "MINE|Outside the dome. Goes off under the first attacker.",
+            "BEACON|Outside the dome. Ground attackers stop to tear it down.",
+            "SELL|Gives back half of what one of your buildings cost.",
         },
         {
             "D-PAD|Moves the cursor one tile; hold to repeat. In the ISO view the pad is turned onto the diamonds: RIGHT goes down-right, DOWN down-left, LEFT up-left, UP up-right.",

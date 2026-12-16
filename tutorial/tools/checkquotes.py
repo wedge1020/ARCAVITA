@@ -15,7 +15,7 @@ TUT = os.path.dirname(HERE)
 game = os.path.dirname(TUT)
 if '--game' in sys.argv:
     game = sys.argv[sys.argv.index('--game') + 1]
-HEAD = re.compile(r'^(?:--|#)\s+((?:src|tools)/[\w./-]+|arcavita\.lua)\s*(?:\(.*\))?\s*$')
+HEAD = re.compile(r'^(?:--|#)\s+((?:src|tools)/[\w./-]+|ARCAVITA\.lua)\s*(?:\(.*\))?\s*$')
 bad = 0
 blocks = 0
 for fn in sorted(os.listdir(TUT)):

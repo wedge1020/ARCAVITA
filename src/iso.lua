@@ -465,7 +465,8 @@ function iso_gun(j)
             ioports.gpu.texture = zm_itex
         else
             if enemy_n == 0 then tur_ang[j] = tur_ang[j] + 6 end
-            if dk == 1 then ioports.gpu.region = RI_GUN elseif dk == 2 then ioports.gpu.region = RI_MGUN else ioports.gpu.region = RI_FGUN end
+            if dk == 1 then ioports.gpu.region = RI_GUN elseif dk == 2 then ioports.gpu.region = RI_MGUN
+            elseif dk == 5 then ioports.gpu.region = RI_RGUN else ioports.gpu.region = RI_FGUN end
             local gl = tur_l[j]
             if gl > 0 then gun_tint(gl) end
             ioports.gpu.x = sx
@@ -1053,6 +1054,8 @@ function draw_world_iso()
     ioports.gpu.texture = atlas
     iso_draw_defense()
     draw_pips()
+    df_draw_dirs()
+    xt_draw()
     draw_enemies()
     draw_fx()
     draw_threat_arrows()

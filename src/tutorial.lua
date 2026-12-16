@@ -106,7 +106,7 @@ tu_gkey = -1             -- the goal's string was made for this progress
 tu_goal = ""
 
 function tutorial_start()
-    sim_new(B_ABYSS)
+    game_new(B_ABYSS, MODE_BUILD)
     start_play(true)
     msg_t = 0
     msg_q = ""
@@ -141,7 +141,7 @@ function tu_begin(k)
     tu_key = -1
     tu_gkey = -1
     local kind = TU_KIND[k]
-    -- The lessons with nothing to press at once are the moment to collect the garbage (8 frames, whenever it runs): the
+    -- The lessons with nothing to press at once are the moment to collect the garbage (2 frames or more, whenever it runs): the
     -- panel's text makes some, and a collection in the middle of a lesson could swallow a tap of the d-pad.
     if kind == TK_INFO or kind == TK_POP or kind == TK_DRILL then collectgarbage() end
     if kind == TK_INFOS then

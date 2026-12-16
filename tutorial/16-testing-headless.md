@@ -45,9 +45,9 @@ A game needs a script of thousands of frames, so it is written by a program. `to
 # tools/playscript.py
     python3 tools/playscript.py [BIOME [EVENT [VIEW [plain]]]]     BIOME 0..3, EVENT = row of the DISASTERS menu,
                                                           VIEW iso (default) or top (switches the view in the START menu),
-                                                          plain: for bin/arcavita.v32 (see below)
+                                                          plain: for bin/ARCAVITA.v32 (see below)
     v32sim --turbo -x -r -M card.memc --max-frames=N \\
-           --input="$(python3 tools/playscript.py)" bin/arcavitaOpt.v32
+           --input="$(python3 tools/playscript.py)" bin/ARCAVITAOpt.v32
 ```
 
 Inside, the script keeps a model of the game's state, the cursor's position and the selected tool, and writes the *buttons* that would get from one to the next. To build a street it calls `line(18, 21, 30, 21)`, which steps the cursor to the start (a few frames per step), holds A, and steps to the end. The spacing between presses, three frames in the top-down view and four in the isometric one, comes straight from the input code of chapters 4 and 15: a button must be held for the frame the game reads it, and the isometric view needs one more frame to decide whether two directions together are one move (chapter 15). The d-pad goes the same way in both views, one direction per grid step, so the script needs no table for the isometric one.
@@ -142,7 +142,7 @@ The expected numbers are computed in the script from the rules, not copied from 
 
 ## Testing the in-game tutorial
 
-`tools/tutorial_test.py` plays the twenty lessons of chapter 10's in-game tutorial from the title to the end, three times: with the gamepad, with the keyboard and with the mouse alone. Each device is a small class with the same verbs (`move`, `choose`, `build`, `paint`), written to do *what the panel tells the player to do with that device*, so a lesson whose instructions are wrong for one of them fails. It found three things that reading the code had not: a goal that was met before its lesson began, a camera left off the colony after the side buttons turned the view, and a tap of the d-pad lost in a garbage collection, which takes eight frames. The last one showed up as a test that failed on one build and passed on the next, and was found by printing the input counters frame by frame until one of them stood still.
+`tools/tutorial_test.py` plays the twenty lessons of chapter 10's in-game tutorial from the title to the end, three times: with the gamepad, with the keyboard and with the mouse alone. Each device is a small class with the same verbs (`move`, `choose`, `build`, `paint`), written to do *what the panel tells the player to do with that device*, so a lesson whose instructions are wrong for one of them fails. It found three things that reading the code had not: a goal that was met before its lesson began, a camera left off the colony after the side buttons turned the view, and a tap of the d-pad lost in a garbage collection, which then took eight frames. The last one showed up as a test that failed on one build and passed on the next, and was found by printing the input counters frame by frame until one of them stood still.
 
 ## Testing the examples of this tutorial
 
@@ -156,7 +156,7 @@ A list of the bugs and surprises that the headless loop produced during this tut
 
 - **A press can be lost when a frame overruns.** The counters of chapter 4 count *frames*; a frame that takes two frames' time makes a counter jump from 0 to 2, and a test for `== 1` never sees the press. The test program ch04 shows it: 15 presses were all seen, and none of the 15 releases, when each frame was slowed. The game's B button (info on release) is exposed in this way.
 - **A paused game does not update connectivity.** `sim_step` returns at speed 0 before `net_update()`, so corridors built while paused change the network only after the player resumes. It is minor, and it was noticed while reading the code for this chapter, not by a test.
-- **The game over screen makes garbage** every frame (chapter 14).
+- **The menus and the game over screen made garbage** every frame (chapter 14; fixed).
 - **A test that tests nothing.** The first version of the damaged-card test flipped the wrong word (chapter 13), and passed.
 - **A wrong example.** The network example of chapter 8 first placed the hub before the street, and the street overwrote it. The screenshot showed it at once.
 - **An incomplete screenshot.** With `--turbo` a screenshot taken while the pixel queue was full can miss draws (see Screenshots); `--gpu-eager` shows the true picture.

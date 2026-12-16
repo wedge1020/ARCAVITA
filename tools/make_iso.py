@@ -762,9 +762,17 @@ def tesla_coil():
         cx.arc(0, 0, 1, 0, 2 * math.pi); cx.stroke(); cx.restore()
     x, y = P(0, 0, 36)
     circ(x, y, 3.4, '#c8f4ff'); circ(x, y, 2.0, '#ffffff')
+def rail_base():                                                      # the railgun (DEFEND): its capacitors glow
+    shadow(0.46)
+    icyl(0, 0, 0.42, 0, 5, '#6a58a0'); ielltop(0, 0, 0.36, 5.1, '#4a3a6a'); ielltop(0, 0, 0.26, 5.2, '#7a68b4')
+    ibox(-0.14, 0.14, -0.14, 0.14, 5, 12, '#54448c')
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        u, v = 0.31 * math.cos(a), 0.31 * math.sin(a)
+        icyl(u, v, 0.06, 5, 9, '#c8a0e8'); x, y = P(u, v, 9.4); circ(x, y, 1.2, '#ff9aff')
 for nm, h, fn in [('CLINIC', 34, clinic), ('GUARD', 40, guard), ('REPAIR', 36, repair), ('PARK', 32, park),
                   ('TURRET', 28, turret_base), ('PYLON', 60, pylon), ('RUBBLE', 24, rubble),
-                  ('MISSILE', 30, missile_battery), ('FLAK', 28, flak_tower), ('TESLA', 52, tesla_coil)]:
+                  ('MISSILE', 30, missile_battery), ('FLAK', 28, flak_tower), ('TESLA', 52, tesla_coil), ('RAIL', 32, rail_base)]:
     bld(nm, 32, h, fn)
 
 def hub():
@@ -809,6 +817,12 @@ def flak_gun():
     rect(16, 2.3, 2, 1.4, '#ffd84a'); rect(16, 5.9, 2, 1.4, '#ffd84a')
     circ(7, 4.8, 4.2, '#6a7a70'); circ(7, 4.8, 3.2, '#a8b8b0'); circ(6.3, 4, 1.2, '#ffffff', 0.7)
 add('FGUN', 20, 10, flak_gun, 7, 5, centre=(7, 5))
+def rail_gun():
+    ell(14, 7, 8, 3.2, '#000000', 0.25)
+    rect(6, 2, 25, 2.4, '#241a3c'); rect(6, 6.2, 25, 2.4, '#241a3c'); rect(8, 2.4, 22, 1.4, '#c8b8f0'); rect(8, 6.6, 22, 1.4, '#c8b8f0')
+    rect(10, 4.6, 21, 1.4, '#ff9aff')
+    circ(8, 5.4, 4.8, '#54448c'); circ(8, 5.2, 3.7, '#a898d8'); circ(7.2, 4.4, 1.4, '#ffffff', 0.7)
+add('RGUN', 32, 12, rail_gun, 8, 6, centre=(8, 6))
 
 # ---------------------------------------------------------------- damage overlays (diamond in the bottom 16 rows of 32x32)
 def fire(k):

@@ -28,10 +28,14 @@ There are sixteen: tool 1 is the bulldozer, tools 2 to 13 each build one tile ty
 
 ```lua
 -- src/const.lua
--- Tools: 1 = bulldoze, 2..13 = build tile type (tool - 1), 14..16 = the build tree's defences (TOOL_TYPE)
+-- Tools: 1 = bulldoze (DEFEND: sell), 2..13 = build tile type (tool - 1), 14..16 = the build tree's defences (TOOL_TYPE).
+-- ...
 TOOL_COUNT = 16
+TOOL_ALL = 19
 TOOL_BULLDOZE = 1
 ```
+
+(The three after the sixteenth belong to the DEFEND mode, which also has a shorter list of its own: chapter 19.)
 
 The costs are plain arrays indexed by tile type + 1 (chapter 6). A tool the player cannot afford is drawn in grey in the strip, by comparing `credits` with `tool_cost(k)`.
 
@@ -49,11 +53,15 @@ The costs are plain arrays indexed by tile type + 1 (chapter 6). A tool the play
     if t ~= T_EMPTY and t ~= T_RUBBLE then
         -- the tool's own kind of building: A upgrades it (a held A that paints does not)
         if loud and t == nt and UPG_OK[t + 1] == 1 then upgrade_tile(i, cur_x, cur_y)
-        elseif loud then snd(snd_error) end
+        elseif loud then
+            -- ...
+            snd(snd_error)
+        end
         return
     end
+    -- ...
     local cost = BUILD_COST[nt + 1]
-    if t == T_RUBBLE then cost = cost + BULLDOZE_COST end
+    if t == T_RUBBLE and not md_ai then cost = cost + BULLDOZE_COST end
     if credits < cost then
         if loud then
             say(TXT_NO_CREDITS_FOR .. tool_name(tool) .. ".", 2)
@@ -111,13 +119,16 @@ There is one menu at a time (`menu`: none, options, build, disasters, save, load
     if rep(IN_RIGHT) then lr = 1 end
     local a = pr(IN_A)
     if menu == MENU_PAUSE then
-        if menu_sel == 2 and lr ~= 0 then
+        local row = pause_row(menu_sel)
+        if row == 2 and lr ~= 0 then
             speed = clamp(speed + lr, 0, 3)
             snd(snd_click)
-        elseif menu_sel == 3 and lr ~= 0 then
+        elseif row == 3 and lr ~= 0 then
             tax = clamp(tax + lr, 0, 20)
             snd(snd_click)
 ```
+
+`pause_row(n)` is the row's own number: in BUILD it is its place on the screen, and a mode that leaves rows out (chapter 19) keeps the numbers.
 
 A menu pauses the simulation by simply being open: `game_loop()` skips `sim_step()` when `menu ~= MENU_NONE` (chapter 4). Each row is drawn by `menu_item(x, y, w, k, label)`, which highlights the selected one and also **records the row's rectangle** in `mi_x`, `mi_y` and `mi_w`. That record costs three array writes per row and is what lets the mouse click menus later, without the mouse code knowing the layout.
 
@@ -198,8 +209,10 @@ function tool_cost_str(k)
     local s = TCS[k]
     if s == nil then
         s = fmt_cr(tool_cost(k))
-        local up = UPKEEP[TOOL_TYPE[k] + 1]
-        if k > 1 and up > 0 then s = s .. "  -" .. up .. TXT_CR_MO end
+        -- ...
+        local up = 0
+        if not md_ai and k > 1 and TOOL_TYPE[k] >= 0 then up = UPKEEP[TOOL_TYPE[k] + 1] end
+        if up > 0 then s = s .. "  -" .. up .. TXT_CR_MO end
         TCS[k] = s
     end
     return s
@@ -231,14 +244,14 @@ function hud_trend()
 end
 ```
 
-`pct` is the net as a per cent of the turnover (0 to 100), `f` bends it (the first quarter of the turnover takes half of the line, the rest the other half), and the brightness grows with the line. A small colony (income 40, upkeep 20) and a large one (4,000 and 2,000) show the same half line. The effect on the collector is measurable: in the profile run of chapter 14, the heap grew by about 3 words a frame during play. The game over screen, which builds a string every frame, is the counter-example (chapter 14 shows its cost).
+`pct` is the net as a per cent of the turnover (0 to 100), `f` bends it (the first quarter of the turnover takes half of the line, the rest the other half), and the brightness grows with the line. A small colony (income 40, upkeep 20) and a large one (4,000 and 2,000) show the same half line. The effect on the collector is measurable: in the profile run of chapter 14, the heap grew by about 3 words a frame during play. The menus once built theirs every frame, and chapter 14 shows what that cost.
 
 ## Keyboard and mouse: v32io devices
 
 The console has gamepads and nothing else. A keyboard and a mouse reach a Vircon32 program through **v32io**: a small device that looks like a gamepad to the console and speaks a keyboard or mouse protocol over the gamepad's ports. It exists as a hardware adapter (it works with any emulator) and as devices inside a modified emulator, and v32sim has them too (`--v32kbd`, `--v32mouse`). v32lua exposes them as `key()`, `keyp()`, `kbd.*` and `mouse()`; the hints say which ports to read:
 
 ```lua
--- arcavita.lua
+-- ARCAVITA.lua
 -- The keyboard and the mouse (v32io devices, see src/devices.lua) are read from these gamepad ports (counted from 0:
 -- the emulator's menus call them Gamepad 3 and Gamepad 4). The gamepad on port 0 plays as before.
 --#keyboard 2
@@ -326,7 +339,8 @@ Arrows and WASD both move, Enter and Space build, Shift moves 4 tiles at a time 
 ```lua
 -- src/devices.lua
     if k > 0 and not ctrl then
-        if select_tool(k) and menu == MENU_BUILD then menu_close() end
+        if k > tl_n then return end
+        if select_tool(tl_k[k]) and menu == MENU_BUILD then menu_close() end
         return
     end
     if menu ~= MENU_NONE then return end

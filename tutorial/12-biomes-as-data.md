@@ -127,11 +127,11 @@ The sources do not keep a record of the order in which the Chasm was added, so w
 
 **Constants.** `B_CHASM = 4`, `BIOME_COUNT = 4`. Three event numbers (`EV_CAVEIN`, `EV_CRAWL`, `EV_GAS`) and two enemy kinds (`EK_ROCK`, `EK_CRAWL`). The quake and the fire are reused. A cave-in is "meteors from above", so it shares the shower machinery of chapter 11.
 
-**The shower.** `spawn_projectile` was already one function with a branch per kind of shower. The cave-in is a new branch: rocks start straight above the dome (`DOME_CY - dome_px() - 90`), at a random x within 30 pixels of the target, and fall at speed 46, which is slower than a meteor's 52.
+**The shower.** `spawn_rain(kind)` is one function with a branch per kind of shower (`spawn_projectile` turns the event into the kind). The cave-in is a new branch: rocks start straight above the dome (`DOME_CY - dome_px() - 90`), at a random x within 30 pixels of the target, and fall at speed 46, which is slower than a meteor's 52.
 
 ```lua
 -- src/events.lua
-    if event_kind == EV_CAVEIN then
+    if kind == EK_ROCK then
         -- from the cavern roof, straight above the dome
         k = enemy_new(EK_ROCK, tx + math.random(-30, 30), DOME_CY - dome_px() - 90, 3)
         if k > 0 then enemy_aim(k, tx, ty, 46) end
@@ -145,7 +145,7 @@ The update for a rock is *the same branch* as for a meteor and for lava (`kind =
 
 **The pictures.** In `make_atlas.py`: a palette entry, a background (`bg_chasm`: a gradient, a shaft of light, stalactites), a floor tile with its two variants, a power plant of glowing crystals and an air plant (the SPORE LUNG: glowing fungal caps), and a damage picture for gas. In `make_iso.py`: the same for the isometric atlas (each biome's air building has its own height: `{'abyss': 32, 'orbit': 40, 'ember': 40, 'chasm': 36}[b]`). The atlas is rebuilt by the script, and the game's constants (`R_BG_CHASM = 3`, `R_POWER_CHASM = 55`) come out in `src/atlas.lua`.
 
-**Music.** One more hint in `arcavita.lua`, `--#sound mus_chasm "assets/music/chasm.m4a"`, one line in `biome_music(b)`, and the file. As the README says, sound hints are positional: a new sound goes at the end of the list, because the order of the hints is the order of the sound ids in the cartridge.
+**Music.** One more hint in `ARCAVITA.lua`, `--#sound mus_chasm "assets/music/chasm.m4a"`, one line in `biome_music(b)`, and the file. As the README says, sound hints are positional: a new sound goes at the end of the list, because the order of the hints is the order of the sound ids in the cartridge.
 
 **Texts.** The strings the player reads, in the arrays of `text.lua` and its translations (name, three description lines, `POWER_NAME`, `AIR_NAME`) and in the messages of `event_start`.
 

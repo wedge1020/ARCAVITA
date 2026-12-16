@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Sum a v32sim --profile-by=function report by enclosing Lua function.
-    python3 tools/profsum.py prof.txt obj/arcavitaOpt.asm"""
+    python3 tools/profsum.py prof.txt obj/ARCAVITAOpt.asm"""
 import re, sys
 owner = {}; fn = '(start)'
 for line in open(sys.argv[2]):

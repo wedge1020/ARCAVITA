@@ -3,9 +3,9 @@
 
     python3 tools/peek.py FRAMES INPUTFILE var1 var2 ... [--card FILE] [--heap] [--plain]
 
-Runs bin/arcavitaOpt.v32 (bin/arcavita.v32 with --plain).
+Runs bin/ARCAVITAOpt.v32 (bin/ARCAVITA.v32 with --plain).
 
-Reads the global addresses from obj/arcavita.asm (%define var_NAME ADDR) and
+Reads the global addresses from obj/ARCAVITA.asm (%define var_NAME ADDR) and
 dumps them as signed integers after FRAMES cartridge frames (integer mode)."""
 import os, re, subprocess, sys, tempfile
 
@@ -13,11 +13,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 args = sys.argv[1:]
 card = None
 heap = False
-rom = os.path.join(ROOT, 'bin', 'arcavitaOpt.v32')
-asmf = os.path.join(ROOT, 'obj', 'arcavitaOpt.asm')
+rom = os.path.join(ROOT, 'bin', 'ARCAVITAOpt.v32')
+asmf = os.path.join(ROOT, 'obj', 'ARCAVITAOpt.asm')
 if '--plain' in args:
     args.remove('--plain')
-    rom = os.path.join(ROOT, 'bin', 'arcavita.v32'); asmf = os.path.join(ROOT, 'obj', 'arcavita.asm')
+    rom = os.path.join(ROOT, 'bin', 'ARCAVITA.v32'); asmf = os.path.join(ROOT, 'obj', 'ARCAVITA.asm')
 if '--card' in args:
     k = args.index('--card'); card = args[k + 1]; del args[k:k + 2]
 if '--heap' in args:

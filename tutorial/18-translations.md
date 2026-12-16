@@ -128,12 +128,12 @@ Word 1 of the settings record on the memory card (chapter 13) has the language i
 
 1. Copy `src/lang_es.lua` to `src/lang_xx.lua` and rename the function.
 2. Translate; keep the names and lengths. Run `python3 tools/langcheck.py` until it says 0 problems.
-3. Add the name to `LANG_NAME`, raise `LANG_N`, add an `--#include` line in `arcavita.lua`, a branch in `lang_set` and an entry of `LANG_X` for the title's selector.
+3. Add the name to `LANG_NAME`, raise `LANG_N`, add an `--#include` line in `ARCAVITA.lua`, a branch in `lang_set` and an entry of `LANG_X` for the title's selector.
 4. If the language needs glyphs that are not there, add them to `FONTX_CHARS` in `tools/make_atlas.py`, to `font_region` and `bios_code` in `util.lua`, and run the generator.
-5. Look at the six help pages and the menus in the simulator. The translations in this game were not reviewed by a native speaker: expect to correct yours.
+5. Look at the seven help pages and the menus in the simulator. The translations in this game were not reviewed by a native speaker: expect to correct yours.
 
 ## What you have now
 
 A game whose every word is in a table, a language that changes while it runs and is kept on the card, accented letters at no cost per frame and none at the boot, and a checker that finds the string that would not fit before the player does.
 
-Previous: [17. Wrap-up](17-wrap-up.md). Back to the [README](README.md).
+Previous: [17. Wrap-up](17-wrap-up.md). Next: [19. A second mode](19-a-second-mode.md). Back to the [README](README.md).

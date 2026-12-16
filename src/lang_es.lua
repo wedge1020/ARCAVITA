@@ -11,7 +11,8 @@ function lang_load_es()
     -- -------------------------------------------------------- tools and buildings
     TOOL_NAME = { "DEMOLER", "PASILLO", "ZONA HÁBITAT", "ZONA TALLERES", "ZONA MERCADO",
                   "", "", "CLÍNICA", "PUESTO GUARDIA", "BASE REPARACIÓN", "JARDÍN", "TORRETA", "PILÓN ESCUDO",
-                  "BATERÍA MISILES", "TORRE ANTIAÉREA", "BOBINA TESLA" }
+                  "BATERÍA MISILES", "TORRE ANTIAÉREA", "BOBINA TESLA",
+                  "CAÑÓN DE RIEL", "MINA", "BALIZA" }
     TOOL_DESC = { "Quita un edificio o los escombros.",
                   "Enlaza edificios al núcleo; sin enlace no funcionan.",
                   "Hogares: crecen con empleo, aire, energía, servicios.",
@@ -27,11 +28,14 @@ function lang_load_es()
                   "Refuerza el escudo de la cúpula y su recarga.",
                   "Misiles pesados, largo alcance: leviatanes y naves.",
                   "Fuego rápido: meteoros, rocas, rayos y reptantes.",
-                  "Emite pulsos que frenan todo lo que ronda el borde." }
+                  "Emite pulsos que frenan todo lo que ronda el borde.",
+                  "Un disparo que atraviesa todo lo que hay en línea.",
+                  "Fuera de la cúpula: estalla bajo los atacantes.",
+                  "Fuera de la cúpula: atrae a los atacantes de tierra." }
 
     TYPE_NAME = { "VACÍO", "PASILLO", "HÁBITAT", "TALLER", "MERCADO", "", "", "CLÍNICA",
                   "PUESTO GUARDIA", "BASE REPARACIÓN", "JARDÍN", "TORRETA", "PILÓN ESCUDO", "NÚCLEO", "ESCOMBROS",
-                  "BATERÍA MISILES", "TORRE ANTIAÉREA", "BOBINA TESLA" }
+                  "BATERÍA MISILES", "TORRE ANTIAÉREA", "BOBINA TESLA", "CAÑÓN DE RIEL" }
     LEVEL_NAME = { "parcela zonificada", "baja densidad", "densidad media", "alta densidad" }
 
     TXT_TIER = { "", " Nivel 2", " Nivel 3" }
@@ -41,7 +45,7 @@ function lang_load_es()
         { "CLÍNICA", "HOSPITAL", "CENTRO MÉDICO" },
         false, false,
         { "JARDÍN", "PLAZA", "GRAN PLAZA" },
-        false, false, false, false, false, false, false }
+        false, false, false, false, false, false, false, false }
 
     UPG_FX = { false, false, false, false, false,
                { "+50% de producción", "+100% de producción" },
@@ -55,13 +59,14 @@ function lang_load_es()
                false, false,
                { "alc. 380, daño 20, 1,9 s", "alc. 420, daño 28, 1,5 s" },
                { "alc. 150, ritmo +20%", "alc. 170, ritmo +50%" },
-               { "alc. 150, daño 5, frena", "alc. 170, daño 8, frena" } }
+               { "alc. 150, daño 5, frena", "alc. 170, daño 8, frena" },
+               { "alcance 410, daño 60, 2,7 s", "alcance 440, daño 85, 2,2 s" } }
 
     DEF_NAME = { "Rayo", "Misil", "Antiaéreo", "Pulso" }
 
     -- -------------------------------------------------------- the build tree
     TXT_UNLOCKED = "DESBLOQUEADO: "
-    UNLOCK_NAME = { "MEJORAS NIVEL 2", "MEJORAS NIVEL 3", "BATERÍA MISILES", "TORRE ANTIAÉREA", "BOBINA TESLA" }
+    UNLOCK_NAME = { "MEJORAS NIVEL 2", "MEJORAS NIVEL 3", "BATERÍA MISILES", "TORRE ANTIAÉREA", "BOBINA TESLA", "CAÑÓN DE RIEL" }
 
     TOOL_REQ = { "", "", "", "", "", "", "", "", "", "", "", "", "",
                  "1.000 col. + REPARACIÓN", "250 col. + TORRETA", "3.000 col. + PILÓN ESCUDO" }
@@ -246,7 +251,7 @@ function lang_load_es()
     TXT_TAGLINE = "UNA COLONIA BAJO EL CRISTAL"
     TXT_T_ITEMS = { "NUEVA COLONIA", "CONTINUAR", "TUTORIAL", "CÓMO JUGAR" }
     TXT_S_CHOOSE = "ELIGE UN LUGAR"
-    TXT_S_KEYS = "A iniciar   B volver   IZQ/DER elegir"
+    TXT_S_KEYS = "A iniciar   B volver   IZQ/DER lugar   ARRIBA/ABAJO modo"
     TXT_L_TITLE = "COLONIA PERDIDA"
     TXT_L_1 = "La colonia quebró y fue abandonada."
     TXT_L_SURV_A = "Sobrevivió "
@@ -255,8 +260,58 @@ function lang_load_es()
     TXT_L_PEAK = "Población máxima "
     TXT_L_PRESS = "Pulsa A"
 
+    -- -------------------------------------------------------- the modes, and DEFEND (defend.lua)
+    MODE_NAME = { "CONSTRUIR", "DEFENDER" }
+    MODE_DIFF = { "fácil", "medio" }
+    MODE_DESC = { "Funda una colonia, constrúyela y dirígela a tu ritmo.",
+                  "La colonia se dirige sola. Tú resistes, oleada tras oleada." }
+    TXT_S_MODE = "MODO DE JUEGO"
+    DEF_THREAT = { "Amenazas: peces navaja, calamares, cangrejos y el KRAKEN.",
+                   "Amenazas: drones, piratas, meteoros y el ACORAZADO.",
+                   "Amenazas: avispas, gusanos, lava, gólems y el TITÁN.",
+                   "Amenazas: reptadores, murciélagos, rocas y la REINA." }
+    BOSS_NAME = { "El KRAKEN", "El ACORAZADO", "El TITÁN DE MAGMA", "La REINA DE LA CRÍA" }
+    TXT_D_WELCOME = ". Pon TORRETAS junto al borde, donde señalan las flechas."
+    TXT_D_WAVE = "OLEADA "
+    TXT_D_IN = " en "
+    TXT_D_LEFT = "   quedan "
+    TXT_D_COMES = ": ¡ya vienen!"
+    TXT_D_BOSS = " con un comandante: "
+    TXT_D_BEATEN = " superada. Recompensa "
+    TXT_D_EARLY = " adelantada. Bonificación "
+    TXT_D_HERE = "La oleada ya está aquí."
+    TXT_D_HIT = "¡El escudo ha caído y el NÚCLEO recibe daños!"
+    TXT_D_GROWN = " ampliado: el borde está más lejos y la colonia crece detrás."
+    TXT_D_CALL = "LLAMAR A LA OLEADA"
+    TXT_D_MENU = "DEFENSAS"
+    TXT_D_SELL = "VENDER"
+    TXT_D_SELL_DESC = "Retira algo tuyo por la mitad de su precio."
+    TXT_D_HALF = "mitad del precio"
+    TXT_D_SOLD = "Vendido por "
+    TXT_D_OWN = "Eso es de la colonia: ella misma se ocupa."
+    TXT_D_INSIDE = "Esto va dentro de la cúpula."
+    TXT_D_OUT = "Esto va fuera de la cúpula, en el camino hacia ella."
+    TXT_D_TAKEN = "Ya hay una aquí."
+    TXT_D_FULL = "No puede haber más de estas: mejora las que hay."
+    TXT_D_GRANT = "Subvención "
+    TXT_D_PER_MONTH = " al mes"
+    TXT_D_CORE = "Núcleo "
+    TXT_D_I_KILLS = "   Destruidos "
+    TXT_D_I_GUNS = "Armas "
+    TXT_I_DOME2 = "   Radio "
+    TXT_D_BEST = "Récord: oleada "
+    TXT_D_L_1 = "El núcleo ha fallado y la cúpula se ha perdido."
+    TXT_D_E_WAVES = "Oleadas superadas "
+    TXT_D_E_KILLS = "   Destruidos "
+    TXT_D_W_TITLE = "LUGAR SEGURO"
+    TXT_D_W_1 = "Veinte oleadas superadas: la colonia está a salvo."
+    TXT_D_W_KEYS = "A seguir sin fin   B título"
+    TXT_D_ENDLESS = "Las oleadas siguen, cada vez más fuertes. ¿Cuánto aguantarás?"
+    HINT_D = { "A construir   X defensas   Y+A oleada   START opciones",
+               "Enter construir   U mejorar   X defensas   N oleada   M opciones",
+               "Clic construir   Mayús+clic mejorar   Clic en el cartel: oleada" }
+
     -- -------------------------------------------------------- the interactive tutorial (tutorial.lua)
-    TXT_T_NEW = "¿Es tu primera vez? Empieza por el TUTORIAL."
     TXT_M_TUTOR = "TUTORIAL..."
     TXT_TU_MTITLE = "TUTORIAL"
     TXT_TU_SKIP = "SALTAR ESTA LECCIÓN"
@@ -366,8 +421,8 @@ function lang_load_es()
     }
 
     -- -------------------------------------------------------- help
-    HELP_TITLE = { "CÓMO JUGAR", "LEER LA PANTALLA", "EL ÁRBOL DE CONSTRUCCIÓN", "MANDO", "TECLADO", "RATÓN" }
-    HELP_LH = { 14, 14, 13, 14, 14, 13 }
+    HELP_TITLE = { "CÓMO JUGAR", "LEER LA PANTALLA", "EL ÁRBOL DE CONSTRUCCIÓN", "MODO DEFENDER", "MANDO", "TECLADO", "RATÓN" }
+    HELP_LH = { 14, 14, 13, 13, 14, 14, 13 }
     HELP_PAGE = {
         {
             "Construye una colonia dentro de la cúpula y mantenla con vida. Tiende PASILLOS desde el núcleo: un edificio solo funciona si toca un pasillo enlazado con el núcleo.",
@@ -394,6 +449,18 @@ function lang_load_es()
             "BATERÍA MISILES|1.000 colonos y una BASE REPARACIÓN. Lenta, de largo alcance y gran explosión: abate leviatanes, gusanos y piratas.",
             "BOBINA TESLA|3.000 colonos y un PILÓN ESCUDO. Emite pulsos que frenan todo lo cercano.",
             "Lo bloqueado se ve atenuado en el menú de construcción, con lo que pide; un mensaje anuncia cada desbloqueo.",
+        },
+        {
+            "La colonia se construye y se dirige sola. Tú colocas sus armas con tus propios créditos: una subvención al mes (mayor con más colonos), un botín por atacante y una recompensa por oleada. Supera veinte oleadas para asegurar el lugar y sigue hasta donde puedas.",
+            "#LAS OLEADAS",
+            "El cartel de arriba dice qué viene y cuándo, y las flechas del suelo, por dónde. Cada quinta oleada tiene un comandante. Adelanta una oleada para ganar una bonificación: Y+A, la tecla N o un clic en el cartel. Las oleadas desbloquean defensas y mejoras.",
+            "#EL NÚCLEO",
+            "El escudo recibe primero los golpes. Cuando cae, arden edificios y baja el NÚCLEO (arriba a la derecha). A cero se pierde la cúpula. Cada oleada superada lo repara un poco, y un PILÓN refuerza el escudo.",
+            "#NUEVAS DEFENSAS",
+            "CAÑÓN DE RIEL|Lento y caro. Su disparo atraviesa toda la línea.",
+            "MINA|Fuera de la cúpula. Estalla bajo el primer atacante.",
+            "BALIZA|Fuera de la cúpula. Los de tierra se paran a derribarla.",
+            "VENDER|Devuelve la mitad de lo que costó algo tuyo.",
         },
         {
             "CRUCETA|Mueve el cursor una casilla; mantén para repetir. En la vista ISO la cruceta gira sobre los rombos: DERECHA va abajo-derecha, ABAJO abajo-izquierda, IZQUIERDA arriba-izquierda, ARRIBA arriba-derecha.",

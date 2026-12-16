@@ -344,8 +344,8 @@ function tr_scan_fill()
     local rho = (dome_r - 1) * zm_tile
     local ca = rho * 1131 // 1000
     local cb = rho * 566 // 1000
-    local cx = dm_cx + tr_dx
-    local cy = dm_cy + tr_dy
+    local cx = dm_cx - tr_dx                      -- (the lists are drawn at + tr_dx, + tr_dy: from the screen to the list)
+    local cy = dm_cy - tr_dy
     local n = 0
     for j = j0, j1 do
         local y = j * rh - tr_vy

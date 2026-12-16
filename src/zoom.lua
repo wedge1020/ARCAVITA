@@ -214,16 +214,26 @@ function zoom_cursor(d)
 end
 
 -- The label in the corner of the map (the level, a couple of seconds after a change).
+hc_zoom = 0
+hc_zoom_lang = 0
+hs_zoom = ""
 function draw_zoom_label()
     if zm_t <= 0 then return end
     zm_t = zm_t - 1
     local a = 255
     if zm_t < 20 then a = zm_t * 12 end
     col(8, 14, 26, a * 200 // 255)
-    box(SCREEN_W // 2 - 44, VIEW_Y0 + 4, 88, 16)
+    local y = VIEW_Y0 + 4
+    if md_waves then y = y + 38 end                    -- (under the waves' banner)
+    box(SCREEN_W // 2 - 44, y, 88, 16)
     col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], a)
-    frame_box(SCREEN_W // 2 - 44, VIEW_Y0 + 4, 88, 16)
+    frame_box(SCREEN_W // 2 - 44, y, 88, 16)
     col(255, 255, 255, a)
-    txtc(SCREEN_W // 2, VIEW_Y0 + 8, TXT_ZOOM .. ZM_NAME[zm_lv])
+    if zm_lv ~= hc_zoom or set_lang ~= hc_zoom_lang then
+        hc_zoom = zm_lv
+        hc_zoom_lang = set_lang
+        hs_zoom = TXT_ZOOM .. ZM_NAME[zm_lv]
+    end
+    txtc(SCREEN_W // 2, y + 4, hs_zoom)
     col_white()
 end

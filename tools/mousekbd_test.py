@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Drives Arcavita with a v32io mouse and keyboard in v32sim and checks what was built.
 
-    python3 tools/mousekbd_test.py [--rom bin/arcavitaOpt.v32] [--out DIR] [--view iso|top|both]
+    python3 tools/mousekbd_test.py [--rom bin/ARCAVITAOpt.v32] [--out DIR] [--view iso|top|both]
 
 v32sim runs in --batch mode with `--v32kbd=2 --v32mouse=3` (the keyboard in v32sim's gamepad slot 2 and the mouse in
 slot 3, which the emulator's menus call Gamepad 3 and Gamepad 4: v32lua counts ports from 0) and is fed commands through a pipe: `mouse move`, `mouse click`, `kbd
 key`, `run N`. Between commands the script reads the game's globals out of RAM (`x/d`; addresses from
-obj/arcavitaOpt.asm, tables through their array part), so it can aim the pointer at a tile from the camera and
+obj/ARCAVITAOpt.asm, tables through their array part), so it can aim the pointer at a tile from the camera and
 check the map afterwards. One session per view: title (click NEW COLONY, click the centre of the site screen),
 tool strip clicks, hover = cursor, click and drag to build corridors, a zone by hotkey, right click info, middle
 click pick, right-drag and edge scrolling, M for the START menu, Backspace to close it (Escape as a fallback),
@@ -18,8 +18,8 @@ import os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 args = sys.argv[1:]
-rom = os.path.join(ROOT, 'bin', 'arcavitaOpt.v32')
-asmf = os.path.join(ROOT, 'obj', 'arcavitaOpt.asm')
+rom = os.path.join(ROOT, 'bin', 'ARCAVITAOpt.v32')
+asmf = os.path.join(ROOT, 'obj', 'ARCAVITAOpt.asm')
 out = '/tmp/mousekbd_test'
 views = ['iso', 'top']
 while args:

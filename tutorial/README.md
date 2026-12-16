@@ -32,6 +32,7 @@ Each chapter has an introduction, a contents list, step sections and an ending c
 | 16 | [Testing headless](16-testing-headless.md) | scripted input, screenshots, reading variables, 81 pointer checks, the controls' timing | |
 | 17 | [Wrap-up](17-wrap-up.md) | the release build, loose ends, ideas | |
 | 18 | [Translations](18-translations.md) | text tables, switching language, UTF-8 and accented glyphs, boot cost, fitting the words | |
+| 19 | [A second mode](19-a-second-mode.md) | DEFEND: switches instead of modes, a governor that builds the town, waves, many guns at 60 frames, balancing with a bot | |
 
 The examples are in `examples/chNN-name/`. Each is one Lua file (plus a small script that makes its picture, where it has one) and is complete: it compiles and runs on its own.
 
@@ -74,7 +75,7 @@ All the code and every number in the text were checked with:
 
 | Tool | Version |
 |---|---|
-| v32lua | 20261214-dev |
+| v32lua | 20261215-dev |
 | v32opt | 20261214-dev |
 | v32sim | 20261213-dev |
 | v32as | 20261207-release |

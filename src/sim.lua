@@ -125,6 +125,7 @@ end
 function sim_damage(i, x, y, t)
     local d = m_dmg[i] + 1
     local rep_cov = cov_repair[i]
+    if md_ai then rep_cov = rep_cov + 1 end            -- (the governor has crews everywhere)
     if rep_cov > 0 and math.random(100) <= 35 + rep_cov * 20 then
         m_dmg[i] = 0
         return
@@ -243,6 +244,7 @@ function sim_month()
     air_ratio = ratio(air_sup, air_dem)
     n_pylon = acc_pylon_n
     shield_max = 40 + n_pylon * 20
+    if md_waves then shield_max = shield_max + 40 end            -- (an attack every minute asks for more glass)
     if shield > shield_max then shield = shield_max end
 
     -- demand
@@ -258,6 +260,11 @@ function sim_month()
     -- money
     income_last = pop * tax // 12 + jobs * tax // 15
     upkeep_last = acc_upkeep
+    if md_ai then
+        -- the colony's books are the governor's business: the player gets a grant
+        income_last = df_grant()
+        upkeep_last = 0
+    end
     credits = credits + income_last - upkeep_last
 
     -- approval drifts toward a target
@@ -293,7 +300,7 @@ function sim_month()
 end
 
 function sim_warnings()
-    if month_total % 3 ~= 0 then return end
+    if month_total % 3 ~= 0 or md_ai then return end
     if tu_on and TU_KIND[tu_step] ~= TK_POP then return end
     if air_ratio < 100 and pop > 0 then say(TXT_AIR_SHORT .. AIR_NAME[biome] .. ".", 3)
     elseif power_ratio < 100 then say(TXT_BROWNOUT, 2)
@@ -323,6 +330,14 @@ end
 -- Which unlocks (bits U_*) the colony qualifies for: a number of colonists (the peak) and, for most, a building that
 -- has to exist (the first Tier 2 clinic is the hospital; n_hosp). Once unlocked, always unlocked (the mask is saved).
 function unlock_wanted()
+    if md_ai then
+        -- by the wave that is coming
+        local d = 0
+        for k = 1, 6 do
+            if wv_n >= DF_UNL[k] then d = d | (1 << (k - 1)) end
+        end
+        return d
+    end
     local pk = max_i(pop_peak, pop)
     local w = 0
     if pk >= UNL_POP[1] then w = w | U_TIER2 end
@@ -342,7 +357,7 @@ function unlock_check(loud)
     if not loud then return end
     local s = ""
     local bit = 1
-    for k = 1, 5 do
+    for k = 1, 6 do
         if new & bit ~= 0 then
             if s ~= "" then s = s .. ", " end
             s = s .. UNLOCK_NAME[k]
@@ -364,6 +379,7 @@ function sim_step()
     if ups_dirty then ups_rebuild() end
     if speed == 0 then return end
     if net_dirty then net_update() end
+    if md_ai then gv_step() end
     if tu_on and tu_step < TU_CLOCK then return end               -- (the tutorial's first lessons: no month passes yet)
     scan_tick = scan_tick + 1
     if scan_tick < SPEED_FRAMES[speed + 1] then return end

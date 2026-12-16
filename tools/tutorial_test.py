@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Plays the interactive tutorial (src/tutorial.lua) in v32sim, doing in every lesson what its panel asks for.
 
-    python3 tools/tutorial_test.py [--rom bin/arcavitaOpt.v32] [--out DIR] [--dev pad|kbd|mouse|menu|all] [--lang 0|1|2]
+    python3 tools/tutorial_test.py [--rom bin/ARCAVITAOpt.v32] [--out DIR] [--dev pad|kbd|mouse|menu|all] [--lang 0|1|2]
 
   pad, kbd, mouse   the twenty lessons with that device alone, from the title to the colony that is kept: every lesson
                     ends by itself when its goal is reached (and not before), the A that goes on builds nothing, the panel
@@ -14,8 +14,8 @@ import os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 args = sys.argv[1:]
-rom = os.path.join(ROOT, 'bin', 'arcavitaOpt.v32')
-asmf = os.path.join(ROOT, 'obj', 'arcavitaOpt.asm')
+rom = os.path.join(ROOT, 'bin', 'ARCAVITAOpt.v32')
+asmf = os.path.join(ROOT, 'obj', 'ARCAVITAOpt.asm')
 out, which, lang = '/tmp/tutorial_test', 'all', 0
 while args:
     a = args.pop(0)

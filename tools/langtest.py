@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The language option: v32sim driven through its batch prompt (the same way as mousekbd_test.py), the keyboard on port 2.
 
-    python3 tools/langtest.py [--rom bin/arcavitaOpt.v32] [--out DIR]
+    python3 tools/langtest.py [--rom bin/ARCAVITAOpt.v32] [--out DIR]
 
   * on the title RIGHT / LEFT step the language (English -> Spanish -> French -> English, and back), set_lang follows, the
     accents are defined for ES / FR only (accents_ready), and the card's settings record (word 1, bits 12-15) holds it;
@@ -13,8 +13,8 @@ import os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 args = sys.argv[1:]
-rom = os.path.join(ROOT, 'bin', 'arcavitaOpt.v32')
-asmf = os.path.join(ROOT, 'obj', 'arcavitaOpt.asm')
+rom = os.path.join(ROOT, 'bin', 'ARCAVITAOpt.v32')
+asmf = os.path.join(ROOT, 'obj', 'ARCAVITAOpt.asm')
 out = '/tmp/langtest'
 while args:
     a = args.pop(0)

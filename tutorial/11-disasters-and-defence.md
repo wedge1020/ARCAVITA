@@ -63,7 +63,7 @@ Disasters are decided once a month, in the monthly step of the simulation (chapt
 -- src/events.lua
 function events_monthly()
     if ev_cooldown > 0 then ev_cooldown = ev_cooldown - 1 end
-    if event_active or ev_cooldown > 0 or month_total < 14 or tu_on then return end
+    if event_active or ev_cooldown > 0 or month_total < 14 or tu_on or md_waves then return end
     local chance = 3 + pop // 500
     if chance > 15 then chance = 15 end
     if math.random(100) <= chance then
@@ -235,13 +235,16 @@ function turrets_update()
     if laser_cd > 0 then laser_cd = laser_cd - 1 end
     -- nothing to shoot at: cooldowns can wait (no per-turret work at all)
     if enemy_n <= 0 or power_ratio < 25 then return end
-    for j = 1, tur_n do
+    -- ...
+    for j = first, tur_n, step do
         local i = tur_i[j]
         local dk = tur_k[j]
         if m_conn[i] == net_gen and DEF_KIND[m_type[i] + 1] == dk then
 ```
 
 The line `m_conn[i] == net_gen` is the generation-counter trick of chapter 8, used a second time: "is this defence connected" costs one compare. The defence list (`tur_i`, `tur_k`, `tur_l`, `tur_r`) is rebuilt by `turrets_rebuild` whenever a defence is placed or removed, so the loop never walks the whole map. `defence_fire` returns the new cooldown, or 0 when nothing was in range, which makes an idle defence look again on the next frame. The distance test compares **squared** distances, so no square root appears in the inner loop, which runs for each defence over each of 24 enemy slots.
+
+(`first` and `step` are 1 here. In a mode with waves, where there can be sixty guns, half of them are served each frame and count down by two: chapter 19.)
 
 The four kinds differ in what they hit and how:
 
@@ -252,7 +255,7 @@ The four kinds differ in what they hit and how:
 | Flak gun | 130 px | 6 frames | 1 | only the light ones: meteor, lava, bolt, rock, crawler |
 | Tesla coil | 130 px | 130 frames | 3, and a 80 frame slow | everything in range at once |
 
-Which enemy kinds a defence can hit is also data: `DEF_HIT` is a mask with one row of eight entries per kind, indexed by enemy kind. A slowed enemy is a counter, `e_slow`, per enemy: while it is above 0 the enemy is updated on every other frame only, which halves its speed with no change to the enemy code. A kill by any defence pays a bounty:
+Which enemy kinds a defence can hit is also data: `DEF_HIT` is a mask with one row of `EK_COUNT` entries per kind, indexed by enemy kind (the last four kinds only come in the DEFEND mode, chapter 19, and so does a fifth kind of defence, the railgun). A slowed enemy is a counter, `e_slow`, per enemy: while it is above 0 the enemy is updated on every other frame only, which halves its speed with no change to the enemy code. A kill by any defence pays a bounty:
 
 ```lua
 -- src/events.lua

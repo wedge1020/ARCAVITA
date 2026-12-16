@@ -13,7 +13,8 @@ function lang_load_fr()
     -- -------------------------------------------------------- tools and buildings
     TOOL_NAME = { "DÉMOLIR", "COULOIR", "ZONE HABITAT", "ZONE ATELIERS", "ZONE MARCHÉ",
                   "", "", "CLINIQUE", "POSTE DE GARDE", "BAIE RÉPARATION", "JARDIN", "TOURELLE", "PYLÔNE BOUCLIER",
-                  "BATTERIE MISSILES", "TOUR ANTIAÉRIENNE", "BOBINE TESLA" }
+                  "BATTERIE MISSILES", "TOUR ANTIAÉRIENNE", "BOBINE TESLA",
+                  "CANON ÉLECTRIQUE", "MINE", "BALISE" }
     TOOL_DESC = { "Supprime un bâtiment ou des décombres.",
                   "Relie les bâtiments au noyau. Sinon, rien ne marche.",
                   "Logements. Demandent emplois, air, énergie, services.",
@@ -29,11 +30,14 @@ function lang_load_fr()
                   "Renforce le bouclier du dôme et sa recharge.",
                   "Missiles lourds à longue portée\194\160: léviathans, vers.",
                   "Tir rapide\194\160: météores, rochers, éclairs, rampants.",
-                  "Pulse et ralentit tout ce qui approche du bord." }
+                  "Pulse et ralentit tout ce qui approche du bord.",
+                  "Un tir qui traverse tout ce qui est sur sa ligne.",
+                  "Hors du dôme\194\160: explose sous les assaillants.",
+                  "Hors du dôme\194\160: attire les assaillants au sol." }
 
     TYPE_NAME = { "VIDE", "COULOIR", "HABITAT", "ATELIER", "MARCHÉ", "", "", "CLINIQUE",
                   "POSTE DE GARDE", "BAIE RÉPARATION", "JARDIN", "TOURELLE", "PYLÔNE BOUCLIER", "NOYAU", "DÉCOMBRES",
-                  "BATTERIE MISSILES", "TOUR ANTIAÉRIENNE", "BOBINE TESLA" }
+                  "BATTERIE MISSILES", "TOUR ANTIAÉRIENNE", "BOBINE TESLA", "CANON ÉLECTRIQUE" }
     LEVEL_NAME = { "parcelle zonée", "faible densité", "densité moyenne", "forte densité" }
 
     TXT_TIER = { "", " Niveau 2", " Niveau 3" }
@@ -43,7 +47,7 @@ function lang_load_fr()
         { "CLINIQUE", "HÔPITAL", "CENTRE MÉDICAL" },
         false, false,
         { "JARDIN", "PLACE", "GRANDE PLACE" },
-        false, false, false, false, false, false, false }
+        false, false, false, false, false, false, false, false }
 
     UPG_FX = { false, false, false, false, false,
                { "+50\194\160% de production", "+100\194\160% de production" },
@@ -57,13 +61,14 @@ function lang_load_fr()
                false, false,
                { "portée 380, dég. 20, 1,9 s", "portée 420, dég. 28, 1,5 s" },
                { "portée 150, tir +20\194\160%", "portée 170, tir +50\194\160%" },
-               { "portée 150, dég. 5, ralentit", "portée 170, dég. 8, ralentit" } }
+               { "portée 150, dég. 5, ralentit", "portée 170, dég. 8, ralentit" },
+               { "portée 410, dég. 60, 2,7 s", "portée 440, dég. 85, 2,2 s" } }
 
     DEF_NAME = { "Rayon", "Missile", "Antiaérien", "Pulsation" }
 
     -- -------------------------------------------------------- the build tree
     TXT_UNLOCKED = "DÉBLOQUÉ\194\160: "
-    UNLOCK_NAME = { "AMÉLIORATIONS NIVEAU 2", "AMÉLIORATIONS NIVEAU 3", "BATTERIE MISSILES", "TOUR ANTIAÉRIENNE", "BOBINE TESLA" }
+    UNLOCK_NAME = { "AMÉLIORATIONS NIVEAU 2", "AMÉLIORATIONS NIVEAU 3", "BATTERIE MISSILES", "TOUR ANTIAÉRIENNE", "BOBINE TESLA", "CANON ÉLECTRIQUE" }
 
     TOOL_REQ = { "", "", "", "", "", "", "", "", "", "", "", "", "",
                  "1\194\160000 col. + RÉPARATION", "250 col. + TOURELLE", "3\194\160000 col. + PYLÔNE" }
@@ -248,7 +253,7 @@ function lang_load_fr()
     TXT_TAGLINE = "UNE COLONIE SOUS VERRE"
     TXT_T_ITEMS = { "NOUVELLE COLONIE", "CONTINUER", "TUTORIEL", "COMMENT JOUER" }
     TXT_S_CHOOSE = "CHOISISSEZ UN SITE"
-    TXT_S_KEYS = "A démarrer   B retour   GAUCHE/DROITE choisir"
+    TXT_S_KEYS = "A démarrer   B retour   GAUCHE/DROITE site   HAUT/BAS mode"
     TXT_L_TITLE = "COLONIE PERDUE"
     TXT_L_1 = "La colonie a fait faillite et a été abandonnée."
     TXT_L_SURV_A = "A survécu "
@@ -257,8 +262,58 @@ function lang_load_fr()
     TXT_L_PEAK = "Population maximale "
     TXT_L_PRESS = "Appuyez sur A"
 
+    -- -------------------------------------------------------- the modes, and DEFEND (defend.lua)
+    MODE_NAME = { "BÂTIR", "DÉFENDRE" }
+    MODE_DIFF = { "facile", "moyen" }
+    MODE_DESC = { "Fondez une colonie, bâtissez-la et dirigez-la à votre rythme.",
+                  "La colonie se dirige seule. Vous tenez, vague après vague." }
+    TXT_S_MODE = "MODE DE JEU"
+    DEF_THREAT = { "Menaces\194\160: poissons-rasoirs, calmars, crabes et le KRAKEN.",
+                   "Menaces\194\160: drones, pirates, météores et le CUIRASSÉ.",
+                   "Menaces\194\160: guêpes, vers, lave, golems et le TITAN.",
+                   "Menaces\194\160: rampants, chauves-souris, rochers et la REINE." }
+    BOSS_NAME = { "Le KRAKEN", "Le CUIRASSÉ", "Le TITAN DE MAGMA", "La REINE MÈRE" }
+    TXT_D_WELCOME = ". Placez des TOURELLES au bord, là où pointent les flèches."
+    TXT_D_WAVE = "VAGUE "
+    TXT_D_IN = " dans "
+    TXT_D_LEFT = "   assaillants\194\160: "
+    TXT_D_COMES = "\194\160: ils arrivent\194\160!"
+    TXT_D_BOSS = ", menée par un commandant\194\160: "
+    TXT_D_BEATEN = " repoussée\194\160! Récompense "
+    TXT_D_EARLY = " avancée. Prime "
+    TXT_D_HERE = "La vague est déjà là."
+    TXT_D_HIT = "Le bouclier est tombé et le NOYAU subit des dégâts\194\160!"
+    TXT_D_GROWN = " agrandi\194\160: le bord a reculé, la colonie bâtit derrière."
+    TXT_D_CALL = "APPELER LA VAGUE"
+    TXT_D_MENU = "DÉFENSES"
+    TXT_D_SELL = "VENDRE"
+    TXT_D_SELL_DESC = "Retire une de vos défenses pour la moitié du prix."
+    TXT_D_HALF = "moitié du prix"
+    TXT_D_SOLD = "Vendu pour "
+    TXT_D_OWN = "Cela appartient à la colonie\194\160: elle s'en occupe."
+    TXT_D_INSIDE = "Cela se place dans le dôme."
+    TXT_D_OUT = "Cela se place hors du dôme, sur le chemin qui y mène."
+    TXT_D_TAKEN = "Il y en a déjà une ici."
+    TXT_D_FULL = "Il ne peut pas y en avoir davantage\194\160: améliorez."
+    TXT_D_GRANT = "Subvention "
+    TXT_D_PER_MONTH = " par mois"
+    TXT_D_CORE = "Noyau "
+    TXT_D_I_KILLS = "   Détruits "
+    TXT_D_I_GUNS = "Canons "
+    TXT_I_DOME2 = "   Rayon "
+    TXT_D_BEST = "Record\194\160: vague "
+    TXT_D_L_1 = "Le noyau a lâché et le dôme est perdu."
+    TXT_D_E_WAVES = "Vagues repoussées "
+    TXT_D_E_KILLS = "   Détruits "
+    TXT_D_W_TITLE = "SITE SÉCURISÉ"
+    TXT_D_W_1 = "Vingt vagues repoussées\194\160: la colonie est sauvée."
+    TXT_D_W_KEYS = "A continuer sans fin   B titre"
+    TXT_D_ENDLESS = "Les vagues continuent, toujours plus fortes. Tiendrez-vous\194\160?"
+    HINT_D = { "A bâtir   X défenses   Y+A vague suivante   START options",
+               "Entrée bâtir   U améliorer   X défenses   N vague   M options",
+               "Clic bâtir   Maj+clic améliorer   Clic sur le bandeau\194\160: vague" }
+
     -- -------------------------------------------------------- the interactive tutorial (tutorial.lua)
-    TXT_T_NEW = "Première visite\194\160? Commencez par le TUTORIEL."
     TXT_M_TUTOR = "TUTORIEL..."
     TXT_TU_MTITLE = "TUTORIEL"
     TXT_TU_SKIP = "PASSER CETTE LEÇON"
@@ -368,8 +423,8 @@ function lang_load_fr()
     }
 
     -- -------------------------------------------------------- help
-    HELP_TITLE = { "COMMENT JOUER", "LIRE L'ÉCRAN", "L'ARBRE DE CONSTRUCTION", "MANETTE", "CLAVIER", "SOURIS" }
-    HELP_LH = { 13, 14, 13, 14, 13, 13 }
+    HELP_TITLE = { "COMMENT JOUER", "LIRE L'ÉCRAN", "L'ARBRE DE CONSTRUCTION", "MODE DÉFENDRE", "MANETTE", "CLAVIER", "SOURIS" }
+    HELP_LH = { 13, 14, 13, 13, 14, 13, 13 }
     HELP_PAGE = {
         {
             "Bâtissez une colonie sous le dôme et gardez-la en vie. Tirez des COULOIRS depuis le noyau\194\160: un bâtiment ne fonctionne que s'il touche un couloir relié au noyau.",
@@ -396,6 +451,18 @@ function lang_load_fr()
             "BATTERIE MISSILES|1\194\160000 colons et une BAIE RÉPARATION. Lente, longue portée, forte explosion\194\160: abat léviathans, vers et pirates.",
             "BOBINE TESLA|3\194\160000 colons et un PYLÔNE BOUCLIER. Émet des pulsations qui ralentissent tout ce qui approche.",
             "Ce qui est verrouillé est grisé dans le menu de construction, avec ce qu'il exige\194\160; un message annonce chaque déblocage.",
+        },
+        {
+            "La colonie se bâtit et se dirige seule. Vous placez ses armes avec vos propres crédits\194\160: une subvention par mois (plus forte avec plus de colons), une prime par assaillant et une récompense par vague. Repoussez vingt vagues pour sécuriser le site, puis continuez tant que vous tenez.",
+            "#LES VAGUES",
+            "Le bandeau du haut dit ce qui vient et quand, et les flèches au sol, d'où. Une vague sur cinq a un commandant. Avancez une vague pour une prime\194\160: Y+A, la touche N ou un clic sur le bandeau. Les vagues débloquent défenses et améliorations.",
+            "#LE NOYAU",
+            "Le bouclier prend les coups d'abord. Quand il tombe, les bâtiments brûlent et le NOYAU (en haut à droite) baisse. À zéro, le dôme est perdu. Chaque vague repoussée le répare un peu, et un PYLÔNE renforce le bouclier.",
+            "#NOUVELLES DÉFENSES",
+            "CANON ÉLECTRIQUE|Lent et cher. Son tir traverse toute la ligne.",
+            "MINE|Hors du dôme. Explose sous le premier assaillant.",
+            "BALISE|Hors du dôme. Ceux du sol s'arrêtent pour l'abattre.",
+            "VENDRE|Rend la moitié du prix d'une de vos défenses.",
         },
         {
             "CROIX DIR.|Déplace le curseur d'une case\194\160; maintenir pour répéter. En vue ISO, la croix suit les losanges\194\160: DROITE va en bas à droite, BAS en bas à gauche, GAUCHE en haut à gauche, HAUT en haut à droite.",

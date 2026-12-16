@@ -9,6 +9,8 @@ title_biome = B_ABYSS
 biome_sel = B_ABYSS
 has_save = false
 lost_month = 0
+hs_lost_1 = ""           -- the two lines with numbers on the game over screen
+hs_lost_2 = ""
 music_on = -1
 
 function play_music(id)
@@ -19,6 +21,7 @@ function play_music(id)
 end
 
 function go_title()
+    hc_site = 0                            -- (the best wave on the site screen may have changed)
     gs = GS_TITLE
     title_sel = 1
     menu = MENU_NONE
@@ -51,16 +54,37 @@ function start_play(fresh)
         events_reset()
         net_update()
         turrets_rebuild()
-        say(TXT_WELCOME .. BIOME_NAME[biome] .. TXT_WELCOME_B, 1)
+        if md_ai then
+            -- the first gun goes on the side the wave comes from: the cursor starts there, just inside the glass
+            tool = 12
+            cur_x = CENTER_X + cosb(wv_dir[1]) * (dome_r - 1) // 1024
+            cur_y = CENTER_Y + sinb(wv_dir[1]) * (dome_r - 1) // 1024
+            zm_lv = ZM_ONE - 1                    -- (the whole dome is on the screen)
+            zm_apply()
+            say(TXT_WELCOME .. BIOME_NAME[biome] .. TXT_D_WELCOME, 1)
+        else
+            say(TXT_WELCOME .. BIOME_NAME[biome] .. TXT_WELCOME_B, 1)
+        end
     end
+    if tl_slot(tool) == 0 then tool = tl_k[2] end                   -- (a loaded game in another mode)
     iso_hint_t = 180
     camera_update(true)
+    if fresh and md_ai then
+        -- the dome in the middle of the screen, under the banner, until the cursor is moved
+        view_x = cam_x
+        view_y = cam_y - VIEW_Y0
+        w2s(DOME_CX, DOME_CY)
+        cam_pan(sc_x - SCREEN_W // 2, sc_y - 190)
+    end
     play_music(biome_music(biome))
 end
 
 function game_lost()
     gs = GS_LOST
     lost_month = month_total
+    hs_lost_1 = TXT_L_SURV_A .. (lost_month // 12) .. TXT_L_SURV_B .. (lost_month % 12) .. TXT_L_SURV_C
+    hs_lost_2 = TXT_L_PEAK .. fmt_num(pop_peak) .. "."
+    if md_waves then df_end_strings() end
     music.stop(0)
     music_on = -1
     snd(snd_alarm)
@@ -120,11 +144,6 @@ function title_update()
     draw(R_LOGO, 120, 46)
     col(190, 230, 255, 255)
     txtc(320, 136, TXT_TAGLINE)
-    if set_tut == 0 and not has_save then
-        -- nobody has played here yet
-        col(255, 220, 110, 255)
-        txtc(320, 158, TXT_T_NEW)
-    end
     for k = 1, TITLE_N do
         local y = TITLE_Y + (k - 1) * TITLE_DY
         local s = TXT_T_ITEMS[k]
@@ -142,8 +161,6 @@ function title_update()
     col(150, 170, 200, 255)
     if not card_ok() then txtc(320, 290, TXT_NO_CARD_TITLE) end
     draw_lang_bar()
-    col(150, 170, 200, 255)
-    txtc(320, 340, "v32lua  -  integer runtime  -  mark & sweep GC")
     col_white()
 end
 
@@ -172,6 +189,9 @@ function draw_lang_bar()
     bigtxtc(LANG_X[3] + 80, LANG_Y, ">", 1)
 end
 
+hc_site = 0              -- the site's name between its arrows, made when the site (or the language) changes
+hc_site_lang = 0
+hs_site = ""
 function biome_update()
     if rep(IN_LEFT) then
         biome_sel = biome_sel - 1
@@ -187,33 +207,90 @@ function biome_update()
         snd(snd_click)
         return
     end
+    if pr(IN_UP) or pr(IN_DOWN) then
+        if pr(IN_UP) then mode_sel = (mode_sel + MODE_N - 1) % MODE_N else mode_sel = (mode_sel + 1) % MODE_N end
+        snd(snd_click)
+    end
     biome = biome_sel
     if pr(IN_A) or pr(IN_START) then
-        sim_new(biome_sel)
+        game_new(biome_sel, mode_sel)
         snd(snd_select)
         start_play(true)
         return
     end
     backdrop(biome_sel)
-    panel(90, 60, 460, 200)
+    panel(90, 30, 460, 276)
+    -- the mode: a box each, side by side, with how hard it is
     col(255, 255, 255, 255)
-    txtc(320, 70, TXT_S_CHOOSE)
-    col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 255)
-    bigtxtc(320, 96, "< " .. BIOME_NAME[biome] .. " >", 1)
-    col(255, 255, 255, 255)
-    txtc(320, 126, BIOME_DOME[biome])
+    txtc(320, 38, TXT_S_MODE)
+    for k = 0, MODE_N - 1 do
+        local x = site_mode_x(k)
+        if k == mode_sel then
+            col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 110)
+            box(x, SITE_MY, SITE_MW, SITE_MH)
+            col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 255)
+            frame_box(x, SITE_MY, SITE_MW, SITE_MH)
+            col(255, 255, 255, 255)
+        else
+            col(70, 84, 110, 255)
+            frame_box(x, SITE_MY, SITE_MW, SITE_MH)
+            col(140, 156, 180, 255)
+        end
+        bigtxtc(x + SITE_MW // 2, SITE_MY + 4, MODE_NAME[k + 1], 1)
+        txtc(x + SITE_MW // 2, SITE_MY + 25, MODE_DIFF[k + 1])
+    end
     col(190, 210, 230, 255)
-    txtc(320, 150, BIOME_DESC1[biome])
-    txtc(320, 166, BIOME_DESC2[biome])
+    txtc(320, 100, MODE_DESC[mode_sel + 1])
+    col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 90)
+    box(110, 119, 420, 1)
+    col(255, 255, 255, 255)
+    txtc(320, 126, TXT_S_CHOOSE)
+    col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 255)
+    if biome ~= hc_site or set_lang ~= hc_site_lang then
+        hc_site = biome
+        hc_site_lang = set_lang
+        hs_site = "< " .. BIOME_NAME[biome] .. " >"
+        hs_site_best = ""
+        if df_best[biome] > 0 then hs_site_best = TXT_D_BEST .. df_best[biome] end
+    end
+    bigtxtc(320, 146, hs_site, 1)
+    col(255, 255, 255, 255)
+    txtc(320, 174, BIOME_DOME[biome])
+    col(190, 210, 230, 255)
+    txtc(320, 194, BIOME_DESC1[biome])
+    txtc(320, 210, BIOME_DESC2[biome])
     col(255, 170, 150, 255)
-    txtc(320, 190, BIOME_THREAT[biome])
-    col_white()
-    draw(POWER_REGION[biome], 270, 214)
-    draw(AIR_REGION[biome], 300, 214)
-    draw(R_HUB, 330, 214)
+    if mode_sel == MODE_BUILD then txtc(320, 232, BIOME_THREAT[biome]) else txtc(320, 232, DEF_THREAT[biome]) end
+    if mode_sel ~= MODE_BUILD and df_best[biome] > 0 then
+        col(255, 220, 110, 255)
+        txtc(320, 260, hs_site_best)
+    else
+        col_white()
+        draw(POWER_REGION[biome], 270, 254)
+        draw(AIR_REGION[biome], 300, 254)
+        draw(R_HUB, 330, 254)
+    end
     col(150, 170, 200, 255)
-    txtc(320, 242, TXT_S_KEYS)
+    txtc(320, 286, TXT_S_KEYS)
     col_white()
+end
+
+-- The site screen's boxes for the modes (the mouse clicks them: devices.lua)
+SITE_MW = 170
+SITE_MH = 40
+SITE_MY = 54
+mode_sel = MODE_BUILD
+hs_site_best = ""
+function site_mode_x(k)
+    return 320 - (MODE_N * (SITE_MW + 14) - 14) // 2 + k * (SITE_MW + 14)
+end
+function site_mode_at(x, y)
+    if y < SITE_MY or y >= SITE_MY + SITE_MH then return -1 end
+    for k = 0, MODE_N - 1 do
+        local bx = site_mode_x(k)
+        if x >= bx and x < bx + SITE_MW then return k end
+    end
+    return -1
 end
 
 function slots_update()
@@ -456,9 +533,15 @@ function lost_update()
     col(255, 90, 80, 255)
     bigtxtc(320, 118, TXT_L_TITLE, 2)
     col(210, 220, 240, 255)
-    txtc(320, 166, TXT_L_1)
-    txtc(320, 182, TXT_L_SURV_A .. (lost_month // 12) .. TXT_L_SURV_B .. (lost_month % 12) .. TXT_L_SURV_C)
-    txtc(320, 198, TXT_L_PEAK .. fmt_num(pop_peak) .. ".")
+    if md_waves then
+        txtc(320, 166, TXT_D_L_1)
+        txtc(320, 182, df_s1)
+        txtc(320, 198, df_s3)
+    else
+        txtc(320, 166, TXT_L_1)
+        txtc(320, 182, hs_lost_1)
+        txtc(320, 198, hs_lost_2)
+    end
     col(150, 170, 200, 255)
     txtc(320, 220, TXT_L_PRESS)
     col_white()

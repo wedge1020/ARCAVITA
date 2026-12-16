@@ -25,7 +25,7 @@ Three v32sim features were used, and nothing else:
 ```
 # load per frame: mean, p95, max, and a CSV with one row per frame
 v32sim --turbo -x -r -M card.memc --max-frames=4600 --frame-stats=load.csv \
-       --frame-stats-skip=250 --input="$(python3 tools/playscript.py 0 1)" bin/arcavita.v32
+       --frame-stats-skip=250 --input="$(python3 tools/playscript.py 0 1)" bin/ARCAVITA.v32
 
 # cycles per function (needs debug labels from the assembler: v32as -g)
 v32sim ... --profile-by=function --profile-top=60 ...
@@ -42,8 +42,8 @@ The same script, the same colony, four runs (CPU is the share of 250,000 cycles 
 
 | View | Cartridge | CPU mean | CPU p95 | GPU mean |
 |---|---|---|---|---|
-| isometric | plain (`arcavita.v32`) | 23.91% | 29.32% | 25.80% |
-| isometric | optimized (`arcavitaOpt.v32`, `-O3`) | 21.09% | 25.72% | 25.14% |
+| isometric | plain (`ARCAVITA.v32`) | 23.91% | 29.32% | 25.80% |
+| isometric | optimized (`ARCAVITAOpt.v32`, `-O3`) | 21.09% | 25.72% | 25.14% |
 | top-down | plain | 28.26% | | |
 | top-down | optimized | 25.14% | | |
 
@@ -108,15 +108,33 @@ Garbage in a Lua game is, almost always, strings: every `..` makes a new one. A 
 - The free space falls from about 37,000 words to 0 over 11,800 frames: **about 3 words of garbage per frame** during play.
 - The first collection happens at about frame 11,850: once in three minutes of play.
 
-Three words a frame is the sign of a loop that is mostly clean. The measurement also found the exception. The **game over screen** builds two strings every frame, and a number formatted by `fmt_num`:
+Three words a frame is the sign of a loop that is mostly clean. The menus were not. The same counter read on every screen (words of garbage per frame, 600 frames each) showed what the play-through had hidden:
+
+| Screen | Before | After |
+|---|---|---|
+| options menu | 211 | 0 |
+| save menu | 109 | 0 |
+| CONTINUE (the slots) | 272 | 0 |
+| site choice | 32 | 0 |
+| colony with the info panels open | 53 | 4 |
+| colony | 1.4 | 1.4 |
+
+At 272 words a frame the collector runs every four seconds, and a collection of this game took eight frames. That is an eighth of a second in which a tap of the d-pad can vanish. Two things were done about it.
+
+**Make fewer.** Every row that shows a value became a cached string, like the HUD's. The info panels show about thirty numbers, so they remember all of them and build their text only when one differs:
 
 ```lua
--- src/screens.lua
-    txtc(320, 182, TXT_L_SURV_A .. (lost_month // 12) .. TXT_L_SURV_B .. (lost_month % 12) .. TXT_L_SURV_C)
-    txtc(320, 198, TXT_L_PEAK .. fmt_num(pop_peak) .. ".")
+-- src/ui.lua
+function info_see(v)
+    info_n = info_n + 1
+    if info_k[info_n] ~= v then
+        info_k[info_n] = v
+        info_new = true
+    end
+end
 ```
 
-On that screen the program makes about 213 words of garbage per frame, and a collection runs every 307 frames or so, with the heap at about 127,000 words at its peak. It is harmless (the screen is static, and a collection of a heap this size fits in a frame), but it is exactly the pattern that the rest of the game avoids, and the fix would be the HUD's: build the line once when the screen is entered. It has not been done, and it is in the list of loose ends in chapter 17.
+**Make each one shorter.** The collector looked at every word of every live block, one at a time, and most of this game's live words are the numbers of its map. v32lua 20261215-dev skips them eight at a time in integer mode, and the same collection went from 6.9 frames to 2.0.
 
 The comment above the cache in `ui.lua` gives the reason in one line: "so the HUD makes almost no garbage (the collector then runs rarely)". The sources do not keep a measurement of the version before the cache, so none is given here.
 
@@ -175,10 +193,10 @@ The game's README notes it in one line: versions before 20261214 cut an `__asm__
 
 ## The optimizer
 
-`v32opt` reads the compiler's assembly and writes better assembly: it removes number-type checks it can prove unnecessary, folds constants and removes dead moves. The game's Makefile makes two cartridges from one compile, `arcavita.v32` and `arcavitaOpt.v32`, and the second one is the one to release:
+`v32opt` reads the compiler's assembly and writes better assembly: it removes number-type checks it can prove unnecessary, folds constants and removes dead moves. The game's Makefile makes two cartridges from one compile, `ARCAVITA.v32` and `ARCAVITAOpt.v32`, and the second one is the one to release:
 
 ```
-v32opt -L lua -O3 -o obj/arcavitaOpt.asm obj/arcavita.asm
+v32opt -L lua -O3 -o obj/ARCAVITAOpt.asm obj/ARCAVITA.asm
 ```
 
 On this game the effect, over the scripted run, is as follows:

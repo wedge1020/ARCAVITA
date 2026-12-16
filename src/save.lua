@@ -3,12 +3,16 @@
 -- Slot: SAVE_HDR header words, then one word per tile:
 --   type | level << 5 | damage << 7 | floor variant << 11
 -- (the level of a zone is its density 0..3, of any other building its upgrade Tier 1 to III as 0..2; the type takes
--- 5 bits: 0..17 are used). Header word 35: the unlocked build-tree items (U_* bits).
+-- 5 bits: 0..18 are used). Header word 35: the unlocked build-tree items (U_* bits), 37 to 43: the mode and DEFEND's state,
+-- and after the tiles (SAVE_XT) its mines and beacons: kind | tile x << 4 | tile y << 12 | hit points << 20.
 
 slot_ok = {}
 slot_biome = {}
 slot_month = {}
 slot_pop = {}
+slot_mode = {}
+slot_wave = {}
+slot_s = {}              -- the row of each slot in the menus, made by slots_scan (which runs when one of them opens)
 
 -- The memory card: words 0 to 31 are the settings record, three slots of SAVE_SLOT_WORDS words follow from word 32.
 -- Settings record (settings_load / settings_save; one record for everything the player sets, so a new setting takes
@@ -16,7 +20,8 @@ slot_pop = {}
 --   word 0: SET_MAGIC ("ARS1"); a card without it has no settings and the defaults stand
 --   word 1: bits 0-3 music volume (0..10), bits 4-7 sound effects volume (0..10), bit 8 mouse click (0 builds,
 --           1 selects), bit 9 tutorial finished, bits 12-15 language (0 English, 1 Spanish, 2 French), the other bits 0
---   words 2 to 7: reserved (0)
+--   word 2: the most waves beaten in DEFEND, 8 bits a site
+--   words 3 to 7: reserved (0)
 SET_MAGIC = 0x41525331
 
 -- Every access to the card goes through this test, made right before the access (the card can be pulled out while
@@ -34,6 +39,7 @@ function settings_load()
     set_click = (w >> 8) & 1
     set_tut = (w >> 9) & 1
     set_lang = (w >> 12) & 15
+    for b = 1, BIOME_COUNT do df_best[b] = (memcard[2] >> (b * 8 - 8)) & 255 end
     if set_lang >= LANG_N then set_lang = 0 end         -- (a language this version does not know: English)
 end
 
@@ -42,6 +48,9 @@ function settings_save()
     if not card_ok() then return end
     memcard.title("ARCAVITA COLONIES")
     memcard[1] = set_music | (set_sfx << 4) | (set_click << 8) | (set_tut << 9) | (set_lang << 12)
+    local best = 0
+    for b = 1, BIOME_COUNT do best = best | (min_i(df_best[b], 255) << (b * 8 - 8)) end
+    memcard[2] = best
     memcard[0] = SET_MAGIC
 end
 
@@ -55,6 +64,8 @@ function slots_scan()
         slot_biome[k] = 0
         slot_month[k] = 0
         slot_pop[k] = 0
+        slot_mode[k] = MODE_BUILD
+        slot_wave[k] = 0
         if card_ok() then
             local b = slot_base(k - 1)
             if memcard[b] == SAVE_MAGIC then
@@ -62,14 +73,21 @@ function slots_scan()
                 slot_biome[k] = clamp(memcard[b + 1], 1, BIOME_COUNT)
                 slot_month[k] = memcard[b + 2]
                 slot_pop[k] = memcard[b + 4]
+                slot_mode[k] = memcard[b + 37]
+                slot_wave[k] = memcard[b + 38]
             end
         end
+        slot_s[k] = slot_label(k)
     end
 end
 
 function slot_label(k)
     if not slot_ok[k] then return TXT_SLOT .. k .. TXT_SLOT_EMPTY end
     local m = slot_month[k]
+    if slot_mode[k] > MODE_BUILD and slot_mode[k] < MODE_N then
+        return TXT_SLOT .. k .. "   " .. BIOME_SHORT[slot_biome[k]] .. "  " .. MODE_NAME[slot_mode[k] + 1] .. "  " ..
+               TXT_D_WAVE .. slot_wave[k]
+    end
     return TXT_SLOT .. k .. "   " .. BIOME_SHORT[slot_biome[k]] .. "  " .. TXT_YEAR .. (m // 12 + 1) ..
            " " .. TXT_MONTH .. (m % 12 + 1) .. "  " .. TXT_POP .. fmt_num(slot_pop[k])
 end
@@ -129,6 +147,17 @@ function save_game(s)
     memcard[b + 33] = 1 + view_mode       -- 1 top-down, 2 isometric (0, in older saves: isometric)
     memcard[b + 34] = iso_rot             -- the isometric view's rotation 0..3 (0 in older saves)
     memcard[b + 36] = zm_lv               -- the zoom level 1..4 (1/2x .. 5/4x; 0 in older saves: 1x)
+    -- the mode, and what DEFEND adds (0 in older saves: BUILD). A wave that is being fought is saved as still to come.
+    memcard[b + 37] = mode
+    memcard[b + 38] = wv_n
+    memcard[b + 39] = wv_on and 600 or wv_t
+    memcard[b + 40] = wv_seed
+    memcard[b + 41] = df_core
+    memcard[b + 42] = df_kills
+    memcard[b + 43] = df_secured and 1 or 0
+    for k = 1, XT_MAX do
+        memcard[b + SAVE_XT + k] = xt_k[k] | (xt_tx[k] << 4) | (xt_ty[k] << 12) | (xt_hp[k] << 20)
+    end
     local sum = 0
     local p = b + SAVE_HDR
     for i = 1, MAP_N do
@@ -167,6 +196,9 @@ function load_game(s)
         snd(snd_error)
         return false
     end
+    local md = memcard[b + 37]
+    if md < 0 or md >= MODE_N then md = MODE_BUILD end
+    mode_set(md)
     sim_new(clamp(memcard[b + 1], 1, BIOME_COUNT))
     map_clear()
     zm_lv = memcard[b + 36]
@@ -221,6 +253,24 @@ function load_game(s)
     n_pylon = memcard[b + 30]
     disaster_penalty = memcard[b + 31]
     pop_peak = memcard[b + 32]
+    if md_waves then
+        wv_n = max_i(memcard[b + 38], 1)
+        wv_t = clamp(memcard[b + 39], 60, WV_FIRST)
+        wv_seed = memcard[b + 40]
+        df_core = clamp(memcard[b + 41], 1, DF_CORE)
+        df_kills = memcard[b + 42]
+        df_secured = memcard[b + 43] == 1
+        wv_plan(wv_n)
+        for k = 1, XT_MAX do
+            local w = memcard[b + SAVE_XT + k]
+            local kind = w & 15
+            if kind == XT_MINE or kind == XT_BEACON then xt_add(kind, (w >> 4) & 63, (w >> 12) & 63, (w >> 20) & 255) end
+        end
+        if md_ai then
+            gv_left = 0
+            gv_start()
+        end
+    end
     unlocked = memcard[b + 35] & U_ALL     -- 0 in saves from before the build tree
     unlock_check(false)                    -- ... which gets what the colony already qualifies for
     if memcard[b + 33] == 1 then view_mode = VM_TOP else view_mode = VM_ISO end

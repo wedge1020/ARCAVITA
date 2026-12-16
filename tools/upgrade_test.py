@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks of the build tree in v32sim: upgrades, unlocks, the new defences, the save format and the memory card guard.
 
-    python3 tools/upgrade_test.py [--rom bin/arcavitaOpt.v32] [--out DIR]
+    python3 tools/upgrade_test.py [--rom bin/ARCAVITAOpt.v32] [--out DIR]
 
 Every check starts a colony from a card written here (a crafted slot 1: the tiles, the numbers of the header) and drives
 the game with the v32io keyboard (`--batch`, `--v32kbd=2`), reading the game's globals and tile arrays out of RAM (the
@@ -20,8 +20,8 @@ import os, re, struct, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 args = sys.argv[1:]
-rom = os.path.join(ROOT, 'bin', 'arcavitaOpt.v32')
-asmf = os.path.join(ROOT, 'obj', 'arcavitaOpt.asm')
+rom = os.path.join(ROOT, 'bin', 'ARCAVITAOpt.v32')
+asmf = os.path.join(ROOT, 'obj', 'ARCAVITAOpt.asm')
 out = '/tmp/upgrade_test'
 while args:
     a = args.pop(0)

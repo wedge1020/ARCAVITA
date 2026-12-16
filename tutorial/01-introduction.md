@@ -54,7 +54,7 @@ By default every number v32lua produces is a 32-bit float, and the compiler hide
 ARCAVITA is a grid game. Its state is tile numbers, counts, money, coordinates in pixels. Nothing in it needs a fraction except two ports of the GPU (the zoom and the rotation angle). The `--#int` hint switches the whole program to **integer numbers**: a number is a 32-bit integer, `7 / 2` is 3, and a float exists only where the program writes one. The hint is the second line of the game's main file:
 
 ```lua
--- arcavita.lua
+-- ARCAVITA.lua
 --#title "ARCAVITA"
 --#version "0.1"
 --#int
@@ -79,8 +79,8 @@ It is not free. A collection walks everything alive, so the game must (a) make l
 ## The project layout
 
 ```text
-arcavita/
-  arcavita.lua        hints, init(), game_loop()
+ARCAVITA/
+  ARCAVITA.lua        hints, init(), game_loop()
   src/                one file per part of the game
     const.lua           constants and static tables
     biome.lua           the four biomes as tables
@@ -103,10 +103,10 @@ arcavita/
   obj/ bin/           build products
 ```
 
-`arcavita.lua` pulls the files in with `--#include`, in an order that matters because the files run top to bottom as one program: constants first, then the tables that use them, then the code. This is the part of the main file that does it:
+`ARCAVITA.lua` pulls the files in with `--#include`, in an order that matters because the files run top to bottom as one program: constants first, then the tables that use them, then the code. This is the part of the main file that does it:
 
 ```lua
--- arcavita.lua
+-- ARCAVITA.lua
 --#include "src/atlas.lua"
 --#include "src/iso_atlas.lua"
 --#include "src/const.lua"

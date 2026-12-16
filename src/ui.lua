@@ -21,6 +21,7 @@ menu_sel = 1
 
 
 function tool_name(k)
+    if k == 1 and md_ai then return TXT_D_SELL end
     if k == 6 then return POWER_NAME[biome] end
     if k == 7 then return AIR_NAME[biome] end
     return TOOL_NAME[k]
@@ -28,6 +29,7 @@ end
 
 -- A tool's one-line description (the build menu): the air plant's is the site's own.
 function tool_desc(k)
+    if k == 1 and md_ai then return TXT_D_SELL_DESC end
     if k == 7 then return AIR_DESC[biome] end
     return TOOL_DESC[k]
 end
@@ -48,11 +50,31 @@ function tool_region(k)
     if k == 13 then return R_PYLON end
     if k == 14 then return R_MISSILE end
     if k == 15 then return R_FLAK end
+    if k == 17 then return R_RAIL end
+    if k == 18 then return R_MINE_0 end
+    if k == 19 then return R_BEACON_0 end
     return R_TESLA
 end
 
+-- Where tool k's sprite goes in a 20 x 20 box at (x, y): the two of DEFEND that are no tiles have their hotspots elsewhere
+function tool_icon(k, x, y)
+    if k == 18 then draw(R_MINE_0, x + 10, y + 12)
+    elseif k == 19 then
+        ioports.gpu.region = R_BEACON_0
+        ioports.gpu.x = x + 10
+        ioports.gpu.y = y + 16
+        ioports.gpu.scaleX = 0.66
+        ioports.gpu.scaleY = 0.66
+        ioports.gpu.draw("zoom")
+    else draw(TOOL_REG[k], x, y) end
+end
+
 function tool_cost(k)
-    if k == 1 then return BULLDOZE_COST end
+    if k == 1 then
+        if md_ai then return 0 end
+        return BULLDOZE_COST
+    end
+    if k >= TOOL_MINE then return XT_COST[k - TOOL_MINE + 1] end
     return BUILD_COST[TOOL_TYPE[k] + 1]
 end
 
@@ -60,7 +82,7 @@ end
 -- filled again when the biome changes, hud_strings).
 TOOL_COST = {}
 TOOL_REG = {}
-for k = 1, TOOL_COUNT do
+for k = 1, TOOL_ALL do
     TOOL_COST[k] = tool_cost(k)
     TOOL_REG[k] = 0
 end
@@ -68,7 +90,7 @@ end
 -- Pick tool k (a hotkey, the build menu, a click on the strip). A tool that is still locked is refused with what it needs.
 function select_tool(k)
     if tool_locked(k) then
-        say(TXT_LOCKED_PRE .. tool_name(k) .. TXT_LOCKED_IS .. TOOL_REQ_LONG[k] .. ".", 2)
+        say(TXT_LOCKED_PRE .. tool_name(k) .. TXT_LOCKED_IS .. tool_req(k, true) .. ".", 2)
         snd(snd_error)
         return false
     end
@@ -79,14 +101,37 @@ end
 
 -- The next tool in direction d that is not locked.
 function tool_step(d)
-    local k = tool
-    for n = 1, TOOL_COUNT do
+    local k = tl_slot(tool)
+    for n = 1, tl_n do
         k = k + d
-        if k < 1 then k = TOOL_COUNT end
-        if k > TOOL_COUNT then k = 1 end
-        if not tool_locked(k) then return k end
+        if k < 1 then k = tl_n end
+        if k > tl_n then k = 1 end
+        if not tool_locked(tl_k[k]) then return tl_k[k] end
     end
     return tool
+end
+
+-- What the locked tool k needs, short (the build menu) or long (a message): colonists and a building, or in DEFEND a wave
+DRQ = {}                      -- (the DEFEND ones, made once: index the wave)
+function tool_req(k, long)
+    if md_ai then
+        local b = TOOL_LOCK[k]
+        for j = 1, 6 do
+            if b == 1 << (j - 1) then return wave_req(DF_UNL[j]) end
+        end
+        return ""
+    end
+    if long then return TOOL_REQ_LONG[k] end
+    return TOOL_REQ[k]
+end
+
+function wave_req(n)
+    local s = DRQ[n]
+    if s == nil then
+        s = TXT_D_WAVE .. n
+        DRQ[n] = s
+    end
+    return s
 end
 
 -- ------------------------------------------------------------ names with a level, upgrade prices
@@ -113,7 +158,7 @@ end
 -- runs every frame for the cursor's colour (cursor_state).
 function upg_why(i)
     local t = m_type[i]
-    if UPG_OK[t + 1] ~= 1 then return 1 end
+    if UPG_OK[t + 1] ~= 1 or (md_ai and DF_OWN[t + 1] ~= 1) then return 1 end
     local l = m_lvl[i]
     if l >= UPG_MAX then return 2 end
     local need = U_TIER2
@@ -129,6 +174,7 @@ function upg_block(i)
     if w == 0 then return "" end
     if w == 1 then return TXT_UPG_NONE end
     if w == 2 then return TXT_UPG_MAX end
+    if w == 3 and md_ai then return TXT_TIER_SHORT[m_lvl[i] + 2] .. TXT_UPG_LOCKED .. wave_req(DF_UNL[m_lvl[i] + 1]) .. "." end
     if w == 3 then return TXT_TIER_SHORT[m_lvl[i] + 2] .. TXT_UPG_LOCKED .. LVL_REQ_LONG[m_lvl[i] + 1] .. "." end
     return TXT_UPG_BROKEN
 end
@@ -192,6 +238,7 @@ end
 
 -- ------------------------------------------------------------ applying tools
 function can_apply(k)
+    if (k == 1 and md_ai) or k >= TOOL_MINE then return df_can(k, cur_x, cur_y) end
     if not inside(cur_x, cur_y) then return false end
     local t = m_type[idx(cur_x, cur_y)]
     if k == 1 then return t ~= T_EMPTY and t ~= T_HUB end
@@ -199,10 +246,14 @@ function can_apply(k)
 end
 
 function apply_tool(loud)
+    if (tool == TOOL_BULLDOZE and md_ai) or tool >= TOOL_MINE then
+        df_apply(loud)
+        return
+    end
     local i = idx(cur_x, cur_y)
     if not inside(cur_x, cur_y) then
         if loud then
-            say(TXT_OUTSIDE, 2)
+            if md_ai then say(TXT_D_INSIDE, 2) else say(TXT_OUTSIDE, 2) end
             snd(snd_error)
         end
         return
@@ -235,11 +286,21 @@ function apply_tool(loud)
     if t ~= T_EMPTY and t ~= T_RUBBLE then
         -- the tool's own kind of building: A upgrades it (a held A that paints does not)
         if loud and t == nt and UPG_OK[t + 1] == 1 then upgrade_tile(i, cur_x, cur_y)
-        elseif loud then snd(snd_error) end
+        elseif loud then
+            if md_ai and DF_OWN[t + 1] ~= 1 then say(TXT_D_OWN, 2) end
+            snd(snd_error)
+        end
+        return
+    end
+    if md_ai and DEF_KIND[nt + 1] > 0 and tur_n >= DF_GUNS then
+        if loud then
+            say(TXT_D_FULL, 2)
+            snd(snd_error)
+        end
         return
     end
     local cost = BUILD_COST[nt + 1]
-    if t == T_RUBBLE then cost = cost + BULLDOZE_COST end
+    if t == T_RUBBLE and not md_ai then cost = cost + BULLDOZE_COST end
     if credits < cost then
         if loud then
             say(TXT_NO_CREDITS_FOR .. tool_name(tool) .. ".", 2)
@@ -287,10 +348,10 @@ function play_input()
         end
     elseif IN_X == -1 and not x_used then
         menu_open(MENU_BUILD)
-        menu_sel = tool
+        menu_sel = max_i(tl_slot(tool), 1)
         return
     end
-    -- Y: a tap (released with no combo used) cycles the overlay; held, UP zooms in and DOWN out
+    -- Y: a tap (released with no combo used) cycles the overlay; held, UP zooms in and DOWN out (and A calls the next wave)
     if IN_Y == 1 then y_used = false end
     local yh = IN_Y > 0
     if yh then
@@ -301,6 +362,11 @@ function play_input()
         if pr(IN_DOWN) then
             y_used = true
             zoom_cursor(-1)
+        end
+        if md_waves and pr(IN_A) then
+            y_used = true
+            wv_call()
+            return
         end
     elseif IN_Y == -1 and not y_used then
         overlay = (overlay + 1) % OV_COUNT
@@ -394,7 +460,11 @@ end
 -- The options menu's rows: 1 resume, 2 speed, 3 tax, 4 expand the dome, 5 disasters, 6 save, 7 load, 8 view, 9 music,
 -- 10 sound effects, 11 mouse click, 12 keyboard / mouse, 13 language, 14 quit (15, in the tutorial only: TUTORIAL...). The adjustable ones take LEFT / RIGHT (a
 -- click on the left or the right half of the row, with the mouse) and A.
+-- In a mode with waves a row 16, "call the next wave", takes the disasters' place, and in DEFEND the tax and the dome, which are the
+-- governor's, are left out: the rows on the screen are pr_k[1 .. pause_rows()], and the code goes by the numbers above.
 PAUSE_ROWS = 14
+PR_BUILD = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 }
+PR_DEFEND = { 1, 2, 16, 6, 7, 8, 9, 10, 11, 12, 13, 14 }
 PAUSE_X = 180                         -- the panel: 280 pixels wide, rows of 272 (38 characters)
 PAUSE_W = 280
 
@@ -404,11 +474,27 @@ function vol_step(v, lr, wrap)
     return clamp(v + lr, 0, 10)
 end
 
-function menu_adjustable(row)
+function pause_row(n)
+    if md_ai then return PR_DEFEND[n] end
+    if md_waves and n == 5 then return 16 end
+    return PR_BUILD[n]
+end
+
+-- The place of row r on the screen
+function pause_place(r)
+    for n = 1, pause_rows() do
+        if pause_row(n) == r then return n end
+    end
+    return 1
+end
+
+function menu_adjustable(n)
+    local row = pause_row(n)
     return row == 2 or row == 3 or (row >= 9 and row <= 11) or row == 13
 end
 
 function pause_rows()
+    if md_ai then return #PR_DEFEND end
     if tu_on then return PAUSE_ROWS + 1 end
     return PAUSE_ROWS
 end
@@ -416,7 +502,7 @@ end
 function menu_count()
     if menu == MENU_PAUSE then return pause_rows() end
     if menu == MENU_TUTOR then return 3 end
-    if menu == MENU_BUILD then return TOOL_COUNT end
+    if menu == MENU_BUILD then return tl_n end
     if menu == MENU_DISASTER then return BIOME_EV_N[biome] + 1 end
     return SAVE_SLOTS + 1
 end
@@ -451,55 +537,59 @@ function menu_input()
     if rep(IN_RIGHT) then lr = 1 end
     local a = pr(IN_A)
     if menu == MENU_PAUSE then
-        if menu_sel == 2 and lr ~= 0 then
+        local row = pause_row(menu_sel)
+        if row == 2 and lr ~= 0 then
             speed = clamp(speed + lr, 0, 3)
             snd(snd_click)
-        elseif menu_sel == 3 and lr ~= 0 then
+        elseif row == 3 and lr ~= 0 then
             tax = clamp(tax + lr, 0, 20)
             snd(snd_click)
-        elseif menu_sel == 8 and lr ~= 0 then
+        elseif row == 8 and lr ~= 0 then
             toggle_view()
-        elseif menu_sel == 9 and (lr ~= 0 or a) then
+        elseif row == 9 and (lr ~= 0 or a) then
             set_music = vol_step(set_music, lr, a)
             music_apply()
             set_dirty = true
             snd(snd_click)
-        elseif menu_sel == 10 and (lr ~= 0 or a) then
+        elseif row == 10 and (lr ~= 0 or a) then
             set_sfx = vol_step(set_sfx, lr, a)
             set_dirty = true
             snd(snd_click)
-        elseif menu_sel == 11 and (lr ~= 0 or a) then
+        elseif row == 11 and (lr ~= 0 or a) then
             set_click = 1 - set_click
             set_dirty = true
             snd(snd_click)
-        elseif menu_sel == 12 and lr ~= 0 then
+        elseif row == 12 and lr ~= 0 then
             dev_toggle_mode()
-        elseif menu_sel == 13 and (lr ~= 0 or a) then
+        elseif row == 13 and (lr ~= 0 or a) then
             if lr == 0 then lr = 1 end
             lang_step(lr)
         elseif a then
-            if menu_sel == 1 then menu_close()
-            elseif menu_sel == 2 then
+            if row == 1 then menu_close()
+            elseif row == 2 then
                 speed = (speed + 1) % 4
                 snd(snd_click)
-            elseif menu_sel == 4 then expand_dome()
-            elseif menu_sel == 5 then
+            elseif row == 4 then expand_dome()
+            elseif row == 5 then
                 menu = MENU_DISASTER
                 menu_sel = 1
                 snd(snd_select)
-            elseif menu_sel == 6 then menu_open(MENU_SAVE)
-            elseif menu_sel == 7 then menu_open(MENU_LOAD)
-            elseif menu_sel == 8 then toggle_view()
-            elseif menu_sel == 12 then dev_toggle_mode()
-            elseif menu_sel == 14 then
+            elseif row == 6 then menu_open(MENU_SAVE)
+            elseif row == 7 then menu_open(MENU_LOAD)
+            elseif row == 8 then toggle_view()
+            elseif row == 12 then dev_toggle_mode()
+            elseif row == 14 then
                 menu = MENU_NONE
                 go_title()
-            elseif menu_sel == 15 then menu_open(MENU_TUTOR)
+            elseif row == 15 then menu_open(MENU_TUTOR)
+            elseif row == 16 then
+                menu = MENU_NONE
+                wv_call()
             end
         end
     elseif menu == MENU_BUILD then
         if a then
-            if select_tool(menu_sel) then menu_close() end
+            if select_tool(tl_k[menu_sel]) then menu_close() end
         end
     elseif menu == MENU_DISASTER then
         if a then
@@ -520,7 +610,7 @@ function menu_input()
         if a then
             if menu_sel > SAVE_SLOTS then
                 menu = MENU_PAUSE
-                menu_sel = 6
+                menu_sel = pause_place(6)
             else
                 save_game(menu_sel - 1)
                 menu = MENU_NONE
@@ -530,7 +620,7 @@ function menu_input()
         if a then
             if menu_sel > SAVE_SLOTS then
                 menu = MENU_PAUSE
-                menu_sel = 7
+                menu_sel = pause_place(7)
             elseif slot_ok[menu_sel] then
                 load_game(menu_sel - 1)
                 menu = MENU_NONE
@@ -627,6 +717,7 @@ hc_upk = -1
 hc_trw = -1
 
 function hud_strings()
+    if md_waves then df_strings() end
     if month_total ~= hc_month then
         hc_month = month_total
         hs_date = date_str()
@@ -656,7 +747,7 @@ function hud_strings()
     end
     if biome ~= hc_biome then
         hc_biome = biome
-        for k = 1, TOOL_COUNT do TOOL_REG[k] = tool_region(k) end
+        for k = 1, TOOL_ALL do TOOL_REG[k] = tool_region(k) end
     end
     if overlay ~= hc_ov then
         hc_ov = overlay
@@ -689,6 +780,10 @@ function hud_trend()
 end
 
 function hud_invalidate()
+    df_hw = -1
+    df_hs = -1
+    df_hl = -1
+    DRQ = {}
     hc_inc = -1
     hc_month = -1
     hc_cred = -1
@@ -698,6 +793,13 @@ function hud_invalidate()
     hc_ov = -1
     hc_dome = -1
     hc_biome = 0
+    hc_m_speed = -1
+    hc_m_tax = -1
+    hc_m_view = -1
+    hc_m_click = -1
+    hc_m_lang = -1
+    hc_need = -1
+    info_fresh = true
 end
 
 function draw_hud()
@@ -708,15 +810,15 @@ function draw_hud()
     col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 150)
     box(0, 22, SCREEN_W, 1)
     col_white()
-    draw(R_IC_CLOCK, 6, 4)
+    if not md_waves then draw(R_IC_CLOCK, 6, 4) end
     draw(R_IC_CREDIT, 96, 4)
     draw(R_IC_POP, 196, 4)
     draw(R_IC_MOOD, 284, 4)
     draw(R_IC_POWER, 346, 4)
-    draw(R_IC_AIR, 420, 4)
+    if not md_waves then draw(R_IC_AIR, 420, 4) end
     draw(R_IC_SHIELD, 494, 4)
     col(220, 230, 245, 255)
-    txt(24, 5, hs_date)
+    if md_waves then txt(24, 5, df_s_wave) else txt(24, 5, hs_date) end
     if credits < 0 then col(255, 90, 80, 255) else col(255, 220, 110, 255) end
     txt(114, 5, hs_cred)
     draw_trend()
@@ -733,7 +835,7 @@ function draw_hud()
         ioports.gpu.blending("alpha")
         col_white()
     end
-    bar(438, 7, 46, air_sup, air_dem)
+    if md_waves then df_draw_top() else bar(438, 7, 46, air_sup, air_dem) end
     bar(512, 7, 46, shield, shield_max)
     -- speed / alert
     if event_active and (anim // 15) % 2 == 0 then
@@ -751,7 +853,8 @@ function draw_hud()
     col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 150)
     box(0, PANEL_Y, SCREEN_W, 1)
     local x = 4
-    for k = 1, TOOL_COUNT do
+    for n = 1, tl_n do
+        local k = tl_k[n]
         local lk = TOOL_LOCK[k]
         lk = lk ~= 0 and unlocked & lk == 0
         if k == tool then
@@ -765,7 +868,7 @@ function draw_hud()
         else
             col(210, 210, 210, 255)
         end
-        draw(TOOL_REG[k], x, PANEL_Y + 4)
+        if k >= TOOL_MINE then tool_icon(k, x, PANEL_Y + 4) else draw(TOOL_REG[k], x, PANEL_Y + 4) end
         if lk then
             col_white()
             draw(R_LOCK, x + 12, PANEL_Y + 16)
@@ -794,7 +897,7 @@ function draw_hud()
         col(255, 220, 110, 255)
         txt(STRIP_TX, PANEL_Y + 16, hs_cost)
     end
-    draw_demand(598, PANEL_Y + 4)
+    if not md_ai then draw_demand(598, PANEL_Y + 4) end
     -- message line
     if msg_t > 0 then
         msg_t = msg_t - 1
@@ -822,6 +925,7 @@ function draw_hud()
         txt(8, 27, hs_ov)
     end
     draw_compass()
+    if md_waves then df_draw_banner() end
     if mo_on and menu == MENU_NONE then draw_side_buttons() end
     col_white()
 end
@@ -875,8 +979,10 @@ function tool_cost_str(k)
     local s = TCS[k]
     if s == nil then
         s = fmt_cr(tool_cost(k))
-        local up = UPKEEP[TOOL_TYPE[k] + 1]
-        if k > 1 and up > 0 then s = s .. "  -" .. up .. TXT_CR_MO end
+        if k == 1 and md_ai then s = TXT_D_HALF end
+        local up = 0
+        if not md_ai and k > 1 and TOOL_TYPE[k] >= 0 then up = UPKEEP[TOOL_TYPE[k] + 1] end
+        if up > 0 then s = s .. "  -" .. up .. TXT_CR_MO end
         TCS[k] = s
     end
     return s
@@ -905,7 +1011,26 @@ function upg_hint()
     if cur_x < 0 or cur_x >= MAP_W or cur_y < 0 or cur_y >= MAP_H then return 0 end
     local i = idx(cur_x, cur_y)
     local t = m_type[i]
+    if md_ai and tool == TOOL_BULLDOZE and df_can(tool, cur_x, cur_y) then
+        -- SELL: what is under the cursor, and what it brings
+        local m = xt_at(cur_x, cur_y)
+        local key = -2 - ((i * 4 + m_lvl[i]) * 32 + t)
+        if m > 0 then key = -2 - ((MAP_N + i) * 4 * 32 + xt_k[m]) end
+        if key ~= uh_key then
+            uh_key = key
+            uh_k = 1
+            if m > 0 then
+                uh_1 = TXT_D_SELL .. " " .. TOOL_NAME[TOOL_MINE - 1 + xt_k[m]]
+                uh_2 = "+" .. fmt_cr(XT_COST[xt_k[m]] // 2)
+            else
+                uh_1 = TXT_D_SELL .. " " .. type_name_lvl(t, m_lvl[i])
+                uh_2 = "+" .. fmt_cr(df_price(i))
+            end
+        end
+        return 1
+    end
     if t ~= TOOL_TYPE[tool] or UPG_OK[t + 1] ~= 1 then return 0 end
+    if md_ai and DF_OWN[t + 1] ~= 1 then return 0 end
     local l = m_lvl[i]
     local c = 0
     if l < UPG_MAX and credits >= upg_cost(t, l) then c = 1 end
@@ -991,8 +1116,69 @@ function info_line(k, s, c)
     info_r[k] = c
 end
 
+-- The text is made again only when a value it shows has changed: the values are compared with the ones of the last time
+-- (info_k), and only then are the strings put together. A panel that stays open makes no garbage.
+info_k = {}
+info_n = 0
+info_new = true
+info_fresh = true        -- start over (the language changed)
+for k = 1, 40 do info_k[k] = 0 end
+
+function info_see(v)
+    info_n = info_n + 1
+    if info_k[info_n] ~= v then
+        info_k[info_n] = v
+        info_new = true
+    end
+end
+
 function info_build()
-    for k = 1, INFO_N do info_s[k] = "" end
+    -- the tile under the cursor: lines 1 to 8
+    local i = idx(cur_x, cur_y)
+    local t = m_type[i]
+    info_n = 0
+    info_new = info_fresh
+    info_see(biome)
+    info_see(i)
+    info_see(dome_r)
+    info_see(t)
+    info_see(m_lvl[i])
+    info_see(m_dmg[i])
+    info_see(m_conn[i] == net_gen and 1 or 0)
+    info_see(land_value(i, T_HAB))
+    info_see(cov_poll[i])
+    info_see(cov_health[i])
+    info_see(cov_safety[i])
+    info_see(cov_repair[i])
+    info_see(cov_park[i])
+    if info_new then info_tile() end
+    -- the colony: lines 9 to 17
+    info_new = info_fresh
+    info_see(pop)
+    info_see(workers)
+    info_see(jobs_work)
+    info_see(jobs_mkt)
+    info_see(power_sup)
+    info_see(power_dem)
+    info_see(air_sup)
+    info_see(air_dem)
+    info_see(shield)
+    info_see(shield_max)
+    info_see(type_count[T_PYLON + 1])
+    info_see(income_last)
+    info_see(upkeep_last)
+    info_see(tax)
+    if md_waves then info_see(df_core * 1000 + tur_n) info_see(df_kills) end
+    info_see(dome_r)
+    info_see(dem_hab)
+    info_see(dem_work)
+    info_see(dem_mkt)
+    if info_new then info_report() end
+    info_fresh = false
+end
+
+function info_tile()
+    for k = 1, 8 do info_s[k] = "" end
     local i = idx(cur_x, cur_y)
     local t = m_type[i]
     if not inside(cur_x, cur_y) then
@@ -1043,12 +1229,22 @@ function info_build()
             end
         end
     end
+end
+
+function info_report()
     info_line(9, TXT_I_REPORT, 1)
     info_line(10, TXT_I_RES .. fmt_num(pop) .. TXT_I_WORKERS .. fmt_num(workers), 0)
     info_line(11, TXT_I_JOBS .. fmt_num(jobs_work) .. TXT_I_SHOPS .. fmt_num(jobs_mkt), 0)
     info_line(12, TXT_I_POWER .. power_sup .. " / " .. power_dem, 0)
     info_line(13, TXT_I_AIR .. air_sup .. " / " .. air_dem, 0)
     info_line(14, TXT_I_SHIELD .. shield .. " / " .. shield_max .. TXT_I_PYLONS .. type_count[T_PYLON + 1], 0)
+    if md_ai then
+        -- what the governor does not need the player to know makes room for the defence
+        info_line(15, TXT_D_GRANT .. fmt_cr(df_grant()) .. TXT_D_PER_MONTH, 0)
+        info_line(16, TXT_D_CORE .. (df_core * 100 // DF_CORE) .. "%" .. TXT_D_I_KILLS .. fmt_num(df_kills), 1)
+        info_line(17, TXT_D_I_GUNS .. tur_n .. " / " .. DF_GUNS .. TXT_I_DOME2 .. dome_r, 0)
+        return
+    end
     info_line(15, TXT_I_INCOME .. fmt_cr(income_last) .. TXT_I_UPKEEP .. fmt_cr(upkeep_last), 0)
     info_line(16, TXT_I_TAX .. tax .. TXT_I_DOME .. dome_r, 0)
     info_line(17, TXT_I_DEM[1] .. dem_hab .. TXT_I_DEM[2] .. dem_work .. TXT_I_DEM[3] .. dem_mkt, 0)
@@ -1106,9 +1302,72 @@ function menu_item(x, y, w, k, label)
     txt(x + 6, y, label)
 end
 
+-- The options menu's rows that show a value: like the HUD's strings (hud_strings), made when the value changes.
+hc_m_speed = -1
+hc_m_tax = -1
+hc_m_view = -1
+hc_m_click = -1
+hc_m_lang = -1
+hc_need = -1             -- the build menu's "LOCKED: needs ..." line
+hs_m_speed = ""
+hs_m_tax = ""
+hs_m_view = ""
+hs_m_click = ""
+hs_m_lang = ""
+hs_need = ""
+function menu_strings()
+    if speed ~= hc_m_speed then
+        hc_m_speed = speed
+        hs_m_speed = TXT_M_SPEED .. "< " .. SPEED_NAME[speed + 1] .. " >"
+    end
+    if tax ~= hc_m_tax then
+        hc_m_tax = tax
+        hs_m_tax = TXT_M_TAX .. "< " .. tax .. "% >"
+    end
+    if view_mode ~= hc_m_view then
+        hc_m_view = view_mode
+        hs_m_view = TXT_M_VIEW .. "< " .. VIEW_NAME[view_mode == VM_ISO and 1 or 2] .. " >"
+    end
+    if set_click ~= hc_m_click then
+        hc_m_click = set_click
+        hs_m_click = TXT_CLICK .. " < " .. CLICK_NAME[set_click + 1] .. " >"
+    end
+    if set_lang ~= hc_m_lang then
+        hc_m_lang = set_lang
+        hs_m_lang = TXT_M_LANG .. "< " .. LANG_NAME[set_lang + 1] .. " >"
+    end
+end
+
+-- The options menu in a mode with waves: its rows in their places (pause_row)
+function draw_pause_waves(x, yy, w)
+    for n = 1, pause_rows() do
+        local r = pause_row(n)
+        local ry = yy + (n - 1) * 16
+        local s = TXT_M_RESUME
+        if r == 2 then s = hs_m_speed
+        elseif r == 3 then s = hs_m_tax
+        elseif r == 4 then s = hs_dome
+        elseif r == 6 then s = TXT_M_SAVE
+        elseif r == 7 then s = TXT_M_LOAD
+        elseif r == 8 then s = hs_m_view
+        elseif r == 9 then s = TXT_MUSIC
+        elseif r == 10 then s = TXT_SFX
+        elseif r == 11 then s = hs_m_click
+        elseif r == 12 then s = dev_label()
+        elseif r == 13 then s = hs_m_lang
+        elseif r == 14 then s = TXT_M_QUIT
+        elseif r == 16 then s = TXT_D_CALL end
+        menu_item(x + 4, ry, w, n, s)
+        if r == 9 then draw_volume_bar(x + 4, ry, n, set_music) end
+        if r == 10 then draw_volume_bar(x + 4, ry, n, set_sfx) end
+    end
+    col_white()
+end
+
 function draw_menu()
     if menu == MENU_NONE then return end
     if menu == MENU_PAUSE then
+        menu_strings()
         local x = PAUSE_X
         local y = 28
         local w = PAUSE_W - 8
@@ -1116,64 +1375,75 @@ function draw_menu()
         col(255, 255, 255, 255)
         txtc(320, y + 6, TXT_M_TITLE)
         local yy = y + 26
+        if md_waves then
+            draw_pause_waves(x, yy, w)
+            return
+        end
         menu_item(x + 4, yy, w, 1, TXT_M_RESUME)
-        menu_item(x + 4, yy + 16, w, 2, TXT_M_SPEED .. "< " .. SPEED_NAME[speed + 1] .. " >")
-        menu_item(x + 4, yy + 32, w, 3, TXT_M_TAX .. "< " .. tax .. "% >")
+        menu_item(x + 4, yy + 16, w, 2, hs_m_speed)
+        menu_item(x + 4, yy + 32, w, 3, hs_m_tax)
         menu_item(x + 4, yy + 48, w, 4, hs_dome)
         menu_item(x + 4, yy + 64, w, 5, TXT_M_DISASTERS)
         menu_item(x + 4, yy + 80, w, 6, TXT_M_SAVE)
         menu_item(x + 4, yy + 96, w, 7, TXT_M_LOAD)
-        menu_item(x + 4, yy + 112, w, 8, TXT_M_VIEW .. "< " .. VIEW_NAME[view_mode == VM_ISO and 1 or 2] .. " >")
+        menu_item(x + 4, yy + 112, w, 8, hs_m_view)
         menu_item(x + 4, yy + 128, w, 9, TXT_MUSIC)
         draw_volume_bar(x + 4, yy + 128, 9, set_music)
         menu_item(x + 4, yy + 144, w, 10, TXT_SFX)
         draw_volume_bar(x + 4, yy + 144, 10, set_sfx)
-        menu_item(x + 4, yy + 160, w, 11, TXT_CLICK .. " < " .. CLICK_NAME[set_click + 1] .. " >")
+        menu_item(x + 4, yy + 160, w, 11, hs_m_click)
         menu_item(x + 4, yy + 176, w, 12, dev_label())
-        menu_item(x + 4, yy + 192, w, 13, TXT_M_LANG .. "< " .. LANG_NAME[set_lang + 1] .. " >")
+        menu_item(x + 4, yy + 192, w, 13, hs_m_lang)
         menu_item(x + 4, yy + 208, w, 14, TXT_M_QUIT)
         if tu_on then menu_item(x + 4, yy + 224, w, 15, TXT_M_TUTOR) end
     elseif menu == MENU_BUILD then
         local x = 130
-        local y = 6
-        panel(x, y, 380, 306)
+        local y = 6 + (TOOL_COUNT - min_i(tl_n, TOOL_COUNT)) * 8
+        local yd = y + 29 + tl_n * 16                     -- the line about the chosen tool
+        panel(x, y, 380, 50 + tl_n * 16)
         col(255, 255, 255, 255)
-        txtc(320, y + 5, TXT_M_BUILD)
-        for k = 1, TOOL_COUNT do
-            local yy = y + 20 + (k - 1) * 16
+        if md_ai then txtc(320, y + 5, TXT_D_MENU) else txtc(320, y + 5, TXT_M_BUILD) end
+        for n = 1, tl_n do
+            local k = tl_k[n]
+            local yy = y + 20 + (n - 1) * 16
             local locked = tool_locked(k)
-            menu_item(x + 4, yy, 372, k, "")
+            menu_item(x + 4, yy, 372, n, "")
             col_white()
             if locked then col(70, 70, 80, 220) elseif credits < tool_cost(k) then col(130, 130, 130, 220) end
-            draw(tool_region(k), x + 10, yy - 4)
+            tool_icon(k, x + 10, yy - 4)
             if locked then
                 col_white()
                 draw(R_LOCK, x + 22, yy + 4)
             end
-            if k == menu_sel then col(255, 255, 255, 255) elseif locked then col(120, 130, 150, 255) else col(170, 190, 210, 255) end
+            if n == menu_sel then col(255, 255, 255, 255) elseif locked then col(120, 130, 150, 255) else col(170, 190, 210, 255) end
             txt(x + 36, yy, tool_name(k))
             if locked then
                 col(255, 140, 110, 255)
-                txtr(x + 372, yy, TOOL_REQ[k])
+                txtr(x + 372, yy, tool_req(k, false))
             else
                 if kb_on then
                     col(140, 160, 190, 255)
-                    txt(x + 176, yy, HOTKEY_LABEL[k])
+                    txt(x + 176, yy, HOTKEY_LABEL[n])
                 end
                 col(255, 220, 110, 255)
-                txtr(x + 284, yy, tool_cost_part(k, 1))
-                if k > 1 and UPKEEP[TOOL_TYPE[k] + 1] > 0 then
+                if md_ai then txtr(x + 368, yy, tool_cost_str(k)) else txtr(x + 284, yy, tool_cost_part(k, 1)) end
+                if not md_ai and k > 1 and TOOL_TYPE[k] >= 0 and UPKEEP[TOOL_TYPE[k] + 1] > 0 then
                     col(255, 150, 120, 255)
                     txtr(x + 372, yy, tool_cost_part(k, 2))
                 end
             end
         end
-        if tool_locked(menu_sel) then
+        local ms = tl_k[menu_sel]
+        if tool_locked(ms) then
             col(255, 140, 110, 255)
-            txtc(320, y + 285, TXT_LOCKED_NEEDS .. TOOL_REQ_LONG[menu_sel])
+            if ms ~= hc_need then
+                hc_need = ms
+                hs_need = TXT_LOCKED_NEEDS .. tool_req(ms, true)
+            end
+            txtc(320, yd, hs_need)
         else
             col(140, 230, 255, 255)
-            txtc(320, y + 285, tool_desc(menu_sel))
+            txtc(320, yd, tool_desc(ms))
         end
     elseif menu == MENU_DISASTER then
         local n = BIOME_EV_N[biome]
@@ -1226,7 +1496,7 @@ function draw_slots_menu(x, y, saving)
         txtc(320, y + 92, TXT_NO_CARD_MENU)
     end
     for k = 1, SAVE_SLOTS do
-        menu_item(x + 4, y + 26 + (k - 1) * 16, 332, k, slot_label(k))
+        menu_item(x + 4, y + 26 + (k - 1) * 16, 332, k, slot_s[k])
     end
     menu_item(x + 4, y + 26 + SAVE_SLOTS * 16, 332, SAVE_SLOTS + 1, TXT_M_BACK)
 end

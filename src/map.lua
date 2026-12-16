@@ -325,6 +325,7 @@ function tile_reg(x, y)
     elseif t == T_MISSILE then reg = R_MISSILE ir = ib + RIO_MISSILE
     elseif t == T_FLAK then reg = R_FLAK ir = ib + RIO_FLAK
     elseif t == T_TESLA then reg = R_TESLA ir = ib + RIO_TESLA
+    elseif t == T_RAIL then reg = R_RAIL ir = ib + RIO_RAIL
     elseif t == T_HUB then reg = R_HUB ir = ib + RIO_HUB
     elseif t == T_RUBBLE then reg = R_RUBBLE ir = ib + RIO_RUBBLE end
     m_reg[i] = reg
@@ -383,6 +384,17 @@ function net_update()
             end
         end
     end
+    if md_ai then
+        -- the player's guns, pylons and repair bays have cables of their own: no street is needed
+        local r = dome_r
+        for y = CENTER_Y - r, CENTER_Y + r do
+            local i = y * MAP_W + CENTER_X - r + 1
+            for x = 0, 2 * r do
+                if m_type[i] >= T_REPAIR and DF_OWN[m_type[i] + 1] == 1 then m_conn[i] = g end
+                i = i + 1
+            end
+        end
+    end
     net_dirty = false
 end
 
@@ -407,7 +419,7 @@ function corr_mask(x, y)
 end
 
 -- ------------------------------------------------------------ defences and upgrades
--- Every gun of the colony (turrets, missile batteries, flak, tesla coils), rebuilt when one is built, upgraded or lost.
+-- Every gun of the colony (turrets, missile batteries, flak, tesla coils, railguns), rebuilt when one is built, upgraded or lost.
 TUR_MAX = 96
 tur_n = 0
 tur_ver = 0      -- counts the rebuilds (a cache of the draw order is made for one version)
@@ -459,10 +471,11 @@ function turrets_rebuild()
     turrets_dirty = false
 end
 
+-- (in DEFEND only the player's: the governor's buildings are none of his business, and there are many)
 function ups_rebuild()
     up_n = 0
     for i = 1, MAP_N do
-        if m_lvl[i] > 0 and UPG_OK[m_type[i] + 1] == 1 and up_n < UP_MAX then
+        if m_lvl[i] > 0 and UPG_OK[m_type[i] + 1] == 1 and up_n < UP_MAX and (not md_ai or DF_OWN[m_type[i] + 1] == 1) then
             up_n = up_n + 1
             up_i[up_n] = i
         end
