@@ -106,6 +106,8 @@ On that wave 71 of 400 frames had been over the budget and 14 were after it. The
 
 Nobody can play twenty waves in four places after every change of a number. A bot can. A copy of the cartridge gets one more file: a loop that runs the simulation thirty times a frame without drawing, and a few lines that place guns. It writes a line a wave into a free part of the memory card, and a script outside reads the card. Twenty waves take about fifteen seconds.
 
+(`tools/balance.py` does all of this; the bots are in `tools/balance_bot.lua`, which is never part of the game.)
+
 Two bots are more useful than one. The careless one puts turrets at random and never upgrades; the careful one guards the side the next wave comes from, buys every kind of gun and upgrades. A mode of medium difficulty should let the careful one win sometimes and the careless one almost never. What they showed:
 
 - The careless bot beat the careful one at first: a plain turret was the best gun for its price. Now armour takes two points off a turret's beam, and the big guns are cheaper in this mode (`DF_COST`).

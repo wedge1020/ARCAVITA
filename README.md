@@ -633,6 +633,9 @@ ARCAVITA speaks English (the default), Spanish and French. Everything the player
 * `tools/defend_test.py [--only pad|site|save|end|kbd|mouse] [--lang 0|1|2] [--out DIR]` (about 4 minutes) plays DEFEND: the choice of the mode,
   the colony that builds itself, what can and cannot be built, sold and upgraded, mines and beacons, the waves and their unlocks, the attackers of all four sites, the core,
   losing and winning, saving and loading, and that BUILD is as it was afterwards. A screenshot of every step goes to the folder.
+* `tools/balance.py [--bot careful|careless|both] [--site 1..4|all] [--seeds 1,2,3] [--waves]` lets two bots play DEFEND (`tools/balance_bot.lua`) and prints how
+  far each gets and how low the core fell in each wave: run it after a change of the numbers in `src/defend.lua`. Eight games take about a minute and a half. `--late WAVE FILE.v32` builds
+  a cartridge that plays itself into the middle of a wave and is then an ordinary game, for a look or a measurement (`--opt O3` optimizes it). Needs the art of a build in `obj/` (run `make` first).
 * `tools/tutorial_test.py [--dev pad|kbd|mouse|menu|all] [--lang 0|1|2] [--out DIR]` (about 3 minutes) plays the whole interactive
   tutorial three times, with the gamepad, the keyboard and the mouse alone, doing what the panel asks: every lesson must wait for its
   goal and then end by itself. `menu` checks the TUTORIAL... row (skip, end), goals met ahead of their lesson, the pause notice, the
