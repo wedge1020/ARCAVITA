@@ -239,8 +239,8 @@ function sim_damage(i, x, y, t)
         return
     end
     m_dmg[i] = d
-    local chance = 15
-    if rep_cov > 0 then chance = 6 end
+    local chance = DMG_SPREAD[biome]
+    if rep_cov > 0 then chance = DMG_SPREAD_REP[biome] end
 ```
 
 Fire never spreads to a corridor or the hub (the spread code skips them), and `damage_tile_at` in `events.lua` does not set fire to a corridor either. A burning corridor would cut the network, and a fire that splits the colony in two with no recourse is not fun. A direct hit from a meteor or a rock can still turn any tile except the hub into rubble.

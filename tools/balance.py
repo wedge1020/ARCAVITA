@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Bots play the DEFEND mode, to see what a change of its numbers (src/defend.lua) does.
 
-    python3 tools/balance.py [--bot careful|careless|both] [--site 1..4|all] [--seeds 1,2,3] [--frames N] [--waves] [--jobs N]
-    python3 tools/balance.py --late WAVE FILE.v32 [--site N] [--bot careful] [--opt O1|O3]
+    python3 tools/balance.py [--bot careful|careless|both] [--site 1..5|all] [--seeds 1,2,3] [--frames N] [--waves] [--jobs N]
+    python3 tools/balance.py --late WAVE FILE.v32 [--site N] [--bot careful] [--opt O1|O3] [--rich] [--keep DIR]
 
 The careful bot guards the sides the next wave comes from, buys every kind of gun and upgrades; the careless one puts turrets
 anywhere and never upgrades (tools/balance_bot.lua). A line a game: the wave it was lost in, or how far it got, and the
 core's lowest in each wave (percent). --waves: a table a game. --frames: how long a game may run (a frame is 30 of the game's; default 6000).
 
 --late builds a cartridge that plays itself into the middle of WAVE and is then an ordinary game: for a look at a late
-wave, or for v32sim --frame-stats. (If the bot loses first, the cartridge stays on the last frame.)
+wave, or for v32sim --frame-stats. (If the bot loses first, the cartridge stays on the last frame.) --rich: the bot never runs out
+of credits, so it has all its 60 guns by then: the heaviest case there is for the CPU. --keep: the assembly goes to DIR (for a profile).
 
 Needs v32lua, v32as, packrom and v32sim in the PATH, and the converted art of a build in obj/: run make first. The
 copies are built in a temporary folder, without the music."""
@@ -22,18 +23,21 @@ BT_CARD, BT_END = 20000, 9999
 BOTS = {'careless': 0, 'careful': 1}
 MUSIC = ('abyss', 'orbit', 'ember', 'title', 'chasm')
 
-bots, sites, seeds, frames, waves, jobs, late, opt = ['careful', 'careless'], [1, 2, 3, 4], [1], 6000, False, os.cpu_count() or 1, None, None
+bots, sites, seeds, frames, waves, jobs, late, opt = ['careful', 'careless'], [1, 2, 3, 4, 5], [1], 6000, False, os.cpu_count() or 1, None, None
+rich, keep = False, None
 args = sys.argv[1:]
 try:
     while args:
         a = args.pop(0)
         if a == '--bot': v = args.pop(0); bots = list(BOTS)[::-1] if v == 'both' else [v]; BOTS[bots[0]]
-        elif a == '--site': v = args.pop(0); sites = [1, 2, 3, 4] if v == 'all' else [int(v)]
+        elif a == '--site': v = args.pop(0); sites = [1, 2, 3, 4, 5] if v == 'all' else [int(v)]
         elif a == '--seeds': seeds = [int(v) for v in args.pop(0).split(',')]
         elif a == '--frames': frames = int(args.pop(0))
         elif a == '--waves': waves = True
         elif a == '--jobs': jobs = int(args.pop(0))
         elif a == '--late': late = (int(args.pop(0)), os.path.abspath(args.pop(0)))
+        elif a == '--rich': rich = True
+        elif a == '--keep': keep = args.pop(0)
         elif a == '--opt': opt = args.pop(0).lstrip('-')
         else: raise ValueError
 except (ValueError, IndexError, KeyError): sys.exit(__doc__)
@@ -58,9 +62,9 @@ def build(tmp, site, bot, stop=9999):
     shutil.copy(os.path.join(ROOT, 'tools', 'balance_bot.lua'), os.path.join(d, 'src'))
     os.symlink(os.path.join(ROOT, 'assets'), os.path.join(d, 'assets'))
     s = open(os.path.join(ROOT, 'ARCAVITA.lua'), encoding='utf-8').read()
-    s = replaced(s, '--#include "src/screens.lua"\n', '--#include "src/screens.lua"\nBOT_SITE = %d\nBOT_KIND = %d\nBOT_STOP = %d\n'
-                 '--#include "src/balance_bot.lua"\n' % (site, BOTS[bot], stop))
-    s = replaced(s, '    anim = anim + 1\n    input_read()\n', '    anim = anim + 1\n    bot_loop()\n    if gs ~= GS_TITLE and not bt_show then return end\n    input_read()\n')
+    s = replaced(s, '--#include "src/screens.lua"\n', '--#include "src/screens.lua"\nBOT_SITE = %d\nBOT_KIND = %d\nBOT_STOP = %d\nBOT_RICH = %s\n'
+                 '--#include "src/balance_bot.lua"\n' % (site, BOTS[bot], stop, str(rich).lower()))
+    s = replaced(s, '    if not pf_draws then anim = anim + 1 end\n    input_read()\n', '    if not pf_draws then anim = anim + 1 end\n    bot_loop()\n    if gs ~= GS_TITLE and not bt_show then return end\n    input_read()\n')
     with open(os.path.join(d, 'ARCAVITA.lua'), 'w', encoding='utf-8') as f: f.write(s)
     tool(['v32lua', '--no-build-scripts', '-o', 'obj/ARCAVITA.asm', 'ARCAVITA.lua'], d)
     if opt:
@@ -101,6 +105,7 @@ def report(site, bot, seed, rec, lost):
 with tempfile.TemporaryDirectory(prefix='balance_') as tmp:
     if late:
         rom = build(tmp, sites[0], bots[0], late[0]); shutil.copy(rom, late[1])
+        if keep: os.makedirs(keep, exist_ok=True); shutil.copy(os.path.join(os.path.dirname(rom), 'obj', 'ARCAVITA.asm'), keep); shutil.copy(os.path.join(os.path.dirname(rom), 'obj', 'ARCAVITA.vbin.debug'), keep) if os.path.exists(os.path.join(os.path.dirname(rom), 'obj', 'ARCAVITA.vbin.debug')) else None
         print('%s: site %d, the %s bot, into wave %d' % (late[1], sites[0], bots[0], late[0]))
         sys.exit()
     with ThreadPoolExecutor(jobs) as ex:

@@ -135,32 +135,35 @@ function inside(x, y)
     return m_d2[y * MAP_W + x + 1] <= dome_r2
 end
 
--- Dome radius changed: recompute the threshold and the edge flags.
-function dome_set(r)
+-- Dome radius changed: recompute the threshold, the edge flags and what depends on them. (In DEFEND the dome grows in the middle of
+-- the game, so this goes row by row over the disc, whose half width in row dy is hw, and not four neighbours a tile over the map.)
+-- `grow`: the colony stands and only the rim moves out, so the floors that were whole and those still outside stay as they are.
+dome_hw = {}             -- by dy + DOME_MAX + 2: the half width of a row of the disc, -1 above and below it
+function dome_set(r, grow)
+    for k = 1, edge_n do m_edge[edge_i[k]] = 0 end
     dome_r = r
     dome_r2 = r * r + r
-    for y = 0, MAP_H - 1 do
-        for x = 0, MAP_W - 1 do
-            local i = y * MAP_W + x + 1
-            local e = 0
-            if m_d2[i] <= dome_r2 then
-                if not inside(x - 1, y) or not inside(x + 1, y) or
-                   not inside(x, y - 1) or not inside(x, y + 1) then
-                    e = 1
-                end
-            end
-            m_edge[i] = e
-        end
+    local hw = r
+    for dy = 0, DOME_MAX + 1 do
+        while hw >= 0 and hw * hw + dy * dy > dome_r2 do hw = hw - 1 end
+        dome_hw[DOME_MAX + 2 + dy] = hw
+        dome_hw[DOME_MAX + 2 - dy] = hw
     end
     edge_n = 0
-    for i = 1, MAP_N do
-        if m_edge[i] == 1 then
-            edge_n = edge_n + 1
-            edge_i[edge_n] = i
-            local ex = (i - 1) % MAP_W
-            local ey = (i - 1) // MAP_W
-            rim_px[edge_n] = ex * TILE
-            rim_py[edge_n] = ey * TILE
+    for dy = -r, r do
+        local w = dome_hw[DOME_MAX + 2 + dy]
+        -- every tile of the row that has nothing of the disc above it or below it, and the row's two ends
+        local inner = min_i(w - 1, min_i(dome_hw[DOME_MAX + 1 + dy], dome_hw[DOME_MAX + 3 + dy]))
+        local c = (CENTER_Y + dy) * MAP_W + CENTER_X + 1
+        for dx = -w, w do
+            if dx > inner or dx < -inner then
+                local i = c + dx
+                m_edge[i] = 1
+                edge_n = edge_n + 1
+                edge_i[edge_n] = i
+                rim_px[edge_n] = (CENTER_X + dx) * TILE
+                rim_py[edge_n] = (CENTER_Y + dy) * TILE
+            end
         end
     end
     iso_rim_rebuild()
@@ -168,16 +171,22 @@ function dome_set(r)
     tr_dome_changed()
     for by = 0, BLK_H - 1 do
         for bx = 0, BLK_W - 1 do
-            local full = true
-            for yy = by * 4, by * 4 + 3 do
-                for xx = bx * 4, bx * 4 + 3 do
-                    if m_d2[yy * MAP_W + xx + 1] > dome_r2 then full = false end
-                end
+            -- (the disc is round: a block is inside when its four corners are)
+            local i = by * 4 * MAP_W + bx * 4 + 1
+            local full = 0
+            if m_d2[i] <= dome_r2 and m_d2[i + 3] <= dome_r2 and m_d2[i + 3 * MAP_W] <= dome_r2 and m_d2[i + 3 * MAP_W + 3] <= dome_r2 then full = 1 end
+            local b = by * BLK_W + bx + 1
+            if grow and blk_full[b] ~= 1 then
+                blk_full[b] = full
+                local dx = clamp(CENTER_X, bx * 4, bx * 4 + 3) - CENTER_X
+                local dy = clamp(CENTER_Y, by * 4, by * 4 + 3) - CENTER_Y
+                if dx * dx + dy * dy <= dome_r2 then floor_block(b) end
+            elseif not grow then
+                blk_full[b] = full
             end
-            if full then blk_full[by * BLK_W + bx + 1] = 1 else blk_full[by * BLK_W + bx + 1] = 0 end
         end
     end
-    floors_rebuild()
+    if not grow then floors_rebuild() end
 end
 
 -- The isometric view draws a block that is wholly inside the dome and has nothing
@@ -267,9 +276,9 @@ function tile_set(x, y, t, lvl)
     tile_reg(x + 1, y)
     tile_reg(x, y - 1)
     tile_reg(x, y + 1)
-    net_dirty = true
-    if DEF_KIND[ot + 1] > 0 or DEF_KIND[t + 1] > 0 then turrets_dirty = true end
-    if UPG_OK[ot + 1] == 1 or UPG_OK[t + 1] == 1 then ups_dirty = true end
+    if ot == T_CORR or ot == T_HUB or t == T_HUB then net_dirty = true elseif not net_dirty then net_link(i, t) end
+    if DEF_KIND[ot + 1] > 0 or DEF_KIND[t + 1] > 0 then turret_touch(i) end
+    if UPG_OK[ot + 1] == 1 or UPG_OK[t + 1] == 1 then ups_touch(i) end
     if ot == T_CLINIC and ol >= 1 then n_hosp = n_hosp - 1 end
     if t == T_CLINIC and lvl >= 1 then n_hosp = n_hosp + 1 end
 end
@@ -281,9 +290,9 @@ function tile_upgrade(i, x, y)
     cov_tile(t, ol, x, y, -1)
     m_lvl[i] = ol + 1
     cov_tile(t, ol + 1, x, y, 1)
-    if DEF_KIND[t + 1] > 0 then turrets_dirty = true end
+    if DEF_KIND[t + 1] > 0 then turret_touch(i) end
     if t == T_CLINIC and ol == 0 then n_hosp = n_hosp + 1 end
-    ups_dirty = true
+    ups_touch(i)
 end
 
 -- A zone changes level (only pollution depends on the level).
@@ -339,10 +348,43 @@ end
 hub_x = CENTER_X
 hub_y = CENTER_Y
 
-function net_mark_neighbour(n)
-    local t = m_type[n]
-    if t ~= T_EMPTY and t ~= T_CORR and t ~= T_RUBBLE and m_d2[n] <= dome_r2 then
-        m_conn[n] = net_gen
+-- The walk: the tiles from number `head` to `tail` - 1 of the queue are linked already; what they reach is. (The dome never touches the
+-- edge of the map, so the four neighbours are there, and an index is enough: no x and y.)
+function net_walk(head, tail)
+    local g = net_gen
+    local r2 = dome_r2
+    while head < tail do
+        local i = net_queue[head]
+        head = head + 1
+        for k = 1, 4 do
+            local n = i - MAP_W
+            if k == 2 then n = i + 1 elseif k == 3 then n = i + MAP_W elseif k == 4 then n = i - 1 end
+            if m_conn[n] ~= g then
+                local t = m_type[n]
+                if t ~= T_EMPTY and t ~= T_RUBBLE and m_d2[n] <= r2 then
+                    m_conn[n] = g
+                    if t == T_CORR then
+                        net_queue[tail] = n
+                        tail = tail + 1
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- Tile i has become a building, a corridor (or nothing) of type t, and it was no corridor before: nothing else loses its link, and one
+-- look at its four neighbours is enough (a wave that breaks ten buildings must not cost ten walks). A new corridor carries the network
+-- on from where it stands.
+function net_link(i, t)
+    m_conn[i] = 0
+    if t == T_EMPTY or t == T_RUBBLE or m_d2[i] > dome_r2 then return end
+    if (md_ai and t >= T_REPAIR and DF_OWN[t + 1] == 1) or gv_linked(i) then
+        m_conn[i] = net_gen
+        if t == T_CORR then
+            net_queue[1] = i
+            net_walk(1, 2)
+        end
     end
 end
 
@@ -353,37 +395,10 @@ function net_update()
         for i = 1, MAP_N do m_conn[i] = 0 end
     end
     local g = net_gen
-    local head = 1
-    local tail = 1
     local start = hub_y * MAP_W + hub_x + 1
     m_conn[start] = g
     net_queue[1] = start
-    tail = 2
-    while head < tail do
-        local i = net_queue[head]
-        head = head + 1
-        local x = (i - 1) % MAP_W
-        local y = (i - 1) // MAP_W
-        -- four neighbours
-        for k = 0, 3 do
-            local nx = x
-            local ny = y
-            if k == 0 then ny = y - 1 elseif k == 1 then nx = x + 1
-            elseif k == 2 then ny = y + 1 else nx = x - 1 end
-            if nx >= 0 and ny >= 0 and nx < MAP_W and ny < MAP_H then
-                local n = ny * MAP_W + nx + 1
-                if m_conn[n] ~= g then
-                    if m_type[n] == T_CORR and m_d2[n] <= dome_r2 then
-                        m_conn[n] = g
-                        net_queue[tail] = n
-                        tail = tail + 1
-                    else
-                        net_mark_neighbour(n)
-                    end
-                end
-            end
-        end
-    end
+    net_walk(1, 2)
     if md_ai then
         -- the player's guns, pylons and repair bays have cables of their own: no street is needed
         local r = dome_r
@@ -419,10 +434,11 @@ function corr_mask(x, y)
 end
 
 -- ------------------------------------------------------------ defences and upgrades
--- Every gun of the colony (turrets, missile batteries, flak, tesla coils, railguns), rebuilt when one is built, upgraded or lost.
+-- Every gun of the colony (turrets, missile batteries, flak, tesla coils, railguns): the list is made once for a colony
+-- (turrets_rebuild) and kept when one is built, upgraded or lost (turret_touch), so the others keep their clocks and their aim.
 TUR_MAX = 96
 tur_n = 0
-tur_ver = 0      -- counts the rebuilds (a cache of the draw order is made for one version)
+tur_ver = 0      -- counts the changes (a cache of the draw order is made for one version)
 tur_x = {}       -- centre, world pixels
 tur_y = {}
 tur_i = {}       -- tile index
@@ -431,10 +447,14 @@ tur_l = {}       -- level 0..2
 tur_cd = {}
 tur_ang = {}     -- milliradians (a tesla coil: frames of its flash)
 tur_r = {}       -- range, pixels
+tur_px = {}      -- the isometric view (iso_guns_sort): where the head turns, on the zoomed plane, and its sprite
+tur_py = {}
+tur_rg = {}
 
 -- The upgraded buildings (a level pip is drawn on each)
 UP_MAX = 256
 up_n = 0
+ups_ver = 0      -- counts the changes, like tur_ver (the pips' places are made for one version: draw_pips)
 up_i = {}
 
 function turrets_alloc()
@@ -447,8 +467,22 @@ function turrets_alloc()
         tur_cd[k] = 0
         tur_ang[k] = 0
         tur_r[k] = 0
+        tur_px[k] = 0
+        tur_py[k] = 0
+        tur_rg[k] = 0
     end
     for k = 1, UP_MAX do up_i[k] = 0 end
+end
+
+function turret_fill(n, i, dk)
+    local l = m_lvl[i]
+    tur_i[n] = i
+    tur_x[n] = ((i - 1) % MAP_W) * TILE + 10
+    tur_y[n] = ((i - 1) // MAP_W) * TILE + 10
+    tur_k[n] = dk
+    tur_l[n] = l
+    tur_r[n] = DEF_RANGE[(dk - 1) * 3 + l + 1]
+    tur_cd[n] = 0
 end
 
 function turrets_rebuild()
@@ -458,29 +492,80 @@ function turrets_rebuild()
         local dk = DEF_KIND[m_type[i] + 1]
         if dk > 0 and tur_n < TUR_MAX then
             tur_n = tur_n + 1
-            local l = m_lvl[i]
-            tur_i[tur_n] = i
-            tur_x[tur_n] = ((i - 1) % MAP_W) * TILE + 10
-            tur_y[tur_n] = ((i - 1) // MAP_W) * TILE + 10
-            tur_k[tur_n] = dk
-            tur_l[tur_n] = l
-            tur_r[tur_n] = DEF_RANGE[(dk - 1) * 3 + l + 1]
-            tur_cd[tur_n] = 0
+            turret_fill(tur_n, i, dk)
         end
     end
     turrets_dirty = false
 end
 
+-- Tile i has become a gun, is none any more, or has a new level
+function turret_touch(i)
+    if turrets_dirty then return end                     -- (the whole list is about to be made)
+    tur_ver = tur_ver + 1
+    local dk = DEF_KIND[m_type[i] + 1]
+    local n = 1
+    while n <= tur_n and tur_i[n] ~= i do n = n + 1 end
+    if dk > 0 then
+        if n > tur_n then
+            if tur_n >= TUR_MAX then
+                return
+            end
+            tur_n = n
+            tur_ang[n] = 0
+        end
+        turret_fill(n, i, dk)
+    elseif n <= tur_n then
+        -- the ones after it move up: the list stays in the order it has
+        for k = n, tur_n - 1 do
+            tur_i[k] = tur_i[k + 1]
+            tur_x[k] = tur_x[k + 1]
+            tur_y[k] = tur_y[k + 1]
+            tur_k[k] = tur_k[k + 1]
+            tur_l[k] = tur_l[k + 1]
+            tur_r[k] = tur_r[k + 1]
+            tur_cd[k] = tur_cd[k + 1]
+            tur_ang[k] = tur_ang[k + 1]
+        end
+        tur_n = tur_n - 1
+    end
+end
+
 -- (in DEFEND only the player's: the governor's buildings are none of his business, and there are many)
+function up_shown(i)
+    local t = m_type[i] + 1
+    return m_lvl[i] > 0 and UPG_OK[t] == 1 and (not md_ai or DF_OWN[t] == 1)
+end
+
 function ups_rebuild()
     up_n = 0
+    ups_ver = ups_ver + 1
     for i = 1, MAP_N do
-        if m_lvl[i] > 0 and UPG_OK[m_type[i] + 1] == 1 and up_n < UP_MAX and (not md_ai or DF_OWN[m_type[i] + 1] == 1) then
+        if up_n < UP_MAX and up_shown(i) then
             up_n = up_n + 1
             up_i[up_n] = i
         end
     end
     ups_dirty = false
+end
+
+-- Tile i has been upgraded, built or lost
+function ups_touch(i)
+    if ups_dirty then return end
+    local n = 1
+    while n <= up_n and up_i[n] ~= i do n = n + 1 end
+    if up_shown(i) then
+        if n > up_n then
+            if up_n >= UP_MAX then return end
+            up_n = n
+            up_i[n] = i
+        end
+    elseif n <= up_n then
+        up_i[n] = up_i[up_n]
+        up_n = up_n - 1
+    else
+        return
+    end
+    ups_ver = ups_ver + 1
 end
 
 -- A fresh colony: hub in the middle and four corridor stubs.

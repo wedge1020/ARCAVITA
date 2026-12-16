@@ -61,7 +61,7 @@ def alloc(w, h):
         shelf['x'] = shelf['x0']; shelf['y'] += shelf['h'] + 1; shelf['h'] = 0
     x, y = shelf['x'], shelf['y']
     shelf['x'] += w + 1; shelf['h'] = max(shelf['h'], h)
-    if y + h > H: sys.exit('atlas full')
+    if y + h > H - 240: sys.exit('atlas full')             # (the fifth background is below)
     return x, y
 
 def sprite(name, w, h, hx=0, hy=0, at=None):
@@ -79,7 +79,7 @@ def add(name, w, h, fn, hx=0, hy=0, at=None):
     sprite(name, w, h, hx, hy, at)(fn)
 
 # ---------------------------------------------------------------- biomes
-BIOMES = ['abyss', 'orbit', 'ember', 'chasm']
+BIOMES = ['abyss', 'orbit', 'ember', 'chasm', 'wilds']
 PAL = {
     'abyss': dict(bg0='#02101f', bg1='#06334f', far='#0b4a63', near='#05283a',
                   fl0='#1d4b57', fl1='#245c69', fl2='#16393f', seam='#0e2a30',
@@ -93,6 +93,9 @@ PAL = {
     'chasm': dict(bg0='#04030a', bg1='#16102a', far='#2a2440', near='#0c0a16',
                   fl0='#3a3746', fl1='#474458', fl2='#2a2834', seam='#14121c',
                   acc='#5ae8c8', glow='#8a5af0'),
+    'wilds': dict(bg0='#0c2a3a', bg1='#7fc4d8', far='#3f7a6a', near='#173a24',
+                  fl0='#7a7560', fl1='#8c8770', fl2='#645f4c', seam='#46562e',
+                  acc='#9be86a', glow='#ffe27a'),
 }
 BGW, BGH = 368, 240
 
@@ -204,8 +207,56 @@ def bg_chasm():
     for i in range(45):
         circ(rnd.uniform(0, BGW), rnd.uniform(0, BGH), rnd.uniform(0.4, 1.1), rnd.choice(['#8afff0', '#c8a0ff']), rnd.uniform(0.2, 0.6))
 
-for i, fn in enumerate([bg_abyss, bg_orbit, bg_ember, bg_chasm]):
-    add('BG_' + BIOMES[i].upper(), BGW, BGH, fn, at=(0, i * BGH))
+def bg_wilds():
+    # a morning under two moons: far ranges in the haze, hills, a river, and things that grow too tall
+    g = cairo.LinearGradient(0, 0, 0, BGH)
+    g.add_color_stop_rgba(0, *hexc('#12405e')); g.add_color_stop_rgba(0.42, *hexc('#3f8ea0'))
+    g.add_color_stop_rgba(0.68, *hexc('#c8dca0')); g.add_color_stop_rgba(1, *hexc('#27552e'))
+    cx.set_source(g); cx.paint()
+    rnd = random.Random(31)
+    rg = cairo.RadialGradient(250, 150, 4, 250, 150, 130)                  # the low sun's haze
+    rg.add_color_stop_rgba(0, *hexc('#fff6c0', 0.75)); rg.add_color_stop_rgba(1, *hexc('#fff6c0', 0)); cx.set_source(rg); cx.paint()
+    for (x, y, r, c, d) in [(76, 46, 25, '#d8ecec', '#a8ccd4'), (128, 28, 9, '#f0e4c8', '#cdbf9c')]:
+        circ(x, y, r, c, 0.75)
+        for (dx, dy, f) in [(-0.3, -0.2, 0.22), (0.35, 0.1, 0.28), (-0.05, 0.45, 0.18)]: circ(x + dx * r, y + dy * r, r * f, d, 0.6)
+    for i in range(9):                                                      # thin clouds
+        ell(rnd.uniform(0, BGW), rnd.uniform(26, 108), rnd.uniform(24, 60), rnd.uniform(2, 5), '#f4fbff', rnd.uniform(0.12, 0.28))
+    for (c, base, amp, fr, seed) in [('#6ba39a', 138, 17, 0.030, 0.4), ('#4a8676', 156, 13, 0.041, 2.0), ('#3a7350', 174, 10, 0.027, 4.1)]:
+        col(c); cx.move_to(0, BGH)
+        for xx in range(0, BGW + 6, 6):
+            cx.line_to(xx, base - amp * math.sin(xx * fr + seed) - amp * 0.4 * math.sin(xx * fr * 2.7 + seed * 2))
+        cx.line_to(BGW, BGH); cx.close_path(); cx.fill()
+    cx.move_to(206, 180); cx.curve_to(150, 194, 262, 204, 168, 222); cx.line_to(110, BGH); cx.line_to(216, BGH)
+    cx.curve_to(236, 220, 300, 200, 214, 180); cx.close_path(); col('#8fd8e0', 0.85); cx.fill()      # a river
+    def cap(x, y, h, r, c, s):                                              # a giant mushroom
+        poly([(x - r * 0.13, y), (x - r * 0.09, y - h), (x + r * 0.09, y - h), (x + r * 0.15, y)], s)
+        col(shade_(c, 0.62)); cx.save(); cx.translate(x, y - h); cx.scale(r, r * 0.22); cx.arc(0, 0, 1, 0, 2 * math.pi); cx.restore(); cx.fill()
+        col(c); cx.save(); cx.translate(x, y - h); cx.scale(r, r * 0.62); cx.arc(0, 0, 1, math.pi, 2 * math.pi); cx.restore(); cx.fill()
+        for k in range(4): ell(x + (k - 1.5) * r * 0.42, y - h - r * (0.26 + 0.14 * (k % 2)), r * 0.10, r * 0.06, '#fff0d8', 0.85)
+    for (x, y, h, r, c) in [(30, 200, 46, 22, '#a8566a'), (58, 206, 27, 13, '#b86a58'), (318, 196, 58, 27, '#8e4f80'), (346, 204, 34, 15, '#a8566a')]:
+        cap(x, y, h, r, c, '#c8bfa0')
+    for i in range(46):                                                     # the edge of the jungle
+        x = rnd.uniform(0, BGW); r = rnd.uniform(7, 17); y = 212 + rnd.uniform(-5, 12)
+        if 140 < x < 250: continue
+        circ(x, y, r, rnd.choice(['#1f4f2c', '#28603a', '#1a4426'])); circ(x - r * 0.3, y - r * 0.35, r * 0.5, '#3f8448', 0.7)
+    for i in range(16):                                                     # vines that coil in front, with thorns
+        x = rnd.uniform(0, BGW)
+        if 130 < x < 260: continue
+        h = rnd.uniform(26, 58); col(rnd.choice(['#12341c', '#173f22'])); cx.set_line_width(rnd.uniform(2, 3.6)); cx.move_to(x, BGH)
+        bend = rnd.choice([-1, 1]) * rnd.uniform(8, 18)
+        cx.curve_to(x - bend, BGH - h * 0.5, x + bend, BGH - h * 0.8, x + bend * 0.9, BGH - h); cx.curve_to(x + bend * 0.9, BGH - h - 9, x + bend * 0.1, BGH - h - 9, x + bend * 0.3, BGH - h + 1)
+        cx.stroke()
+        circ(x + bend * 0.3, BGH - h + 1, 2.1, '#d85a7a')
+    for i in range(55):                                                     # pollen
+        circ(rnd.uniform(0, BGW), rnd.uniform(60, BGH), rnd.uniform(0.5, 1.3), '#fbffc0', rnd.uniform(0.25, 0.7))
+
+def shade_(c, f):
+    r, g, b, a = hexc(c); return (r * f, g * f, b * f, 1.0)
+
+# (four of them fill the texture's left edge; the fifth is in the lower right corner, under everything else)
+BG5 = (W - BGW, H - BGH)
+for i, fn in enumerate([bg_abyss, bg_orbit, bg_ember, bg_chasm, bg_wilds]):
+    add('BG_' + BIOMES[i].upper(), BGW, BGH, fn, at=(0, i * BGH) if i < 4 else BG5)
 
 # The rest goes to the right of the backgrounds.
 shelf.update(x=BGW + 1, y=0, h=0, x0=BGW + 1)
@@ -234,6 +285,13 @@ def floor_tile(b, v):
                 circ(14.5, 5.5, 1.1, '#5ae8c8', 0.9); circ(14.5, 5.5, 2.4, '#5ae8c8', 0.2)
             else:
                 circ(6, 14, 0.8, '#5ae8c8', 0.55)
+        elif b == 'wilds':                               # flagstones with moss in the joints
+            for (x, y, w, h) in ([(1, 1, 10.5, 8), (12.5, 1, 6.5, 8), (1, 10, 6.5, 9), (8.5, 10, 10.5, 9)] if not v else
+                                 [(1, 1, 6.5, 10), (8.5, 1, 10.5, 7), (1, 12, 9, 7), (11, 9, 8, 10)]):
+                rrect(x, y, w, h, 1.5, p['fl1']); line(x + 1.5, y + 0.8, x + w - 1.5, y + 0.8, '#ffffff', 0.8, 0.14)
+            if v:
+                for (x, y, r) in [(9.5, 10, 2.0), (4, 11.5, 1.2), (12, 8.2, 1.2)]: circ(x, y, r, '#5f9a3c', 0.85)
+                circ(9.2, 9.6, 0.7, '#f0f0a0')
         else:
             rect(1.5, 1.5, T - 3, T - 3, p['fl1'])
             if v:
@@ -380,6 +438,12 @@ def power(b):
                 cx.set_source(rg); cx.rectangle(x - h, 12 - h * 1.4, 2 * h, 2 * h); cx.fill()
                 poly([(x - w, 14), (x - w * 0.5, 14 - h), (x + w * 0.4, 14 - h - 1), (x + w, 14)], c)
                 poly([(x - w * 0.5, 14 - h), (x, 14 - h * 0.3), (x - w * 0.1, 14 - h * 0.9)], c2, 0.8)
+        elif b == 'wilds':                               # a wind turbine
+            circ(10, 10, 8.5, '#5f9a3c', 0.45); circ(10, 10, 3, '#b8c4c8')
+            for k in range(3):
+                a = k * 2 * math.pi / 3 - 1.2; n = a + 0.32
+                poly([(10, 10), (10 + 5 * math.cos(n), 10 + 5 * math.sin(n)), (10 + 9 * math.cos(a), 10 + 9 * math.sin(a))], '#f4f8fa')
+            circ(10, 10, 1.7, '#ffb83a')
         else:
             poly([(4, 18), (6, 4), (14, 4), (16, 18)], '#7a6a64'); poly([(6, 4), (14, 4), (13, 6), (7, 6)], '#ff7a2a')
             rect(6, 12, 8, 2, '#ffb040'); ell(10, 3, 5, 2, '#d0c8c0', 0.5)
@@ -410,6 +474,13 @@ def air(b):
                 circ(x - r * 0.35, y - r * 0.5, 0.9, '#ffffff', 0.8)
             for (x, y, c) in [(3, 5, '#5ae8c8'), (17, 4, '#c07aff'), (9, 2, '#c07aff'), (18, 12, '#5ae8c8'), (2, 11, '#c07aff')]:
                 circ(x, y, 1.8, c, 0.18); circ(x, y, 0.8, '#ffffff', 0.7)           # drifting spores
+        elif b == 'wilds':                               # a pollen filter: a drum with a fan, hedges round it
+            rrect(1, 1, 18, 18, 3, '#4f8a3a'); rrect(2, 2, 16, 16, 2, '#66a84a')
+            circ(10, 10, 6.6, '#58707a'); circ(10, 10, 5.4, '#24343c')
+            for k in range(6):
+                a = k * math.pi / 3; line(10, 10, 10 + 5 * math.cos(a), 10 + 5 * math.sin(a), '#a8dcd0', 1.7)
+            circ(10, 10, 1.6, '#e8fff4')
+            for (x, y) in [(3.4, 3.4), (16.6, 3.4), (3.4, 16.6), (16.6, 16.6)]: circ(x, y, 1.3, '#f6e27a')
         else:
             for (x, y) in [(6, 7), (14, 7), (10, 14)]:
                 circ(x, y, 4.5, '#8a9aa8'); circ(x, y, 3, '#5ab8ff'); circ(x - 1, y - 1, 1, '#e8f8ff')
@@ -553,6 +624,18 @@ def gas(k):
 for k in range(4): add('FIRE_%d' % k, T, T, fire(k))
 for k in range(4): add('GAS_%d' % k, T, T, gas(k))
 for k in range(4): add('FLOOD_%d' % k, T, T, flood(k))
+def grown(k):                                            # overgrown: creepers and toadstools
+    def f():
+        rnd = random.Random(60); rect(0, 0, T, T, '#2f7a24', 0.30); cx.set_line_cap(cairo.LINE_CAP_ROUND)
+        for i in range(5):
+            x, y = [(0, 4), (20, 8), (3, 20), (18, 20), (9, 0)][i]; s = math.sin(k * math.pi / 2 + i * 1.3) * 1.8
+            x2, y2 = rnd.uniform(5, 15), rnd.uniform(5, 15)
+            for w, c in ((2.6, '#1b4a1c'), (1.3, '#58b040')):
+                col(c); cx.set_line_width(w); cx.move_to(x, y); cx.curve_to(x * 0.6 + x2 * 0.4 + s, y * 0.6 + y2 * 0.4 - s, x2 + s * 1.6, y2 + 4, x2, y2 + s * 0.5); cx.stroke()
+        for (x, y, r, c) in [(6, 8, 2.6, '#e0506a'), (14, 13, 3.0, '#e8703a'), (11, 5, 2.0, '#e0506a')]:
+            circ(x, y + 0.5, r + 0.6, '#3a1418'); circ(x, y, r, c); circ(x - r * 0.35, y - r * 0.3, 0.6, '#fff0d8'); circ(x + r * 0.4, y + r * 0.2, 0.5, '#fff0d8')
+    return f
+for k in range(4): add('GROWN_%d' % k, T, T, grown(k))
 
 def cursor():
     c = '#ffffff'
@@ -624,6 +707,37 @@ add('WORM_H', 18, 16, worm_head, 8, 8)
 def worm_seg():
     circ(6, 6, 5.5, '#5a2a1a'); circ(6, 6, 4.2, '#7a321a'); line(2, 6, 10, 6, '#ff7a2a', 1.2, 0.8)
 add('WORM_S', 12, 12, worm_seg, 6, 6)
+# the Verdant Wilds' own: a burr (it falls like a rock), a trapjaw (it crawls), a strangler vine (it burrows like a worm). Purple, red and
+# yellow: on the meadow a green attacker is not seen.
+def burr():
+    circ(6, 6, 5, '#2a1230', 0.8)
+    for k in range(9):
+        a = k * 2 * math.pi / 9 + 0.2
+        poly([(6 + 2.6 * math.cos(a - 0.4), 6 + 2.6 * math.sin(a - 0.4)), (6 + 5.9 * math.cos(a), 6 + 5.9 * math.sin(a)), (6 + 2.6 * math.cos(a + 0.4), 6 + 2.6 * math.sin(a + 0.4))], '#ffd25a')
+    circ(6, 6, 3.7, '#6a2a52'); circ(5.3, 5.2, 2.3, '#b04a86'); circ(4.8, 4.6, 0.8, '#ffd0ec')
+add('BURR', 12, 12, burr, 6, 6)
+def trapjaw(k):
+    def f():
+        for j in range(3):                                # roots for legs
+            x = 2.5 + j * 2.8; d = 2.6 if (j + k) % 2 else -2.6
+            line(x, 5, x - 1.2, 5 + d * 1.6, '#f0d890', 1.2); line(x, 5, x + 1.2, 5 - d * 1.6, '#f0d890', 1.2)
+        ell(4.5, 5, 4.2, 2.8, '#3a1440'); ell(4.5, 4.4, 3.2, 1.7, '#9a4ab0')
+        o = 3.6 if k else 2.2                             # the jaws
+        for d in (-1, 1):
+            poly([(7, 5), (9.5, 5 + d * o), (14.4, 5 + d * o * 0.9), (12, 5 + d * 0.5)], '#d8405a')
+            poly([(7, 5), (8.6, 5 + d * (o + 0.8)), (14, 5 + d * (o + 0.6)), (9.5, 5 + d * o)], '#ffe25a')
+            for q in range(3): line(10 + q * 1.6, 5 + d * o, 10.4 + q * 1.6, 5 + d * (o - 1.5), '#fff6d0', 0.6)
+    return f
+for k in range(2): add('TRAP_%d' % k, 15, 10, trapjaw(k), 7, 5)
+def vine_head():
+    for d in (-1, 1): poly([(5, 8 + d * 2), (10, 8 + d * 7.6), (17.6, 8 + d * 3.4), (11, 8)], '#c23a6a'); poly([(6, 8 + d * 2), (10, 8 + d * 5.4), (15.4, 8 + d * 3)], '#f07aa0')
+    circ(7, 8, 5.6, '#32103a'); circ(6.4, 7, 4, '#8a3aa0'); circ(10.4, 8, 2.2, '#ffe25a'); circ(10.8, 8, 1, '#5a2a10')
+    for a in (2.2, 3.1, 4.0): line(7 + 4.6 * math.cos(a), 8 + 4.6 * math.sin(a), 7 + 7 * math.cos(a), 8 + 7 * math.sin(a), '#ffe9a0', 1.1)
+add('VINE_H', 18, 16, vine_head, 8, 8)
+def vine_seg():
+    for a in (0.7, 2.4, 3.9, 5.5): poly([(6 + 3.4 * math.cos(a - .5), 6 + 3.4 * math.sin(a - .5)), (6 + 6 * math.cos(a), 6 + 6 * math.sin(a)), (6 + 3.4 * math.cos(a + .5), 6 + 3.4 * math.sin(a + .5))], '#ffe9a0')
+    circ(6, 6, 4.7, '#32103a'); circ(5.4, 5.2, 3.2, '#8a3aa0'); circ(4.8, 4.4, 1.1, '#d08ae0')
+add('VINE_S', 12, 12, vine_seg, 6, 6)
 def bolt():
     rect(0, 0, 10, 3, '#ff5a3a', 0.5); rect(3, 0.5, 7, 2, '#ffd8a0')
 add('BOLT', 10, 3, bolt, 5, 1)
@@ -675,6 +789,15 @@ add('ARROW', 16, 16, arrow, 8, 8)
 def bubble():
     col('#e8ffff', 0.8); cx.set_line_width(1); cx.arc(3, 3, 2.3, 0, 6.3); cx.stroke()
 add('BUBBLE', 6, 6, bubble, 3, 3)
+def hand_arrow():                                       # the pointing arrow of the tutorial and the menus: white (the game tints it), its tip the hotspot
+    pts = [(24.5, 11), (12.5, 1.8), (12.5, 7), (2, 7), (2, 15), (12.5, 15), (12.5, 20.2)]
+    cx.move_to(*pts[0])
+    for p in pts[1:]: cx.line_to(*p)
+    cx.close_path(); cx.set_line_join(cairo.LINE_JOIN_ROUND); cx.set_line_width(3); col('#08140e'); cx.stroke_preserve(); col('#ffffff'); cx.fill()
+add('HAND', 27, 22, hand_arrow, 25, 11)
+def side_button():                                      # the border of a button at the side of the map (devices.lua: MB_W x MB_H), white
+    col('#ffffff'); cx.rectangle(0, 0, 46, 15); cx.rectangle(1, 1, 44, 13); cx.set_fill_rule(cairo.FILL_RULE_EVEN_ODD); cx.fill(); cx.set_fill_rule(cairo.FILL_RULE_WINDING)
+add('BUTTON', 46, 15, side_button)
 def tile_glow():
     # the glow of the cursor tile in the top-down view (additive, white: the game tints it): a soft square a little
     # wider than the tile, the alpha building up toward the middle. The hotspot is the tile's top-left corner.
@@ -741,7 +864,14 @@ def sw_chasm(k):                                                     # a cave ba
         ell(8.6, 6, 3.6, 2.2, '#3a2860'); poly([(11, 4.2), (13.4, 2.4), (12.6, 5)], '#6a4a9a'); poly([(11, 7.8), (13.4, 9.6), (12.6, 7)], '#6a4a9a')
         circ(11.8, 6, 1.9, '#4a3478'); circ(12.6, 5.2, .75, '#7affc8'); circ(12.6, 6.8, .75, '#7affc8')
     return f
-for b, fn in zip(BIOMES, (sw_abyss, sw_orbit, sw_ember, sw_chasm)):
+def sw_wilds(k):                                                     # a thornfly
+    def f():
+        s = 4.8 if k else 2.8
+        for d in (-1, 1): ell(7.4, 6 + d * s, 3.2, 2 if k else 2.7, '#d8ffe0', 0.8); line(8.6, 6, 6.4, 6 + d * (s + .6), '#7ac87a', .7)
+        ell(5, 6, 4.6, 2.5, '#4a1030'); ell(5, 5.5, 3.6, 1.5, '#ff7a3a'); line(4, 4.2, 4, 7.8, '#4a1030', 1); line(6.4, 4.2, 6.4, 7.8, '#4a1030', 1); circ(10, 6, 2.4, '#7a2a5a'); circ(10.9, 5, .8, '#ffe25a'); circ(10.9, 7, .8, '#ffe25a')
+        poly([(11.6, 5.2), (15.8, 6), (11.6, 6.8)], '#f6f0c0')
+    return f
+for b, fn in zip(BIOMES, (sw_abyss, sw_orbit, sw_ember, sw_chasm, sw_wilds)):
     for k in range(2): add('SWARM_%s_%d' % (b.upper(), k), 16, 12, fn(k), 8, 6)
 
 # spitters: 26 x 20, they stop short of the dome and shoot
@@ -780,7 +910,15 @@ def sp_chasm(k):                                                     # a floatin
         for x, y, r in ((10, 6, 1.6), (14.5, 5.4, 1.9), (12, 11, 1.5), (8.4, 10.5, 1.2), (14, 14, 1.3)): circ(x, y, r, '#c0ffe8', 0.75)
         poly([(19, 6), (25, 8), (25, 12), (19, 14)], '#1e4a44'); circ(24, 10, 1.8, '#d0ff6a')
     return f
-for b, fn in zip(BIOMES, (sp_abyss, sp_orbit, sp_ember, sp_chasm)):
+def sp_wilds(k):                                                     # a spitcap: a toadstool that walks, and spits acid
+    def f():
+        for j in range(4):
+            d = 1.6 * math.sin(j * 2.0 + k * math.pi); line(8, 5.6 + j * 3, 1.2, 4 + j * 4 + d, '#c8bf9a', 1.7)
+        rect(6, 7.4, 8, 5.2, '#e8dfc0'); ell(13.4, 10, 7.4, 8.6, '#7a2038'); ell(13, 9.2, 6.4, 7, '#d8405a'); ell(12, 7.4, 4, 3.4, '#f07a7a', .7)
+        for x, y, r in ((10, 5.4, 1.4), (15.4, 5, 1.2), (12.4, 10, 1.7), (9.4, 13.4, 1.2), (15.6, 14, 1.3)): circ(x, y, r, '#fff4dc')
+        poly([(19.4, 7.4), (25.4, 8.6), (25.4, 11.4), (19.4, 12.6)], '#5a1a2a'); circ(24.4, 10, 1.7, '#c8ff4a')
+    return f
+for b, fn in zip(BIOMES, (sp_abyss, sp_orbit, sp_ember, sp_chasm, sp_wilds)):
     for k in range(2): add('SPIT_%s_%d' % (b.upper(), k), 26, 20, fn(k), 13, 10)
 
 # brutes: 32 x 26, slow and armoured
@@ -829,7 +967,19 @@ def br_chasm(k):                                                     # a crystal
         ell(23.4, 13, 4, 4.4, '#2a2048')
         for d in (-1, 1): poly([(25, 13 + d * 2), (31, 13 + d * 3.6), (29, 13 + d * .6)], '#8a7ac8'); circ(24.4, 13 + d * 2.4, 1.1, '#c8ffe8')
     return f
-for b, fn in zip(BIOMES, (br_abyss, br_orbit, br_ember, br_chasm)):
+def br_wilds(k):                                                     # a barkhulk: a stump that got up
+    def f():
+        for j in range(3):
+            for d in (-1, 1):
+                s = 2 if (j + k + (d > 0)) % 2 else -2; x = 7 + j * 5.4
+                line(x, 13 + d * 6, x + s, 13 + d * 10, '#4a3220', 3.2); line(x + s, 13 + d * 10, x + s * 2, 13 + d * 12.4, '#6a4a2c', 2)
+        rrect(2.6, 4.6, 20, 16.8, 6, '#4a3220'); rrect(4, 5.4, 17, 10, 5, '#7a5634')
+        ell(9.6, 12, 5.8, 5, '#b88a54'); ell(9.6, 12, 4, 3.4, '#8a6238'); ell(9.6, 12, 2.2, 1.8, '#c89a60')
+        for x, y, r in ((5, 6, 2.6), (9, 4.6, 2.2), (6, 19.6, 2.4), (15, 20.4, 2)): circ(x, y, r, '#4f9a34'); circ(x - .6, y - .7, r * .5, '#9cd84a')
+        for d in (-1, 1): poly([(20, 13 + d * 4), (27, 13 + d * 9), (31.4, 13 + d * 5.6), (26, 13 + d * 6), (23, 13 + d * 2)], '#6a4a2c')
+        ell(22.8, 13, 3.6, 5, '#3a2414'); circ(24, 10.8, 1.3, '#c8ff4a'); circ(24, 15.2, 1.3, '#c8ff4a')
+    return f
+for b, fn in zip(BIOMES, (br_abyss, br_orbit, br_ember, br_chasm, br_wilds)):
     for k in range(2): add('BRUTE_%s_%d' % (b.upper(), k), 32, 26, fn(k), 15, 13)
 
 # the commanders of every fifth wave: 76 x 56
@@ -879,7 +1029,25 @@ def bo_chasm():                                                      # the brood
     for d in (-1, 1):
         poly([(64, 28 + d * 4), (74, 28 + d * 8), (75, 28 + d * 2.4), (70, 28 + d * 4)], '#c8b8f0')
         circ(62, 28 + d * 3.4, 2, '#d8ff6a'); circ(57.6, 28 + d * 5.6, 1.3, '#d8ff6a')
-for b, fn in zip(BIOMES, (bo_abyss, bo_orbit, bo_ember, bo_chasm)): add('BOSS_' + b.upper(), 76, 56, fn, 38, 28)
+def bo_wilds():                                                      # the root mother
+    for j in range(8):                                                      # roots that drag her along
+        y = 6 + j * 6.3; s = 1 if j % 2 else -1
+        for w, c in ((5, '#2a1c10'), (2.6, '#6a4a2c')):
+            col(c); cx.set_line_width(w); cx.move_to(34, 12 + j * 4.6); cx.curve_to(24, y + s * 7, 12, y - s * 7, 2, 28 + (y - 28) * 1.15 + s * 2); cx.stroke()
+    ell(38, 28, 22, 21, '#234a1e'); ell(37, 25, 19, 15.6, '#3f7a30'); ell(35, 21, 12, 8, '#68ac44', .8)
+    for x, y, r, c in ((24, 14, 5.4, '#d8405a'), (33, 9, 4.2, '#e8703a'), (25, 41, 5.6, '#d8405a'), (36, 46, 4, '#e8703a'), (19, 27, 4.6, '#b0488a')):
+        circ(x + .8, y + 1, r, '#1a1010', .5); circ(x, y, r, c)
+        for dx, dy in ((-.4, -.3), (.35, .05), (-.05, .45)): circ(x + dx * r, y + dy * r, r * .18, '#fff4dc')
+    for k in range(9):                                                      # the flower, its teeth, and the throat
+        a = -1.9 + k * 0.475; n = a + 0.24
+        poly([(52 + 7 * math.cos(a - .28), 28 + 8 * math.sin(a - .28)), (52 + 19 * math.cos(a), 28 + 24 * math.sin(a)), (52 + 7 * math.cos(a + .28), 28 + 8 * math.sin(a + .28))], '#a82a62' if k % 2 else '#d84a86')
+    ell(54, 28, 11, 13, '#5a1238'); ell(55, 28, 8.4, 10, '#22060f')
+    for k in range(10):
+        a = k * 2 * math.pi / 10; poly([(54 + 9.6 * math.cos(a - .2), 28 + 11.4 * math.sin(a - .2)), (54 + 5.2 * math.cos(a), 28 + 6 * math.sin(a)), (54 + 9.6 * math.cos(a + .2), 28 + 11.4 * math.sin(a + .2))], '#fff0c8')
+    glowdot(55, 28, 7, '#c8ff4a', .95); circ(55, 28, 2.4, '#f4ffd0')
+    for d in (-1, 1):
+        for x, y in ((43, 8.6), (46.6, 11)): circ(x, 28 + d * y, 1.7, '#ffe25a'); circ(x + .4, 28 + d * y, .7, '#201008')
+for b, fn in zip(BIOMES, (bo_abyss, bo_orbit, bo_ember, bo_chasm, bo_wilds)): add('BOSS_' + b.upper(), 76, 56, fn, 38, 28)
 
 # the railgun (top-down base and gun), the mine (two blinks), the beacon (two blinks), the core's icon, the crosshair of the waves
 def rail_base():

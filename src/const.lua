@@ -135,12 +135,13 @@ REPAIR_W = { 1, 1, 2 }          -- how many repair crews a bay counts for
 RAD_HUB = 4
 RAD_POLL = 2
 
--- Biomes (1..4)
+-- Biomes (1..5)
 B_ABYSS = 1
 B_ORBIT = 2
 B_EMBER = 3
 B_CHASM = 4
-BIOME_COUNT = 4
+B_WILDS = 5
+BIOME_COUNT = 5
 
 -- Events
 EV_LEVI = 1
@@ -154,6 +155,10 @@ EV_FIRE = 8
 EV_CAVEIN = 9
 EV_CRAWL = 10
 EV_GAS = 11
+EV_BURRS = 12             -- the Verdant Wilds': burrs that rain down, trapjaws, strangler vines, and a bloom inside the dome
+EV_TRAPS = 13
+EV_VINES = 14
+EV_BLOOM = 15
 
 -- Enemy kinds
 EK_METEOR = 1

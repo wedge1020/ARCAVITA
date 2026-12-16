@@ -73,6 +73,10 @@ TU_BOTTOM = 314
 TU_LH = 13
 TU_COLS = 70             -- characters per line
 TU_MARGIN = 124          -- the camera's lower margin while the panel is up (pixels)
+TU_LIFT = 24             -- the panel stands this much higher in the lessons with a tool: room for the arrow over the tool strip
+-- The button at the side of the map that a mouse needs for the lesson (0: none), for its arrow; the view's are two, turn and zoom
+TU_BTN = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+           3, 4, 7, 0, 0, 1, 0, 0, 0, 0 }
 
 tu_on = false
 tu_step = 1
@@ -101,6 +105,7 @@ tu_n = 0                 -- lines
 tu_g = {}                -- glyph arrays
 tu_c = {}                -- 0 what it is about, 1 what to press
 tu_top = TU_BOTTOM
+tu_bot = TU_BOTTOM       -- the panel's lower edge in this lesson
 tu_head = ""
 tu_gkey = -1             -- the goal's string was made for this progress
 tu_goal = ""
@@ -140,6 +145,8 @@ function tu_begin(k)
     if iabs(sc_x - SCREEN_W // 2) > 120 or sc_y < 110 or sc_y > 210 then tu_pan = 40 end
     tu_key = -1
     tu_gkey = -1
+    tu_bot = TU_BOTTOM
+    if TU_TOOL[k] > 0 then tu_bot = TU_BOTTOM - TU_LIFT end
     local kind = TU_KIND[k]
     -- The lessons with nothing to press at once are the moment to collect the garbage (2 frames or more, whenever it runs): the
     -- panel's text makes some, and a collection in the middle of a lesson could swallow a tap of the d-pad.
@@ -293,6 +300,11 @@ function tu_check()
     if tu_cur > tu_need then tu_cur = tu_need end
 end
 
+-- The camera's lower margin in this lesson (camera_update_top, camera_update_iso)
+function tu_margin()
+    return TU_MARGIN + TU_BOTTOM - tu_bot
+end
+
 -- Once a frame in the colony, before play_input(): the A press that goes on belongs to the panel, not to the tool.
 function tu_input()
     if not tu_on then return end
@@ -349,7 +361,7 @@ end
 
 -- The pointer is over the panel: the map under it is not clicked (devices.lua)
 function tu_over(x, y)
-    return tu_on and x >= TU_X and x < TU_X + TU_W and y >= tu_top and y < TU_BOTTOM
+    return tu_on and x >= TU_X and x < TU_X + TU_W and y >= tu_top and y < tu_bot
 end
 
 -- Wrap s into lines of TU_COLS characters, colour c (the word list is help_words', screens.lua)
@@ -381,7 +393,7 @@ function tu_layout(d)
     tu_part = 2
     local how = TU_DO[tu_step][d]
     if how ~= "" then tu_wrap(how, 1) end
-    tu_top = TU_BOTTOM - 22 - tu_n * TU_LH
+    tu_top = tu_bot - 22 - tu_n * TU_LH
     tu_head = tu_step .. "/" .. TU_N .. "  " .. TU_TITLE[tu_step]
 end
 
@@ -389,7 +401,9 @@ end
 function tu_goal_text(d)
     local kind = TU_KIND[tu_step]
     local paused = speed == 0 and (kind == TK_BUILD or kind == TK_POP or kind == TK_DRILL)        -- (they need the clock)
-    local key = ((tu_cur * 100 + tu_need) * 4 + d) * 8
+    local other = tu_other_tool(d)
+    local key = ((tu_cur * 100 + tu_need) * 4 + d) * 16
+    if other then key = key + 8 end
     if tu_wait then key = key + 1 end
     if tu_met then key = key + 2 end
     if paused then key = key + 4 end
@@ -399,8 +413,16 @@ function tu_goal_text(d)
         tu_goal = TXT_TU_NEXT[d]
         if tu_met then tu_goal = TXT_TU_DONE .. "  " .. tu_goal end
     elseif tu_met then tu_goal = TXT_TU_DONE
+    elseif other then tu_goal = TXT_TU_TOOL .. tool_name(TU_TOOL[tu_step])
     elseif paused then tu_goal = TXT_TU_PAUSED
     else tu_goal = TU_GOAL[tu_step] .. "  " .. tu_cur .. "/" .. tu_need end
+end
+
+-- The lesson needs a tool and another one is in the hand: the arrow and the goal's line then say so, before anything is built with the
+-- wrong one. (With a keyboard, U upgrades whatever the tool.)
+function tu_other_tool(d)
+    local k = TU_TOOL[tu_step]
+    return k > 0 and tool ~= k and not (d == 2 and TU_KIND[tu_step] == TK_UPGRADE)
 end
 
 -- 0..32 and back, for what pulses
@@ -469,6 +491,81 @@ function tu_draw_marks()
     col_white()
 end
 
+-- ---------------------------------------------------- the arrows
+-- One thing at a time: a yellow arrow points at what the player should look at or press next. In a lesson with a tool that is first the
+-- tool in the strip, and once it is the one in use, the tile to put it on. (Frames alone were read as "this is selected".)
+tu_hx = 0                -- tu_target's result: the tile
+tu_hy = 0
+function tu_target()
+    local kind = TU_KIND[tu_step]
+    if kind == TK_UPGRADE then
+        tu_hx = tu_x
+        tu_hy = tu_y
+        return tu_left > 0
+    end
+    if kind == TK_RUBBLE then
+        for y = CENTER_Y - dome_r, CENTER_Y + dome_r do
+            local i = y * MAP_W + CENTER_X - dome_r + 1
+            for x = CENTER_X - dome_r, CENTER_X + dome_r do
+                if m_type[i] == T_RUBBLE then
+                    tu_hx = x
+                    tu_hy = y
+                    return true
+                end
+                i = i + 1
+            end
+        end
+        return false
+    end
+    local m = TU_MARK[tu_step]
+    if m == 0 then return false end
+    for k = 1, #m, 2 do
+        local t = m_type[idx(m[k], m[k + 1])]
+        if t == T_EMPTY or t == T_RUBBLE then
+            tu_hx = m[k]
+            tu_hy = m[k + 1]
+            return true
+        end
+    end
+    return false
+end
+
+-- The arrow over tile (x, y), pointing down at it; at the edge of the map and pointing outward when the tile is off the screen
+function tu_hand_tile(x, y, b)
+    w2s(x * TILE + 10, y * TILE + 10)
+    local sx = sc_x
+    local sy = sc_y - zm_s(5)
+    local t = m_type[idx(x, y)]
+    if view_mode == VM_ISO and t ~= T_EMPTY and t ~= T_RUBBLE then sy = sy - zm_s(16) end
+    local ax = clamp(sx, 30, SCREEN_W - 80)
+    local ay = clamp(sy, VIEW_Y0 + 34, tu_top - 8)
+    if ax ~= sx or ay ~= sy then
+        hand(ax, ay, int(math.atan2(float(sy - ay), float(sx - ax)) * 40.7437))
+    else
+        hand(sx, sy - b, 64)
+    end
+end
+
+function tu_hands(d)
+    local b = 3 + sinb(anim * 6) // 300                         -- 0 .. 6: it taps
+    col(255, 226, 60, 255)
+    local sp = TU_SPOT[tu_step]
+    if sp ~= 0 and TU_TOOL[tu_step] == 0 and not (d == 3 and TU_BTN[tu_step] > 0) then           -- (it is something to look at)
+        local x = sp[1] + sp[3] // 2
+        if sp[2] > 200 then hand(x, sp[2] - 2 - b, 64)          -- (the demand bars: from above)
+        elseif sp[1] > 560 then hand(sp[1] - 3 - b, sp[2] + sp[4] // 2, 0)
+        else hand(x, sp[2] + sp[4] + 3 + b, 192) end
+    end
+    local k = TU_BTN[tu_step]
+    if d == 3 and k > 0 then
+        if k == 7 and tu_turned == 1 then k = 9 end
+        hand(MB_X - 3 - b, MB_Y + (k - 1) * MB_DY + MB_H // 2, 0)
+    end
+    if tu_other_tool(d) then hand(2 + (TU_TOOL[tu_step] - 1) * STRIP_DX + 12, PANEL_Y + 1 - b, 64)
+    elseif tu_target() then tu_hand_tile(tu_hx, tu_hy, b) end
+    col_white()
+end
+
 -- The panel and the frames on the HUD: after the HUD and the info panels, under the menus.
 function tu_draw()
     if not tu_on then return end
@@ -485,10 +582,10 @@ function tu_draw()
         local sp = TU_SPOT[tu_step]
         if sp ~= 0 then tu_frame(sp[1], sp[2], sp[3], sp[4]) end
         local tl = TU_TOOL[tu_step]
-        if tl > 0 then tu_frame(2 + (tl - 1) * STRIP_DX, PANEL_Y + 2, 24, 24) end
+        if tl > 0 and tool ~= tl then tu_frame(2 + (tl - 1) * STRIP_DX, PANEL_Y + 2, 24, 24) end
     end
     local y = tu_top
-    panel(TU_X, y, TU_W, TU_BOTTOM - y)
+    panel(TU_X, y, TU_W, tu_bot - y)
     col(255, 220, 110, 255)
     txt(TU_X + 8, y + 5, tu_head)
     if tu_met then col(110, 255, 150, 255)
@@ -499,6 +596,7 @@ function tu_draw()
         if tu_c[k] == 0 then col(205, 220, 240, 255) else col(140, 230, 255, 255) end
         txt_g(TU_X + 8, y + 6 + k * TU_LH, tu_g[k])
     end
+    if not tu_met then tu_hands(d) end
     col_white()
 end
 
@@ -515,7 +613,11 @@ function tu_draw_menu()
         s = TXT_TU_ROW[tu_dev()]
     end
     if row == 0 then return end
-    if mi_n >= row then tu_frame(mi_x[row] - 1, mi_y[row] - 3, mi_w[row] + 2, 17) end
+    if mi_n >= row then
+        tu_frame(mi_x[row] - 1, mi_y[row] - 3, mi_w[row] + 2, 17)
+        col(255, 226, 60, 255)
+        hand(mi_x[row] - 6 + sinb(anim * 6) // 300, mi_y[row] + 5, 0)
+    end
     col(6, 12, 22, 255)
     box(0, PANEL_Y + 28, SCREEN_W, 14)
     col(140, 255, 150, 255)

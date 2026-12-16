@@ -652,7 +652,7 @@ function expand_dome()
         return
     end
     credits = credits - c
-    dome_set(dome_r + 1)
+    dome_set(dome_r + 1, true)
     net_dirty = true
     shake_t = 20
     say(BIOME_DOME[biome] .. TXT_DOME_DONE, 4)
@@ -1056,17 +1056,38 @@ function upg_hint()
 end
 
 -- The buttons at the side of the map, for the mouse (devices.lua has their places): translucent, so the threat arrows at
--- the edge of the map still show through; the turn buttons are dim in the overhead view, which cannot turn.
+-- the edge of the map still show through; the turn buttons are dim in the overhead view, which cannot turn. They are there in every
+-- frame with a mouse, so the border is one sprite, the fill of all ten one box each, and the labels' glyphs are kept (sb_g).
+sb_g = {}
+sb_lang = -1             -- the language they are in
 function draw_side_buttons()
-    for k = 0, MB_N - 1 do
-        local by = MB_Y + k * MB_DY
-        local dim = (k == 6 or k == 7) and view_mode ~= VM_ISO
-        if mo_btn == k + 1 and not dim then col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 170) else col(14, 22, 38, 175) end
-        box(MB_X, by, MB_W, MB_H)
-        if dim then col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 70) else col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 190) end
-        frame_box(MB_X, by, MB_W, MB_H)
-        if dim then col(130, 140, 160, 255) else col(235, 240, 250, 255) end
-        txtc(MB_X + MB_W // 2, by + 3, BTN_LABEL[k + 1])
+    if sb_lang ~= set_lang then
+        sb_lang = set_lang
+        for k = 1, MB_N do sb_g[k] = glyphs_of(BTN_LABEL[k]) end
+    end
+    local flat = view_mode ~= VM_ISO
+    local y = MB_Y
+    for k = 1, MB_N do
+        if mo_btn == k and not (flat and (k == 7 or k == 8)) then col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 170) else col(14, 22, 38, 175) end
+        box(MB_X, y, MB_W, MB_H)
+        y = y + MB_DY
+    end
+    y = MB_Y
+    col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 190)
+    for k = 1, MB_N do
+        if flat and k == 7 then col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 70) end
+        draw(R_BUTTON, MB_X, y)
+        if flat and k == 8 then col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 190) end
+        y = y + MB_DY
+    end
+    y = MB_Y + 3
+    col(235, 240, 250, 255)
+    for k = 1, MB_N do
+        if flat and k == 7 then col(130, 140, 160, 255) end
+        local g = sb_g[k]
+        txt_g(MB_X + (MB_W - g[1] * FONT_W) // 2, y, g)
+        if flat and k == 8 then col(235, 240, 250, 255) end
+        y = y + MB_DY
     end
     col_white()
 end

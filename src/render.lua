@@ -34,7 +34,7 @@ function camera_update_top(snap)
     if sx > SCREEN_W - 140 then nx = cur_x * zt - (SCREEN_W - 140) end
     if sy < 60 then ny = cur_y * zt - 60 end
     if sy > VIEW_H - 80 then ny = cur_y * zt - (VIEW_H - 80) end
-    if tu_on and sy > VIEW_H - TU_MARGIN then ny = cur_y * zt - (VIEW_H - TU_MARGIN) end     -- (above the tutorial's panel)
+    if tu_on and sy > VIEW_H - tu_margin() then ny = cur_y * zt - (VIEW_H - tu_margin()) end     -- (above the tutorial's panel)
     if snap then
         nx = tx
         ny = ty
@@ -120,6 +120,7 @@ function draw_ambient(b)
     if b == B_ABYSS then col(200, 245, 255, 150)
     elseif b == B_ORBIT then col(255, 255, 255, 200)
     elseif b == B_CHASM then col(140, 255, 220, 170)
+    elseif b == B_WILDS then col(240, 255, 170, 190)                -- pollen
     else col(255, 170, 90, 200) end
     for k = 1, AMB_N do
         local y = amb_y[k]
@@ -150,7 +151,7 @@ vt_x1 = 0
 vt_y0 = 0
 vt_y1 = 0
 
-FBLK_REGION = { R_FBLK_ABYSS_0, R_FBLK_ORBIT_0, R_FBLK_EMBER_0, R_FBLK_CHASM_0 }
+FBLK_REGION = { R_FBLK_ABYSS_0, R_FBLK_ORBIT_0, R_FBLK_EMBER_0, R_FBLK_CHASM_0, R_FBLK_WILDS_0 }
 
 -- ------------------------------------------------------------ fast tile drawing
 -- In integer mode the map arrays hold plain integers, so the two tile passes
@@ -439,7 +440,7 @@ __aw_p2_done:
 ]])
 end
 
-FBLK_REGION = { R_FBLK_ABYSS_0, R_FBLK_ORBIT_0, R_FBLK_EMBER_0, R_FBLK_CHASM_0 }
+FBLK_REGION = { R_FBLK_ABYSS_0, R_FBLK_ORBIT_0, R_FBLK_EMBER_0, R_FBLK_CHASM_0, R_FBLK_WILDS_0 }
 
 function draw_tiles_lua()
     vt_x0 = clamp(view_x // zm_tile, 0, MAP_W - 1)
@@ -650,7 +651,7 @@ function draw_enemies()
                 if kind == EK_METEOR or kind == EK_LAVA or kind == EK_ROCK then
                     local reg = R_METEOR
                     if kind == EK_LAVA then reg = R_LAVA
-                    elseif kind == EK_ROCK then reg = R_ROCK end
+                    elseif kind == EK_ROCK then reg = FOE_ROCK[biome] end
                     -- trail
                     ioports.gpu.blending("add")
                     for j = 3, 1, -1 do
@@ -671,8 +672,8 @@ function draw_enemies()
                     local reg = R_PIRATE
                     if kind >= EK_SWARM then reg = df_region(kind, anim + k * 5)
                     elseif kind == EK_LEVI then reg = R_LEVI_0 + (anim // 16) % 2
-                    elseif kind == EK_WORM then reg = R_WORM_H
-                    elseif kind == EK_CRAWL then reg = R_CRAWL_0 + (anim // 3 + k) % 2 end
+                    elseif kind == EK_WORM then reg = FOE_WORM_H[biome]
+                    elseif kind == EK_CRAWL then reg = FOE_CRAWL[biome] + (anim // 3 + k) % 2 end
                     local ang = math.atan2(float(svy), float(svx))
                     if e_ph[k] == 1 and kind ~= EK_PIRATE then
                         -- face the dome while attacking
@@ -685,7 +686,7 @@ function draw_enemies()
                         local by = -math.sin(ang) * 9.0 * float(zm_q) / 4.0
                         for j = 5, 1, -1 do
                             local w = zm_s(sinb(anim * 4 + j * 40) * 3 // 1024)
-                            zdraw(R_WORM_S, sx + int(bx * float(j)) + w, sy + int(by * float(j)) - w)
+                            zdraw(FOE_WORM_S[biome], sx + int(bx * float(j)) + w, sy + int(by * float(j)) - w)
                         end
                     end
                     ioports.gpu.region = reg
@@ -732,31 +733,114 @@ function draw_beam_seg(x1, y1, x2, y2, r, g, b, a)
     col_white()
 end
 
--- A level pip row on every upgraded building (Tier 2: two silver pips, Tier 3: three gold ones).
-function draw_pips()
-    for n = 1, up_n do
-        local i = up_i[n]
+-- A level pip row on every upgraded building (Tier 2: two silver pips, Tier 3: three gold ones). A late colony has two hundred
+-- pips and more, and they stand still: their places on the zoomed plane are worked out once (pips_build), again only when a
+-- building is upgraded or lost, or the view turns, zooms or changes. A frame is one short assembly loop over the packed list.
+PP_MAX = UP_MAX * 3
+pp_w = {}                -- a pip: x + 64 in 12 bits, y + 64 in 12 bits, then 0 silver or 1 gold
+pp_n = 0
+pp_key = -1              -- what the list was made for
+pp_ptr = 0               -- the data of pp_w, for the assembly loop (pp_fast 0: the loop in Lua)
+pp_fast = 0
+pp_cmd = 0
+function pips_build()
+    if #pp_w == 0 then
+        for k = 1, PP_MAX do pp_w[k] = 0 end
+        local ok = fast_ok
+        pp_ptr = fast_take(pp_w, PP_MAX)
+        pp_fast = fast_ok
+        fast_ok = ok
+    end
+    local n = 0
+    for m = 1, up_n do
+        local i = up_i[m]
         local x = (i - 1) % MAP_W
         local y = (i - 1) // MAP_W
         local sx = 0
         local sy = 0
         if view_mode == VM_ISO then
             iso_uv(x, y)
-            sx = (iso_u - iso_v) * iso_tw + iso_ox - view_x
-            sy = (iso_u + iso_v) * iso_th + ISO_OY - view_y + zm_s(11)
+            sx = (iso_u - iso_v) * iso_tw + iso_ox
+            sy = (iso_u + iso_v) * iso_th + ISO_OY + zm_s(11)
         else
-            sx = x * zm_tile - view_x + zm_tile // 2
-            sy = y * zm_tile - view_y + zm_s(17)
+            sx = x * zm_tile + zm_tile // 2
+            sy = y * zm_tile + zm_s(17)
         end
-        if sx > -10 and sx < SCREEN_W + 10 and sy > 20 and sy < PANEL_Y + 6 then
-            local l = m_lvl[i]
-            local reg = R_PIP_0
-            if l >= 2 then reg = R_PIP_1 end
-            for j = 0, l do
-                zdraw(reg, sx + zm_s(j * 6 - l * 3), sy)
-            end
+        local l = m_lvl[i]
+        local gold = 0
+        if l >= 2 then gold = 1 end
+        for j = 0, l do
+            n = n + 1
+            pp_w[n] = (sx + zm_s(j * 6 - l * 3) + 64) | ((sy + 64) << 12) | (gold << 24)
         end
     end
+    pp_n = n
+end
+
+function draw_pips()
+    if up_n == 0 then return end
+    local key = ((ups_ver * 4 + iso_rot) * 8 + zm_lv) * 2 + view_mode
+    if key ~= pp_key then
+        pp_key = key
+        pips_build()
+    end
+    if pp_fast == 0 then
+        for k = 1, pp_n do
+            local a = pp_w[k]
+            local sx = (a & 4095) - 64 - view_x
+            local sy = ((a >> 12) & 4095) - 64 - view_y
+            if sx > -10 and sx < SCREEN_W + 10 and sy > 20 and sy < PANEL_Y + 6 then zdraw(R_PIP_0 + (a >> 24), sx, sy) end
+        end
+        return
+    end
+    ioports.gpu.scaleX = float(zm_q) / 4.0
+    ioports.gpu.scaleY = float(zm_q) / 4.0
+    __asm__([[
+MOV R5, GPUCommand_DrawRegion
+MOV R0, {zm_q}
+IEQ R0, 4
+JT R0, __pp_1x
+MOV R5, GPUCommand_DrawRegionZoomed
+__pp_1x:
+MOV R6, {view_x}
+IADD R6, 64
+MOV R7, {view_y}
+IADD R7, 64
+MOV R2, {pp_ptr}
+MOV R4, {pp_n}
+MOV R8, {R_PIP_0}
+__pp_loop:
+MOV R3, [R2]
+MOV R1, R3
+AND R1, 4095
+ISUB R1, R6
+MOV R0, R1
+IGT R0, -10
+JF R0, __pp_next
+MOV R0, R1
+ILT R0, 650
+JF R0, __pp_next
+OUT GPU_DrawingPointX, R1
+MOV R1, R3
+SHL R1, -12
+AND R1, 4095
+ISUB R1, R7
+MOV R0, R1
+IGT R0, 20
+JF R0, __pp_next
+MOV R0, R1
+ILT R0, 324
+JF R0, __pp_next
+OUT GPU_DrawingPointY, R1
+SHL R3, -24
+IADD R3, R8
+OUT GPU_SelectedRegion, R3
+OUT GPU_Command, R5
+__pp_next:
+IADD R2, 1
+ISUB R4, 1
+JT R4, __pp_loop
+]])
 end
 
 -- Where a shot of a gun of kind dk leaves: (sx, sy) is its tile's middle on the screen, (ex, ey) the target. The tip of

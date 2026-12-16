@@ -1,10 +1,10 @@
 # ARCAVITA
 
-A colony builder for the Vircon32 console, written in Lua for **v32lua**. Build a town under a dome in one of four hostile
+A colony builder for the Vircon32 console, written in Lua for **v32lua**. Build a town under a dome in one of five hostile
 places, keep it breathing and powered, and defend the dome. The colony is drawn **isometrically** (SimCity 2000 style); the
 original top-down view is one menu item away.
 
-There are two game modes, chosen with **UP / DOWN** (or a click) on the site screen:
+There are two game modes, one under the other on the site screen: **UP / DOWN** (or a click) choose the mode, **LEFT / RIGHT** the site:
 
 | Mode | | What you do |
 |---|---|---|
@@ -17,6 +17,7 @@ There are two game modes, chosen with **UP / DOWN** (or a click) on the site scr
 | **High Orbit** | shield ring | solar arrays (weak, clean) / hydroponics | meteor showers, pirate raids, solar flares |
 | **Ember Moon** | heat dome | geo plants (strong, dirty) / O2 crackers (scarce) | eruptions (lava bombs), magma worms, quakes |
 | **Deep Chasm** | cavern dome | crystal taps (clean, modest) / spore lungs (plentiful: glowing fungus that breathes air out) | cave-ins (falling rock), crawler swarms, gas vents (toxic gas spreads like fire), tremors |
+| **Verdant Wilds** | greenhouse dome | wind turbines (clean, modest) / pollen filters (the most air of all) | burr storms (thorny seeds that fall), trapjaws (plants that walk), strangler vines, blooms (fungus inside the dome): the **overgrowth** spreads almost twice as fast as a fire |
 
 ## Playing
 
@@ -54,7 +55,9 @@ goes back.
 
 **TUTORIAL** on the title is the place to start: twenty short lessons in a real colony on the Abyssal Trench (about ten
 minutes). A panel at the foot of the map says what a thing is for and which button does it, *for the device used last* (gamepad,
-keyboard or mouse, switching as you do), **green tiles** and **green frames** show where, and the next lesson comes when it is done.
+keyboard or mouse, switching as you do), **green tiles** and **green frames** show where, and the next lesson comes when it is done. A **yellow arrow**
+points at the one thing to look at or press next: in a lesson with a tool first at that tool in the strip (while another one is in
+use, the panel also says *First choose: ...* with its name), and once it is in use, at the tile to put it on.
 
 | Lessons | What they teach |
 |---|---|
@@ -152,7 +155,8 @@ all the controls above, with a few of its own:
 | Sell one of your own (half of what it cost, upgrades too) | the SELL tool, **A** | `1`, Enter | the SELL tool, click |
 
 The banner under the top bar shows the countdown and what is coming (during a wave: how many are left), and arrows on the ground show
-from where. You can place and upgrade while the game is paused.
+from where: one **amber** arrow a side that stands still is a forecast; three **red** ones that run toward the dome mean *now*. A side loses its
+arrows a second after its last attacker has arrived (and after four seconds in which nobody came from it). You can place and upgrade while the game is paused.
 
 **Credits:** 3,600 at the start, a monthly grant (14 cr and 1 more for every 60 colonists, so a colony that is kept safe pays better), a bounty
 for every attacker and 320 + 70 x *n* cr for beating wave *n*. There is no upkeep.
@@ -180,12 +184,12 @@ table are DEFEND's, the rest is as in *The build tree*.
 **Attackers.** Besides the leviathans, pirates, worms, crawlers and falling things of the disasters there are four new kinds, and every
 site has its own look for them:
 
-| Kind | Abyssal Trench | High Orbit | Ember Moon | Deep Chasm | What it does |
-|---|---|---|---|---|---|
-| swarm | razor fish | drones | cinder wasps | bats | rams the dome, in numbers |
-| brute | king crab | walker | golem | crystal beetle | slow, armoured, strikes hard |
-| spitter | squid | gunboat | salamander | spore pod | stops short of the dome and shoots |
-| commander | the Kraken | the Dreadnought | the Magma Titan | the Brood Queen | every fifth wave (two of them from wave 20), and sends out swarms |
+| Kind | Abyssal Trench | High Orbit | Ember Moon | Deep Chasm | Verdant Wilds | What it does |
+|---|---|---|---|---|---|---|
+| swarm | razor fish | drones | cinder wasps | bats | thornflies | rams the dome, in numbers |
+| brute | king crab | walker | golem | crystal beetle | barkhulk | slow, armoured, strikes hard |
+| spitter | squid | gunboat | salamander | spore pod | spitcap | stops short of the dome and shoots |
+| commander | the Kraken | the Dreadnought | the Magma Titan | the Brood Queen | the Root Mother | every fifth wave (two of them from wave 20), and sends out swarms |
 
 They come from one side at first, from two with wave 6 and from three with wave 12. Every fourth wave the dome grows by a tile (from radius
 9 to 14) and the colony builds behind it.
@@ -252,7 +256,7 @@ that rise with their zone level, glass corridors along the two diagonals, the do
 a translucent glass cap over the ground ellipse (see *The dome* below), standing on a foundation ring in a landscape that
 goes on to the edge of the screen in every orientation: sea floor with kelp, rocks and coral (abyss), a station deck with
 antennas, tanks and solar panels whose edges drop into space (orbit), a basalt plain with lava rivers and volcano cones
-(ember), a cave floor with crystals, stalagmites, fungus and glowing cracks (chasm). The landscape sits on the same diamond
+(ember), a cave floor with crystals, stalagmites, fungus and glowing cracks (chasm), a meadow with brooks, trees, giant toadstools, flytraps and thorny vines (wilds). The landscape sits on the same diamond
 grid as the colony and turns with it. **TOP** is the original flat 20x20 tile view, unchanged (its parallax background is
 as before).
 START > VIEW (left/right or A) switches at any time; the choice is saved with the
@@ -372,12 +376,13 @@ disk: leave it. `bin/` and `obj/` are not in git, but old files there keep their
   building sets `RIB_BASE` / `RIO_*`, the code that defines the regions) come from `python3 tools/make_iso.py` (needs
   `cairocffi`): edit the script, not the PNGs. There is one texture a zoom level, the same vector art drawn again at the scale
   (not resampled), with the same region ids in each: `isotex` is 1x (`--#texture isotex`, appended after `atlas`: texture ids
-  follow the order of the hints), `isotex2`, `isotex3` and `isotex5` are 1/2x, 3/4x and 5/4x (appended after `terrtex`); at 3/2x the four biomes do not fit
-  one 1024 x 1024 texture, so `isotex6a` (abyss and orbit) and `isotex6b` (ember and chasm) are chosen by the biome. A building
+  follow the order of the hints), `isotex2`, `isotex3` and `isotex5` are 1/2x, 3/4x and 5/4x (appended after `terrtex`); at 3/2x the five biomes do not fit
+  one 1024 x 1024 texture, so `isotex6a` (abyss and orbit) and `isotex6b` (ember, chasm and wilds) are chosen by the biome. (`iso_q5.png` is
+  full: 1,017 of 1,024 rows. A sixth biome needs a better packer, or a second texture at 5/4x as well.) A building
   sprite taller than 36 pixels is cut in two rectangles (see "Zoom in the code"), which adds no texture pixels.
   `python3 tools/iso_preview.py out.png [BIOME [ZOOM]]` renders a sample town and a contact sheet of it (needs PIL).
 * `assets/terrain.png` (and `terrain_q2.png`, `terrain_q3.png`, `terrain_q5.png`, `terrain_q6.png`) and `src/terrain_atlas.lua` (terrain region
-  ids `RT_*`, the code that defines them, the per-biome data and the four maps) come from `python3 tools/make_terrain.py` (needs
+  ids `RT_*`, the code that defines them, the per-biome data and the five maps) come from `python3 tools/make_terrain.py` (needs
   `cairocffi`): edit the script, not the files. `terrtex` (1x) is the third texture (appended after `isotex`); `terrtex2`,
   `terrtex3`, `terrtex5` and `terrtex6` follow the other iso textures. The 5/4x and 3/2x terrain textures have no river, crack or deck-rim pieces (the
   game does not draw them zoomed in, and they would not fit the 1024 x 1024 texture). The textures are appended in this order
@@ -390,8 +395,7 @@ disk: leave it. `bin/` and `obj/` are not in git, but old files there keep their
   from `python3 tools/make_sounds.py` (needs `numpy`).
 * **Music:** the cartridge declares `assets/music/abyss.m4a`, `orbit.m4a`,
   `ember.m4a`, `title.m4a` and `chasm.m4a`. The current build scripts expect all five `.m4a` files to exist. The
-  tracks loop; the title track plays on the title screens, each site's
-  track in its colony.
+  tracks loop; the title track plays on the title screens and goes on in the Verdant Wilds, every other site has its own.
 * Sound hints are positional: append new sounds at the end (`mus_chasm`
   follows `mus_title`). A new sound also means regenerating the build scripts;
   keep the hand-written `archive:` rule at the end of the `Makefile`.
@@ -406,7 +410,7 @@ disk: leave it. `bin/` and `obj/` are not in git, but old files there keep their
   `map` (tiles, coverage, the corridor network), `sim` (the monthly
   simulation, one map row at a time), `events` (disasters, attackers,
   turrets, effects), `defend` (the modes, and DEFEND), `render` (the top-down view and the drawing both views
-  share: enemies, effects, threat arrows), `iso` (the isometric view), `ui`
+  share: enemies, effects, threat arrows), `iso` (the isometric view), `pace` (30 pictures a second under load), `ui`
   (HUD, menus, tools), `tutorial` (the interactive tutorial), `dome` (the glass dome), `devices` (keyboard and mouse), `save` (memory
   card), `terrain` (the land around the dome in the isometric view), `screens` (title, site choice, help, game over).
   `atlas.lua`, `iso_atlas.lua` and `terrain_atlas.lua` are generated.
@@ -471,6 +475,25 @@ disk: leave it. `bin/` and `obj/` are not in git, but old files there keep their
     element and the tests assume the title is up by cartridge frame 30. On the optimized cart: a maxed colony costs about
     1.2 points of CPU more than before and 58 to 65% of the GPU (64 to 67% before; the removed background pays for the
     ground), and the medium colony of `playscript.py` about 2 points of CPU and 2.5 of GPU more.
+* **Late waves and the frame rate.** Measured with v32sim on the optimized cartridge, High Orbit, a bot that has all 60 guns by wave 15
+  (`tools/balance.py --late 15 FILE.v32 --site 2 --opt O3 --rich`), from the middle of wave 15 on:
+
+  | | before | now |
+  |---|---|---|
+  | CPU between two waves, mean | 77% | 55% |
+  | CPU over 8,000 frames (waves and pauses), mean / 95th percentile | 80% / 98% | 60% / 75% |
+  | late frames in those 8,000 | 291 | 10 (a burst of 6, one of 3, and one alone) |
+  | late frames in 580 of the middle of a wave, gamepad only | 83 | 0 |
+  | the same with a keyboard and a mouse in use | 240 | 1 |
+
+  What was done: the level pips and the gun heads are worked out when something changes and not in every frame (together they were about a fifth of it);
+  a building that falls, or is built, no longer walks the whole corridor network (two thirds of a frame, and several could fall in one second),
+  scans the map for guns and upgrades or resets every gun's clock; the dome grows in half the time; the governor looks for a place in
+  smaller steps; `isqrt` uses the console's own power function; the mouse's side buttons are drawn from one sprite.
+* **30 pictures a second when it is needed** (`src/pace.lua`). When frames run over (three in quick succession, or one in twenty for a while), the work is laid out over
+  two: one frame does two steps of the simulation, the next only draws. The game keeps its speed (a step is still a sixtieth of a second), the buttons are read in every frame, and
+  the picture comes 30 times a second, evenly, until there has been room for 60 again for three seconds (`PF_FIT`, `PF_CALM`). Menus are always at 60. `PF_AUTO = false`
+  turns it off. v32sim's `--frame-stats` shows it as frames with 0 draws.
 * **Settings.** START > MUSIC and SOUND FX (0 to 10, a level l plays at (l / 10) squared: 10 is full volume, as before; the
   effects take it in `snd()` as `sfx.play`'s third argument, the music in `music.play`'s fourth and in `music_apply()`) and
   MOUSE CLICK (BUILDS or SELECTS) are kept on the memory card in a **settings record at words 0 to 7, in front of the three
@@ -481,17 +504,17 @@ disk: leave it. `bin/` and `obj/` are not in git, but old files there keep their
   |---|---|
   | 0 | `SET_MAGIC` 0x41525331 (`ARS1`); a card without it has no settings |
   | 1 | bits 0-3 music volume (0..10), bits 4-7 sound effects volume (0..10), bit 8 mouse click (0 builds, 1 selects), bit 9 the tutorial has been finished (`set_tut`), bits 12-15 **language** (0 = English, 1 = Spanish, 2 = French; the field is `set_lang`; a value this version does not know reads as English), the other bits 0 |
-  | 2 | the most waves beaten in DEFEND, 8 bits a site (`df_best`) |
-  | 3-7 | reserved, 0 |
+  | 2, 3 | the most waves beaten in DEFEND, 8 bits a site, four sites a word (`df_best`; word 3 has the Verdant Wilds) |
+  | 4-7 | reserved, 0 |
 
   A new setting takes a few bits of word 1 (or a reserved word) and never a record of its own.
 * **The tutorial** (`src/tutorial.lua`; not the folder `tutorial/`, which is the book about the code). A lesson is one column of the
   tables `TU_KIND` (what is checked, `TK_*`), `TU_TYPE`, `TU_NEED`, `TU_TOOL` and `TU_ROW` (what is framed in the strip and the
-  menus), `TU_SPOT` (what is framed on the HUD) and `TU_MARK` (the green tiles), and one entry of `TU_TITLE`, `TU_GOAL`, `TU_TEXT` and
+  menus), `TU_SPOT` (what is framed on the HUD), `TU_BTN` (the button at the side that a mouse needs) and `TU_MARK` (the green tiles), and one entry of `TU_TITLE`, `TU_GOAL`, `TU_TEXT` and
   `TU_DO` (one string a device) in each language; to add one, add a column everywhere and raise `TU_N`. It only *reads* the game's
   state (`tu_check`, once a frame; the map is counted every 8th), so there is no second set of rules to keep in step. Its hooks in
   the rest: `tu_input` before `play_input` (the A that goes on must not build), `tu_update` after the simulation, `tu_draw_marks`,
-  `tu_draw` and `tu_draw_menu` in `game_loop`; `tu_on` in `events_monthly`, `sim_warnings`, `sim_step`, the two camera functions
+  `tu_draw` and `tu_draw_menu` in `play_draw`; `tu_on` in `events_monthly`, `sim_warnings`, `sim_step`, the two camera functions
   (the cursor stays above the panel) and the 15th row of the options menu; `tu_over` in `devices.lua` (a click on the panel does not
   reach the map). It costs about 5 points of CPU while it runs and about 0.1 otherwise. The garbage collector is run at lessons that
   have nothing to press: a collection takes 2 to 3 frames, and a tap of the d-pad can be lost in it.
@@ -609,12 +632,12 @@ ARCAVITA speaks English (the default), Spanish and French. Everything the player
   `--#include` line in `ARCAVITA.lua`; add a branch for it in `lang_set` (and a `LANG_X` entry in `screens.lua` for the title's selector); if it needs glyphs that are not in the atlas, add them to `FONTX_CHARS` in `make_atlas.py` and to
   `font_region` / `bios_code` in `util.lua`, then run `python3 tools/make_atlas.py`. Run `python3 tools/langcheck.py`, then
   look at the seven help pages and the menus: `tools/langtest.py` and the screenshots (`--gpu-eager`) show what is cut.
-* **Not reviewed by a native speaker**: the Spanish (neutral, Latin American friendly) and French texts were written for
-  this project and need a native read.
+* **Native readers**: a Spanish playtester has found no issues so far. The texts of the Verdant Wilds and the tutorial's *First choose* line came after
+  that, and the French has not been read by a native speaker at all.
 
 ## Testing tools
 
-* `tools/playscript.py [BIOME [EVENT [VIEW [plain]]]]` (BIOME 0..3: abyss, orbit, ember, chasm;
+* `tools/playscript.py [BIOME [EVENT [VIEW [plain]]]]` (BIOME 0..4: abyss, orbit, ember, chasm, wilds;
   VIEW `iso` (default) or `top`) writes a v32sim `--input` script
   that plays a whole session: builds a town, speeds up, summons a disaster,
   saves to slot 1, quits and loads it back. In `top` it first switches the view in
@@ -630,12 +653,12 @@ ARCAVITA speaks English (the default), Spanish and French. Everything the player
   three language functions and checks that they have the same names and shapes, that every string fits its box (tool and
   message widths, narrow mouse-strip labels, menu rows, info panels) and that each of the seven help pages, laid out like
   `help_layout` does, fits above its footer (`-v` prints the heights).
-* `tools/defend_test.py [--only pad|site|save|end|kbd|mouse] [--lang 0|1|2] [--out DIR]` (about 4 minutes) plays DEFEND: the choice of the mode,
-  the colony that builds itself, what can and cannot be built, sold and upgraded, mines and beacons, the waves and their unlocks, the attackers of all four sites, the core,
+* `tools/defend_test.py [--only pad|site|arrows|pace|save|end|kbd|mouse] [--lang 0|1|2] [--out DIR]` (about 4 minutes) plays DEFEND: the choice of the mode,
+  the colony that builds itself, what can and cannot be built, sold and upgraded, mines and beacons, the waves and their unlocks, the attackers of all five sites, the arrows (lit only while somebody is still to come from that side), the 30 pictures a second (same speed, no press lost), the core,
   losing and winning, saving and loading, and that BUILD is as it was afterwards. A screenshot of every step goes to the folder.
-* `tools/balance.py [--bot careful|careless|both] [--site 1..4|all] [--seeds 1,2,3] [--waves]` lets two bots play DEFEND (`tools/balance_bot.lua`) and prints how
+* `tools/balance.py [--bot careful|careless|both] [--site 1..5|all] [--seeds 1,2,3] [--waves]` lets two bots play DEFEND (`tools/balance_bot.lua`) and prints how
   far each gets and how low the core fell in each wave: run it after a change of the numbers in `src/defend.lua`. Eight games take about a minute and a half. `--late WAVE FILE.v32` builds
-  a cartridge that plays itself into the middle of a wave and is then an ordinary game, for a look or a measurement (`--opt O3` optimizes it). Needs the art of a build in `obj/` (run `make` first).
+  a cartridge that plays itself into the middle of a wave and is then an ordinary game, for a look or a measurement (`--opt O3` optimizes it, `--rich` gives the bot all the credits it wants, so it has 60 guns by then, and `--keep DIR` keeps the assembly for a profile). Needs the art of a build in `obj/` (run `make` first).
 * `tools/tutorial_test.py [--dev pad|kbd|mouse|menu|all] [--lang 0|1|2] [--out DIR]` (about 3 minutes) plays the whole interactive
   tutorial three times, with the gamepad, the keyboard and the mouse alone, doing what the panel asks: every lesson must wait for its
   goal and then end by itself. `menu` checks the TUTORIAL... row (skip, end), goals met ahead of their lesson, the pause notice, the

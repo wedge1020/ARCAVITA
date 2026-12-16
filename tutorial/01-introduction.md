@@ -16,7 +16,7 @@ ARCAVITA is a colony builder in the style of SimCity: you lay corridors, zone la
 
 ![The isometric colony](images/iso-colony.png)
 
-A colony sits under a dome on a 48 by 36 tile map. The dome starts with a radius of 7 tiles and can grow to 16. There are four sites, and each one changes the art, the numbers and the disasters:
+A colony sits under a dome on a 48 by 36 tile map. The dome starts with a radius of 7 tiles and can grow to 16. There are five sites, and each one changes the art, the numbers and the disasters:
 
 | Site | Power / air | Threats |
 |---|---|---|
@@ -24,6 +24,7 @@ A colony sits under a dome on a 48 by 36 tile map. The dome starts with a radius
 | High Orbit | solar arrays / hydroponics | meteor showers, pirate raids, solar flares |
 | Ember Moon | geo plants / O2 crackers | eruptions, magma worms, quakes |
 | Deep Chasm | crystal taps / spore lungs | cave-ins, crawlers, gas vents, tremors |
+| Verdant Wilds | wind turbines / pollen filters | burr storms, trapjaws, strangler vines, blooms |
 
 The default view is isometric (2:1 diamond tiles). The first version of the game was flat and top-down, and that view is still there, one menu item away:
 
@@ -83,7 +84,7 @@ ARCAVITA/
   ARCAVITA.lua        hints, init(), game_loop()
   src/                one file per part of the game
     const.lua           constants and static tables
-    biome.lua           the four biomes as tables
+    biome.lua           the five biomes as tables
     util.lua            drawing helpers, text, number formatting, input
     map.lua             tiles, coverage maps, the corridor network
     sim.lua             the monthly simulation
@@ -95,6 +96,7 @@ ARCAVITA/
     ui.lua              HUD, menus, tools
     save.lua            memory card
     screens.lua         title, site choice, help, game over
+    pace.lua            30 pictures a second under load (chapter 14)
     atlas.lua           GENERATED: region ids of the flat atlas
     iso_atlas.lua       GENERATED: region ids of the isometric atlas
   assets/             atlas.png, iso.png, sfx/*.wav, music/*.m4a

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Preview of the isometric art (assets/iso.png + src/iso_atlas.lua), for iterating on make_iso.py.
 
-    python3 tools/iso_preview.py OUT.png [BIOME 0..3 [ZOOM]]
+    python3 tools/iso_preview.py OUT.png [BIOME 0..4 [ZOOM]]
 
 Writes a sample town on that biome's floor blocks (drawn back to front like the game does) above a
 contact sheet of every sprite of the biome's building set. Needs PIL."""
@@ -23,7 +23,7 @@ for m in re.finditer(r'region = (\d+) ioports.gpu.minX = (\d+) ioports.gpu.minY 
     i, x0, y0, x1, y1, hx, hy = map(int, m.groups())
     rects[i] = (x0, y0, x1 - x0 + 1, y1 - y0 + 1, hx - x0, hy - y0)
 img = Image.open(os.path.join(ROOT, 'assets', 'iso.png')).convert('RGBA')
-BIO = ['ABYSS', 'ORBIT', 'EMBER', 'CHASM']
+BIO = ['ABYSS', 'ORBIT', 'EMBER', 'CHASM', 'WILDS']
 
 def spr(n):
     """the whole sprite (a tall building is two regions, the lower part and the upper part, id + ISO_TOPD) and its hotspot"""

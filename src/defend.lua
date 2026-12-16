@@ -82,7 +82,7 @@ DF_UNL = { 4, 9, 3, 2, 5, 7 }
 
 df_core = 0
 df_kills = 0
-df_best = { 0, 0, 0, 0 }   -- the most waves beaten at each site (on the card: save.lua, the settings)
+df_best = { 0, 0, 0, 0, 0 }   -- the most waves beaten at each site (on the card: save.lua, the settings)
 df_warn = 0                -- frames before the core's next warning
 df_flash = 0               -- frames the core's bar flashes
 df_secured = false         -- the goal has been reached in this game
@@ -104,13 +104,16 @@ wg_l = { 0, 0, 0, 0 }
 wg_c = 0
 wv_dir = { 0, 0, 0 }       -- the sides they come from (256 to a turn), wv_dn of them
 wv_dn = 1
+wv_sl = { 0, 0, 0 }        -- how many are still to arrive from each side, and frames its arrows stay lit (df_draw_dirs)
+wv_sa = { 0, 0, 0 }
+WV_ARROW = 240             -- after the last one that came from a side (a second at most once nobody else will)
 
 -- Who comes where. WV_LIGHT: the many (two that take turns), WV_SHOOT: the ones that keep their distance, WV_HEAVY: the
 -- slow and strong (two that take turns), WV_RAIN: what falls on the dome (0: nothing falls on the sea floor, a leviathan comes).
-WV_LIGHT = { EK_SWARM, EK_SWARM, EK_SWARM, EK_SWARM, EK_SWARM, EK_SWARM, EK_CRAWL, EK_SWARM }
-WV_SHOOT = { EK_SPIT, EK_PIRATE, EK_SPIT, EK_SPIT }
-WV_HEAVY = { EK_BRUTE, EK_LEVI, EK_BRUTE, EK_SPIT, EK_WORM, EK_BRUTE, EK_BRUTE, EK_BRUTE }
-WV_RAIN = { 0, EK_METEOR, EK_LAVA, EK_ROCK }
+WV_LIGHT = { EK_SWARM, EK_SWARM, EK_SWARM, EK_SWARM, EK_SWARM, EK_SWARM, EK_CRAWL, EK_SWARM, EK_SWARM, EK_CRAWL }
+WV_SHOOT = { EK_SPIT, EK_PIRATE, EK_SPIT, EK_SPIT, EK_SPIT }
+WV_HEAVY = { EK_BRUTE, EK_LEVI, EK_BRUTE, EK_SPIT, EK_WORM, EK_BRUTE, EK_BRUTE, EK_BRUTE, EK_BRUTE, EK_WORM }
+WV_RAIN = { 0, EK_METEOR, EK_LAVA, EK_ROCK, EK_ROCK }
 -- By enemy kind: what one costs the wave's budget, its hit points in the first wave, its bounty, what it takes from the core when
 -- it gets a blow through, 1 when a beacon draws it
 WV_COST = { 1, 1, 4, 12, 8, 0, 1, 1, 1, 7, 4, 30 }
@@ -118,12 +121,12 @@ WV_HP = { 3, 4, 10, 60, 30, 1, 3, 5, 4, 36, 12, 240 }
 WV_BOUNTY = { 8, 8, 75, 260, 150, 0, 8, 16, 15, 125, 55, 1000 }
 DF_HURT = { 4, 4, 3, 9, 6, 2, 4, 1, 3, 6, 2, 16 }
 DF_LURE = { 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0 }
--- How high above the ground the new kinds fly in the isometric view, (kind - EK_SWARM) * 4 + site
-DF_ALT = { 12, 12, 12, 14,   0, 0, 0, 0,   8, 14, 0, 10,   6, 20, 0, 0 }
-DF_SWARM_R = { R_SWARM_ABYSS_0, R_SWARM_ORBIT_0, R_SWARM_EMBER_0, R_SWARM_CHASM_0 }
-DF_BRUTE_R = { R_BRUTE_ABYSS_0, R_BRUTE_ORBIT_0, R_BRUTE_EMBER_0, R_BRUTE_CHASM_0 }
-DF_SPIT_R = { R_SPIT_ABYSS_0, R_SPIT_ORBIT_0, R_SPIT_EMBER_0, R_SPIT_CHASM_0 }
-DF_BOSS_R = { R_BOSS_ABYSS, R_BOSS_ORBIT, R_BOSS_EMBER, R_BOSS_CHASM }
+-- How high above the ground the new kinds fly in the isometric view, (kind - EK_SWARM) * BIOME_COUNT + site
+DF_ALT = { 12, 12, 12, 14, 12,   0, 0, 0, 0, 0,   8, 14, 0, 10, 0,   6, 20, 0, 0, 0 }
+DF_SWARM_R = { R_SWARM_ABYSS_0, R_SWARM_ORBIT_0, R_SWARM_EMBER_0, R_SWARM_CHASM_0, R_SWARM_WILDS_0 }
+DF_BRUTE_R = { R_BRUTE_ABYSS_0, R_BRUTE_ORBIT_0, R_BRUTE_EMBER_0, R_BRUTE_CHASM_0, R_BRUTE_WILDS_0 }
+DF_SPIT_R = { R_SPIT_ABYSS_0, R_SPIT_ORBIT_0, R_SPIT_EMBER_0, R_SPIT_CHASM_0, R_SPIT_WILDS_0 }
+DF_BOSS_R = { R_BOSS_ABYSS, R_BOSS_ORBIT, R_BOSS_EMBER, R_BOSS_CHASM, R_BOSS_WILDS }
 
 -- The sprite of an attacker of one of the new kinds; `f` is its animation's clock
 function df_region(kind, f)
@@ -195,7 +198,22 @@ function wv_plan(n)
     for k = 1, 3 do
         wv_dir[k] = a & 255
         a = a + 64 + wv_rnd(64)
+        wv_sl[k] = 0
+        wv_sa[k] = 0
     end
+    -- every attacker has its side from the start (what falls from the sky has none), so a side is known to be done with
+    for g = 1, wg_c do
+        if not wv_falls(wg_k[g]) then
+            for j = 1, wg_n[g] do
+                local k = wv_rnd(wv_dn) + 1
+                wv_sl[k] = wv_sl[k] + 1
+            end
+        end
+    end
+end
+
+function wv_falls(kind)
+    return kind == EK_METEOR or kind == EK_LAVA or kind == EK_ROCK
 end
 
 function df_clear()
@@ -229,6 +247,9 @@ function wv_begin()
     wv_on = true
     wv_t = 0
     wv_next = 30
+    for k = 1, 3 do
+        if wv_sl[k] > 0 then wv_sa[k] = WV_ARROW end
+    end
     event_active = true
     if wg_k[1] == EK_BOSS then
         say(TXT_D_WAVE .. wv_n .. TXT_D_BOSS .. BOSS_NAME[biome] .. "!", 3)
@@ -253,28 +274,33 @@ function wv_call()
     if pay > 0 then say(TXT_D_WAVE .. wv_n .. TXT_D_EARLY .. fmt_cr(pay) .. ".", 4) end
 end
 
--- One more attacker arrives
+-- One more attacker arrives: true, or false when there is no room for it yet
 function wv_spawn()
-    if enemy_n >= ENEMY_MAX - 5 then return end            -- (room for what they shoot)
+    if enemy_n >= ENEMY_MAX - 5 then return false end      -- (room for what they shoot)
     local g = math.random(1, wg_c)
     while wg_l[g] <= 0 do g = g % wg_c + 1 end
     local kind = wg_k[g]
-    local hp = WV_HP[kind] * (14 + wv_n + wv_n * wv_n // 12) // 15
-    if kind == EK_METEOR or kind == EK_LAVA or kind == EK_ROCK then
-        if spawn_rain(kind) > 0 then
-            wg_l[g] = wg_l[g] - 1
-            wv_left = wv_left - 1
-        end
-        return
-    end
-    local a = wv_dir[math.random(1, wv_dn)] + math.random(-11, 11)
-    local d = dome_px() + 330 + math.random(0, 60)
-    local k = enemy_new(kind, DOME_CX + cosb(a) * d // 1024, DOME_CY + sinb(a) * d // 1024, hp)
-    if k > 0 then
-        e_a[k] = k * 7
+    local hp = WV_HP[kind] * (14 + wv_n * 7 // 8 + wv_n * wv_n // 16) // 15
+    if wv_falls(kind) then
+        if spawn_rain(kind) == 0 then return false end
         wg_l[g] = wg_l[g] - 1
         wv_left = wv_left - 1
+        return true
     end
+    local s = math.random(1, wv_dn)
+    for n = 1, wv_dn do
+        if wv_sl[s] <= 0 then s = s % wv_dn + 1 end
+    end
+    local a = wv_dir[s] + math.random(-11, 11)
+    local d = dome_px() + 330 + math.random(0, 60)
+    local k = enemy_new(kind, DOME_CX + cosb(a) * d // 1024, DOME_CY + sinb(a) * d // 1024, hp)
+    if k == 0 then return false end
+    e_a[k] = k * 7
+    wg_l[g] = wg_l[g] - 1
+    wv_left = wv_left - 1
+    wv_sl[s] = wv_sl[s] - 1
+    if wv_sl[s] > 0 then wv_sa[s] = WV_ARROW else wv_sa[s] = min_i(wv_sa[s], 60) end
+    return true
 end
 
 -- The wave has been beaten (won), or has held the next one up for long enough
@@ -298,7 +324,7 @@ function wv_end(won)
     wv_plan(wv_n)
     unlock_check(true)
     if md_ai and last % DF_GROW == 0 and dome_r < DF_RADIUS_MAX then
-        dome_set(dome_r + 1)
+        dome_set(dome_r + 1, true)
         net_dirty = true
         xt_dome()
         say_later(BIOME_DOME[biome] .. TXT_D_GROWN, 1)
@@ -316,18 +342,20 @@ function wv_update()
     xt_update()
     if wv_on then
         wv_t = wv_t + 1
+        for k = 1, 3 do
+            if wv_sa[k] > 0 then wv_sa[k] = wv_sa[k] - 1 end
+        end
         if wv_left > 0 then
             wv_next = wv_next - 1
             if wv_next <= 0 then
-                wv_spawn()
+                if wv_spawn() then wv_t = 0 end
                 wv_next = max_i(16, 62 - wv_n * 3)
-                if wv_left > 0 then wv_t = 0 end
             end
         elseif enemy_n <= 0 then
             wv_end(true)
-        elseif wv_t > WV_LONG then
-            wv_end(false)
+            return
         end
+        if wv_t > WV_LONG then wv_end(false) end           -- (nobody has arrived for a minute: too many are here and hold out)
     else
         if event_active and enemy_n <= 0 then event_active = false end
         wv_t = wv_t - speed
@@ -678,7 +706,9 @@ GV_RING = 2                -- the player's rings
 GV_FOUND = 150             -- tiles it builds quickly at the start (a tile every GV_FAST frames, the zones already grown)
 GV_FAST = 3
 GV_SLOW = 40
-GV_SCAN = 120              -- tiles looked at each turn
+GV_SCAN = 120              -- tiles looked at each turn while it founds the colony, and afterwards (GV_STEP frames apart: the same pace,
+GV_LOOK = 40               -- a third of the work in any one frame)
+GV_STEP = 13
 gv_ord = {}                -- the tiles of the largest dome by their distance from the hub
 gv_n = 0
 gv_p = 1                   -- where the search has got to
@@ -844,7 +874,9 @@ function gv_step()
     if gv_left > 0 then gv_t = GV_FAST else gv_t = GV_SLOW end
     local rr = dome_r - GV_RING
     local lim = rr * rr + rr
-    for n = 1, GV_SCAN do
+    local scan = GV_SCAN
+    if gv_left <= 0 then scan = GV_LOOK end
+    for n = 1, scan do
         if gv_p > gv_n or m_d2[gv_ord[gv_p]] > lim then
             if gv_fb > 0 then
                 -- nowhere better: the first one there was, if it is still free
@@ -877,6 +909,7 @@ function gv_step()
             if gv_fb == 0 then gv_fb = i end
         end
     end
+    if gv_left <= 0 then gv_t = GV_STEP end                  -- (nothing yet: on with the search)
 end
 
 -- The month's grant to the player: the more colonists, the more
@@ -885,28 +918,47 @@ function df_grant()
 end
 
 -- ------------------------------------------------------------ on the screen
--- The arrows on the ground where the wave comes from: before it arrives, and while it is still arriving
+-- Where the wave comes from. While it is still to come, one amber arrow a side, standing still: a forecast, time to build there. From ten
+-- seconds before it, and for as long as attackers really arrive from that side, three red ones that run toward the dome. A side that has
+-- sent its last one, or that sends nobody for four seconds (the field is full), loses its arrows: what stays on the screen is always
+-- something that is still to come.
 function df_draw_dirs()
-    if not md_waves or (wv_on and wv_left <= 0) then return end
-    local d = dome_px() + 34 + (anim // 3) % 12
+    if not md_waves then return end
+    local near = wv_on or wv_t < 600
+    local r = dome_px()
+    local d = r + 34 + (anim // 3) % 12
     for k = 1, wv_dn do
         local a = wv_dir[k]
-        for j = 0, 2 do
-            w2s(DOME_CX + cosb(a) * (d + j * 18) // 1024, DOME_CY + sinb(a) * (d + j * 18) // 1024)
-            local sx = sc_x
-            local sy = sc_y
-            if sx > -10 and sx < SCREEN_W + 10 and sy > VIEW_Y0 and sy < PANEL_Y + 10 then
-                w2s(DOME_CX, DOME_CY)
-                col(255, 255, 255, 230 - j * 70)
-                ioports.gpu.region = R_ARROW
-                ioports.gpu.x = sx
-                ioports.gpu.y = sy
-                ioports.gpu.angle = math.atan2(float(sc_y - sy), float(sc_x - sx))
-                zrot()
+        if not near then
+            if wv_sl[k] > 0 then
+                w2s(DOME_CX + cosb(a) * (r + 46) // 1024, DOME_CY + sinb(a) * (r + 46) // 1024)
+                col(255, 196, 80, 190 + sinb(anim * 3) // 24)
+                df_arrow(R_HAND, sc_x, sc_y)
+            end
+        else
+            local al = 230
+            if wv_on then al = min_i(230, wv_sa[k] * 4) elseif wv_sl[k] <= 0 then al = 0 end
+            if al > 0 then
+                for j = 0, 2 do
+                    w2s(DOME_CX + cosb(a) * (d + j * 18) // 1024, DOME_CY + sinb(a) * (d + j * 18) // 1024)
+                    col(255, 255, 255, al * (3 - j) // 3)
+                    df_arrow(R_ARROW, sc_x, sc_y)
+                end
             end
         end
     end
     col_white()
+end
+
+-- The arrow `reg` at (sx, sy) of the screen, pointing at the dome
+function df_arrow(reg, sx, sy)
+    if sx < -10 or sx > SCREEN_W + 10 or sy < VIEW_Y0 or sy > PANEL_Y + 10 then return end
+    w2s(DOME_CX, DOME_CY)
+    ioports.gpu.region = reg
+    ioports.gpu.x = sx
+    ioports.gpu.y = sy
+    ioports.gpu.angle = math.atan2(float(sc_y - sy), float(sc_x - sx))
+    zrot()
 end
 
 -- The HUD's strings (made when a value changes, like the others: hud_strings)
@@ -976,9 +1028,9 @@ function df_draw_banner()
         elseif kind == EK_LAVA then reg = R_LAVA
         elseif kind == EK_PIRATE then reg = R_PIRATE
         elseif kind == EK_LEVI then reg = R_LEVI_0
-        elseif kind == EK_WORM then reg = R_WORM_H
-        elseif kind == EK_ROCK then reg = R_ROCK
-        elseif kind == EK_CRAWL then reg = R_CRAWL_0 end
+        elseif kind == EK_WORM then reg = FOE_WORM_H[biome]
+        elseif kind == EK_ROCK then reg = FOE_ROCK[biome]
+        elseif kind == EK_CRAWL then reg = FOE_CRAWL[biome] end
         col_white()
         ioports.gpu.region = reg
         ioports.gpu.x = x + 12

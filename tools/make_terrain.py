@@ -109,18 +109,21 @@ shelf = {'x': 0, 'y': 0, 'h': 0}
 pending = []          # (index in regions, its own surface): the sprites are drawn on their own and packed, tallest first, at the end
 
 def pack():
-    """shelf packing, tallest first (the order of `regions`, which gives the ids, is not changed)"""
-    sh = {'x': 0, 'y': 0, 'h': 0}
+    """shelf packing, tallest first (the order of `regions`, which gives the ids, is not changed); a sprite goes on the first
+    shelf that still has room at its end"""
+    shelves = []                                       # [y, height, next x]
     for idx, tmp in sorted(pending, key=lambda t: (-regions[t[0]][4], -regions[t[0]][3], t[0])):
         n, _, _, w, h, hx, hy = regions[idx]
-        if sh['x'] + w > W:
-            sh['x'] = 0; sh['y'] += sh['h'] + 1; sh['h'] = 0
-        x, y = sh['x'], sh['y']
-        sh['x'] += w + 1; sh['h'] = max(sh['h'], h)
+        for sh in shelves:
+            if sh[2] + w <= W and h <= sh[1]: break
+        else:
+            sh = [shelves[-1][0] + shelves[-1][1] + 1 if shelves else 0, h, 0]; shelves.append(sh)
+        x, y = sh[2], sh[0]
+        sh[2] += w + 1
         if y + h > H: sys.exit('terrain atlas full (%s at q=%d)' % (n, Q))
         cx.set_source_surface(tmp, x, y); cx.paint()
         regions[idx] = (n, x, y, w, h, hx, hy)
-    shelf['y'] = sh['y']; shelf['h'] = sh['h']
+    shelf['y'] = shelves[-1][0]; shelf['h'] = shelves[-1][1]
 
 OX = OY = 0
 
@@ -128,7 +131,7 @@ def add(name, w, h, fn, hx, hy, centre=None):
     """a sprite of w x h (at 1x); fn draws it at 1x with (0, 0) at its top-left corner; the region's hotspot is (hx, hy) of the art.
     Drawn at the scale S: the size and the hotspot are rounded up to whole pixels."""
     global OX, OY, cx
-    if Q in LEFT_OUT and name.split('_')[0] in ('RIVER', 'CRACK', 'EDGE'):
+    if Q in LEFT_OUT and name.split('_')[0] in ('RIVER', 'CRACK', 'EDGE', 'BROOK'):
         regions.append((name, 0, 0, 0, 0, 0, 0))                  # (not drawn at this level, see LEFT_OUT)
         return
     hx2 = cl(hx * S); hy2 = cl(hy * S)
@@ -212,12 +215,13 @@ def blade(x, y, h, sway, wd, c, seg=7):
     poly(left + right[::-1], c)
 
 # ---------------------------------------------------------------- biomes
-BIOMES = ['abyss', 'orbit', 'ember', 'chasm']
+BIOMES = ['abyss', 'orbit', 'ember', 'chasm', 'wilds']
 PAL = {
     'abyss': dict(base='#245460', lo='#1c4a56', hi='#2c606c', seam='#143a46', spec='#5fc4d0', rock='#506a78'),
     'orbit': dict(base='#454d68', lo='#3a415a', hi='#525b78', seam='#242a3d', spec='#9fb7ff', rock='#6a7088'),
     'ember': dict(base='#3a2b2d', lo='#2f2326', hi='#463638', seam='#1d1416', spec='#ff7a2a', rock='#4a3a3a'),
     'chasm': dict(base='#2d2a3d', lo='#25222f', hi='#383449', seam='#171521', spec='#5ae8c8', rock='#44405a'),
+    'wilds': dict(base='#3f7438', lo='#376830', hi='#4b8440', seam='#2a5226', spec='#f0e88a', rock='#7a7a68'),
 }
 
 # ---------------------------------------------------------------- the ground (FILL)
@@ -260,8 +264,8 @@ def fill_art(bi, v):
         cx.close_path(); cx.stroke()
     cx.restore()
 
-JITTER = {'abyss': 0.7, 'orbit': 0.9, 'ember': 0.9, 'chasm': 0.9}
-LATTICE = {'abyss': 0.20, 'orbit': 0.0, 'ember': 0.30, 'chasm': 0.28}
+JITTER = {'abyss': 0.7, 'orbit': 0.9, 'ember': 0.9, 'chasm': 0.9, 'wilds': 0.8}
+LATTICE = {'abyss': 0.20, 'orbit': 0.0, 'ember': 0.30, 'chasm': 0.28, 'wilds': 0.22}
 
 def d_abyss(a, b, rnd, p, v):
     r = rnd.random()
@@ -368,7 +372,27 @@ def d_chasm(a, b, rnd, p, v):
             xx, yy = at_tile(a, b, rnd.uniform(0.25, 0.75), rnd.uniform(0.25, 0.75))
             circ(xx, yy, 0.9, '#5ae8c8', 0.45)
 
-FILL_DETAIL = {'abyss': d_abyss, 'orbit': d_orbit, 'ember': d_ember, 'chasm': d_chasm}
+def d_wilds(a, b, rnd, p, v):
+    r = rnd.random()
+    if r < 0.40:                                          # tufts of grass
+        for k in range(rnd.randint(2, 4)):
+            x, y = at_tile(a, b, rnd.uniform(0.2, 0.8), rnd.uniform(0.2, 0.8))
+            c = rnd.choice(['#63a04c', '#78b458', '#2f5f2a'])
+            for s in (-1.4, 0, 1.4): line(x, y + 1, x + s, y - 2.2, c, 0.8, 0.85)
+    elif r < 0.54:                                        # flowers
+        for k in range(rnd.randint(2, 4)):
+            x, y = at_tile(a, b, rnd.uniform(0.2, 0.8), rnd.uniform(0.2, 0.8))
+            circ(x, y, 1.1, rnd.choice(['#f4f0d0', '#f0d860', '#e88ab0', '#b08af0']), 0.95); circ(x, y, 0.45, '#8a5a20')
+    elif r < 0.66:                                        # clover, darker
+        x, y = at_tile(a, b, 0.5, 0.5); ell(x, y, 9, 4, '#2c6a34', 0.40)
+        for k in range(5):
+            xx, yy = at_tile(a, b, rnd.uniform(0.25, 0.75), rnd.uniform(0.25, 0.75)); circ(xx, yy, 0.9, '#58a850', 0.7)
+    elif r < 0.72:                                        # a ring of little toadstools
+        x, y = at_tile(a, b, 0.5, 0.5)
+        for k in range(6):
+            t = k * math.pi / 3 + 0.3; xx, yy = x + 7 * math.cos(t), y + 3.4 * math.sin(t); circ(xx, yy + 0.7, 0.7, '#e8dfc0'); ell(xx, yy - 0.3, 1.3, 0.9, '#e0506a')
+
+FILL_DETAIL = {'abyss': d_abyss, 'orbit': d_orbit, 'ember': d_ember, 'chasm': d_chasm, 'wilds': d_wilds}
 
 for bi, b in enumerate(BIOMES):
     for v in range(FILL_N):
@@ -519,6 +543,24 @@ def void_piece(v):
 
 for mk in range(1, 16): add('RIVER_%d' % mk, CW, CH, river_piece(mk), 64, 0)
 for mk in range(1, 16): add('CRACK_%d' % mk, CW, CH, crack_piece(mk), 64, 0)
+def brook_piece(mask):                                   # water between banks of reeds (the wilds)
+    def f():
+        rnd = random.Random(950 + mask)
+        cx.save(); chunk_clip(); cx.transform(chunk_matrix())
+        stroke_arms(mask, 1.80, '#28522a', 0.55); stroke_arms(mask, 1.56, '#8f8a5a'); stroke_arms(mask, 1.34, '#2a7c94')
+        stroke_arms(mask, 1.02, '#3f9fb4'); stroke_arms(mask, 0.46, '#7cd0d8', 0.75)
+        if bin(mask).count('1') == 1:                                     # a spring: a round pond
+            for r_, c_ in ((1.10, '#8f8a5a'), (0.98, '#2a7c94'), (0.78, '#3f9fb4'), (0.36, '#7cd0d8')): circ(CTR[0], CTR[1], r_, c_)
+        for i in range(12):                                               # lily pads, glints
+            bit = 1 << rnd.randrange(4)
+            if not mask & bit: continue
+            dx, dy = ARM[bit]; t = rnd.uniform(0.2, 1.9); o = rnd.uniform(-0.4, 0.4)
+            x = CTR[0] + dx * t + dy * o; y = CTR[1] + dy * t + dx * o
+            if i % 3 == 0: circ(x, y, 0.15, '#4fa03c'); circ(x, y, 0.05, '#f4b0d0')
+            else: line(x - 0.14, y + 0.14, x + 0.10, y - 0.10, '#e0fbff', 0.05, 0.8)
+        cx.restore()
+    return f
+for mk in range(1, 16): add('BROOK_%d' % mk, CW, CH, brook_piece(mk), 64, 0)
 EDGE_MASKS = [1, 2, 4, 8, 3, 6, 12, 9]
 for mk in EDGE_MASKS: add('EDGE_%d' % mk, CW, CH + EDGE_H, edge_piece(mk), 64, 0)
 for v in range(3): add('VOID_%d' % v, CW, CH, void_piece(v), 64, 0)
@@ -534,7 +576,7 @@ def shadow_at(x, y, rx, a=0.38, c='#000000'):
 
 def rockc(b, k=0):
     base = {'abyss': ['#5d7884', '#4b6672', '#6c8894'], 'orbit': ['#6a7088'], 'ember': ['#4a3a3c', '#3c2e30', '#54413f'],
-            'chasm': ['#4a4562', '#3c384e', '#585375']}[b]
+            'chasm': ['#4a4562', '#3c384e', '#585375'], 'wilds': ['#8a8a76', '#767664', '#9a9a84']}[b]
     return base[k % len(base)]
 
 # ---- abyss
@@ -815,6 +857,73 @@ D('CHASM_FUNGUS', 40, 44, c_fungus)
 D('CHASM_ROCKS', 44, 36, c_rocks)
 D('CHASM_COLUMN', 48, 104, c_column, pad=12)
 
+# ---- wilds: trees, toadstools as tall as houses, and the plants that bite
+def ball(x, y, r, c, hl=0.35):
+    circ(x, y, r, shade(c, 0.62)); circ(x - r * 0.10, y - r * 0.12, r * 0.88, c); circ(x - r * 0.30, y - r * 0.34, r * 0.50, mix(c, '#e8ffb0', hl))
+def w_tree():
+    shadow_at(OX, OY, 19, 0.34)
+    poly([(OX - 3, OY + 1), (OX - 1.8, OY - 22), (OX + 1.8, OY - 22), (OX + 3.4, OY + 1.4)], '#6a4a2c'); poly([(OX + 0.6, OY + 1), (OX + 0.6, OY - 22), (OX + 1.8, OY - 22), (OX + 3.4, OY + 1.4)], '#4a321c')
+    for dx, dy, r, c in ((-10, -25, 10, '#2f7a34'), (10, -24, 10.5, '#2a6e30'), (0, -21, 9.5, '#357f38'), (-4, -36, 11, '#3f9440'), (7, -35, 9, '#368a3a'), (1, -44, 8, '#4aa448')): ball(OX + dx, OY + dy, r, c)
+    for dx, dy in ((-12, -22), (9, -19), (2, -33), (-5, -42), (11, -30)): circ(OX + dx, OY + dy, 1.3, '#f0a03a')
+def w_palm():
+    shadow_at(OX, OY, 15, 0.30)
+    col('#7a5a34'); cx.set_line_width(4); cx.set_line_cap(cairo.LINE_CAP_ROUND); cx.move_to(OX, OY); cx.curve_to(OX - 1, OY - 14, OX + 2, OY - 28, OX + 5, OY - 40); cx.stroke()
+    x, y = OX + 5, OY - 40
+    for k, (a, l) in enumerate([(-2.9, 19), (-2.3, 17), (-1.57, 15), (-0.8, 17), (-0.2, 19), (0.35, 15), (2.8, 15)]):
+        ex, ey = x + l * math.cos(a), y + l * 0.75 * math.sin(a) + 6; mx, my = (x + ex) / 2, (y + ey) / 2 - 6
+        col(['#2f8a3c', '#3fa048', '#57b850'][k % 3]); cx.move_to(x, y); cx.curve_to(mx, my - 2, mx, my - 2, ex, ey); cx.curve_to(mx, my + 4, mx, my + 4, x, y + 1.5); cx.fill()
+    for dx in (-2, 1.5): circ(x + dx, y + 2.6, 2, '#c8503a')
+def toadstool(x, y, h, r, c, s='#e6dcc0'):
+    poly([(x - r * 0.24, y + 1), (x - r * 0.15, y - h), (x + r * 0.15, y - h), (x + r * 0.26, y + 1)], s); poly([(x + r * 0.05, y + 1), (x + r * 0.04, y - h), (x + r * 0.15, y - h), (x + r * 0.26, y + 1)], shade(s, 0.74))
+    ell(x, y - h * 0.62, r * 0.32, r * 0.14, shade(s, 0.92)); ell(x, y - h, r, r * 0.36, shade(c, 0.5)); ell(x, y - h + r * 0.05, r * 0.78, r * 0.24, shade(s, 0.82))
+    cx.save(); cx.translate(x, y - h); cx.scale(r, r * 0.78); col(shade(c, 0.78)); cx.arc(0, 0, 1, math.pi, 2 * math.pi); cx.fill(); cx.restore()
+    cx.save(); cx.translate(x - r * 0.10, y - h - r * 0.06); cx.scale(r * 0.84, r * 0.66); col(c); cx.arc(0, 0, 1, math.pi, 2 * math.pi); cx.fill(); cx.restore()
+    for (dx, dy, q) in ((-0.5, 0.22, 0.13), (-0.08, 0.48, 0.15), (0.42, 0.30, 0.12), (-0.28, 0.60, 0.07), (0.14, 0.18, 0.09)): ell(x + dx * r, y - h - dy * r, q * r, q * r * 0.7, '#fff2dc')
+def w_shroom():
+    shadow_at(OX, OY, 17, 0.36); toadstool(OX + 12, OY - 2, 18, 9, '#e8703a'); toadstool(OX - 4, OY + 1, 34, 17, '#d8405a'); toadstool(OX + 8, OY + 5, 8, 5, '#d8405a')
+def w_shroom_b():
+    shadow_at(OX, OY, 24, 0.36); toadstool(OX, OY, 66, 27, '#8a4a9a'); toadstool(OX - 17, OY + 3, 22, 10, '#b060b0'); toadstool(OX + 16, OY + 4, 15, 8, '#8a4a9a')
+def w_puff():
+    shadow_at(OX, OY, 16, 0.32)
+    for dx, dy, r in ((-9, 1, 8), (9, 2, 7), (0, -3, 11), (2, 5, 5)):
+        ball(OX + dx, OY + dy - r * 0.8, r, '#b8c86a', 0.5); ell(OX + dx, OY + dy - r * 1.62, r * 0.3, r * 0.13, '#4a4a1c')
+    for dx, dy, r in ((-9, -22, 2.4), (1, -29, 3), (8, -24, 2), (4, -35, 1.6)): circ(OX + dx, OY + dy, r, '#e8f08a', 0.4)
+def w_trap():                                                           # a flytrap the size of a hut, jaws open
+    shadow_at(OX, OY, 18, 0.36)
+    for k, (a, l) in enumerate([(2.7, 17), (0.4, 17), (3.4, 14), (-0.2, 14), (1.5, 9)]):
+        ex, ey = OX + l * math.cos(a), OY + l * 0.5 * math.sin(a); poly([(OX - 3, OY - 2), (ex, ey), (OX + 3, OY)], ['#2f7a34', '#3f9440', '#2a6e30'][k % 3])
+    for sx, lean, hh in ((-1, -9, 22), (1, 9, 27)):
+        col('#3f8a34'); cx.set_line_width(3.4); cx.set_line_cap(cairo.LINE_CAP_ROUND); cx.move_to(OX, OY - 1); cx.curve_to(OX, OY - hh * 0.5, OX + lean, OY - hh * 0.5, OX + lean, OY - hh); cx.stroke()
+        x, y = OX + lean, OY - hh
+        for d in (-1, 1):
+            cx.save(); cx.translate(x, y); cx.rotate(d * 0.62)
+            cx.save(); cx.scale(5.4, 11); cx.translate(0, -0.8); col('#4fa03c'); cx.arc(0, 0, 1, 0, 2 * math.pi); cx.fill(); cx.restore()
+            cx.save(); cx.scale(3.8, 8.8); cx.translate(-d * 0.22, -1.0); col('#c8304e'); cx.arc(0, 0, 1, 0, 2 * math.pi); cx.fill(); cx.restore()
+            for q in range(5): line(-d * (3.2 - abs(q - 2) * 0.5), -4 - q * 3, -d * (7.2 - abs(q - 2) * 0.6), -5 - q * 3, '#fff6d8', 0.9)
+            cx.restore()
+        circ(x, y - 2, 1.5, '#ffe25a')
+def w_vine():                                                           # strangler vines, coiled and thorny
+    shadow_at(OX, OY, 14, 0.34)
+    for x0, h, b_, w in ((-8, 34, 9, 4.4), (7, 44, -10, 5), (0, 22, 7, 3.6)):
+        for ww, c in ((w, '#1f4a20'), (w * 0.5, '#4f9a3c')):
+            col(c); cx.set_line_width(ww); cx.set_line_cap(cairo.LINE_CAP_ROUND); cx.move_to(OX + x0, OY + 1)
+            cx.curve_to(OX + x0 - b_, OY - h * 0.45, OX + x0 + b_, OY - h * 0.65, OX + x0 + b_ * 0.8, OY - h); cx.curve_to(OX + x0 + b_ * 0.7, OY - h - 9, OX + x0 - b_ * 0.3, OY - h - 7, OX + x0 + b_ * 0.1, OY - h + 2); cx.stroke()
+        for q in range(4):
+            y = OY - h * (0.2 + 0.2 * q); x = OX + x0 + (-1 if q < 2 else 1) * b_ * 0.25; poly([(x - 1, y), (x + (4.6 if q % 2 else -4.6), y - 2), (x + 1, y + 1.6)], '#d8e89a')
+        circ(OX + x0 + b_ * 0.1, OY - h + 2, 2.4, '#e0508a')
+def w_rock():
+    rnd = random.Random(55); shadow_at(OX, OY, 15, 0.34)
+    prism(OX - 4, OY, 11, 13, 0.55, rockc('wilds'), 7, 0.2, rnd); prism(OX + 10, OY + 3, 7, 8, 0.55, rockc('wilds', 1), 6, 0.2, rnd)
+    ell(OX - 5, OY - 13, 5.5, 2.5, '#5a9a3c', 0.95); ell(OX + 10, OY - 5.4, 3, 1.4, '#5a9a3c', 0.95)
+D('WILDS_TREE', 48, 64, w_tree)
+D('WILDS_PALM', 52, 66, w_palm)
+D('WILDS_SHROOM', 48, 60, w_shroom)
+D('WILDS_SHROOM_B', 60, 100, w_shroom_b, pad=12)
+D('WILDS_PUFF', 40, 48, w_puff)
+D('WILDS_TRAP', 46, 58, w_trap)
+D('WILDS_VINE', 44, 64, w_vine)
+D('WILDS_ROCK', 44, 36, w_rock)
+
 # ---------------------------------------------------------------- glow, ring
 def glow_sprite():
     g = cairo.RadialGradient(16, 16, 0, 16, 16, 16)
@@ -858,9 +967,12 @@ DECOR = {
  'chasm': [('CRYS_A', 3.6, 2.4, (0, 24, (60, 255, 208), 0.55, 1.6, 0)), ('CRYS_B', 3.6, 2.0, (0, 20, (170, 120, 255), 0.55, 1.5, 0)),
            ('STALAG', 3.4, 2.4, None), ('FUNGUS', 3.4, 2.4, (0, 18, (90, 232, 200), 0.45, 1.5, 0)),
            ('ROCKS', 3.2, 2.0, None), ('COLUMN', 6.0, 0.0, None)],
+ 'wilds': [('TREE', 3.2, 6.0, None), ('PALM', 3.2, 2.4, None), ('SHROOM', 3.6, 2.0, None), ('SHROOM_B', 6.0, 0.0, None),
+           ('PUFF', 3.4, 1.4, (0, 22, (240, 250, 130), 0.40, 1.3, 0)), ('TRAP', 3.6, 1.8, None), ('VINE', 3.4, 1.8, None),
+           ('ROCK', 3.2, 1.4, None)],
 }
 # rare, big things are placed by hand-picked chance below
-RARE = {'abyss': {'WRECK': 3}, 'orbit': {}, 'ember': {'CONE': 6}, 'chasm': {'COLUMN': 7}}
+RARE = {'abyss': {'WRECK': 3}, 'orbit': {}, 'ember': {'CONE': 6}, 'chasm': {'COLUMN': 7}, 'wilds': {'SHROOM_B': 8}}
 
 def cidx(cx_, cy_): return (cy_ - CY0) * TW + (cx_ - CX0)
 def in_grid(cx_, cy_): return CX0 <= cx_ <= CX1 and CY0 <= cy_ <= CY1
@@ -910,6 +1022,9 @@ def make_map(bi):
         starts = [((CX0, -3), (1, 0)), ((CX1, 9), (-1, 0)), ((3, CY0), (0, 1)), ((12, CY1), (0, -1)), ((CX0, 12), (1, 0)), ((CX1, -2), (-1, 0))]
         for st, d in starts:
             walk_network(mask, rnd, st, d, 90, 14.5, 4.5, 11.0)
+    elif b == 'wilds':
+        for st, d in [((CX0, 1), (1, 0)), ((CX1, 5), (-1, 0)), ((6, CY0), (0, 1)), ((4, CY1), (0, -1)), ((CX1, 15), (-1, 0))]:
+            walk_network(mask, rnd, st, d, 80, 13.5, 4.0, 10.0)
     elif b == 'chasm':
         for k in range(24):
             st = (rnd.randint(CX0, CX1), rnd.randint(CY0, CY1))
@@ -951,6 +1066,9 @@ def make_map(bi):
             elif b == 'chasm':
                 f = {'CRYS_A': 2.5 if n < 0.35 else 0.5, 'CRYS_B': 2.5 if 0.2 < n < 0.5 else 0.5, 'FUNGUS': 2.5 if n > 0.7 else 0.6,
                      'STALAG': 2.0 if 0.5 < n < 0.8 else 0.7}.get(nm, 1.0)
+            elif b == 'wilds':
+                f = {'TREE': 2.2 if n < 0.4 else 0.6, 'PALM': 1.8 if 0.3 < n < 0.55 else 0.6, 'SHROOM': 2.6 if n > 0.75 else 0.5,
+                     'PUFF': 2.4 if n > 0.75 else 0.5, 'TRAP': 2.4 if 0.5 < n < 0.78 else 0.5, 'VINE': 2.2 if 0.5 < n < 0.78 else 0.6}.get(nm, 1.0)
             else:
                 f = {'CRATE': 2.0 if n < 0.3 else 0.8, 'TANK': 2.0 if 0.3 < n < 0.5 else 0.8, 'SOLAR': 2.0 if n > 0.7 else 0.7}.get(nm, 1.0)
             ws.append(w * f)
@@ -973,7 +1091,7 @@ def make_map(bi):
         if b == 'orbit':
             if void[i]: continue
             if mask[i] and rnd.random() < 0.7: continue                        # the rim: mostly bare, a few lamps
-        if rnd.random() < 0.52:
+        if rnd.random() < (0.74 if b == 'wilds' else 0.52):
             k = pick(cx_, cy_)
             if b == 'orbit' and mask[i]: k = 7                                  # a lamp on the rim
             try_place(cx_, cy_, k)
@@ -999,7 +1117,7 @@ def make_map(bi):
         words.append(w)
     return words
 
-MAPS = [make_map(bi) for bi in range(4)]
+MAPS = [make_map(bi) for bi in range(len(BIOMES))]
 
 #@@WRITE@@
 # ---------------------------------------------------------------- write
@@ -1059,12 +1177,12 @@ out.append('-- (0 pulse, 1 blink) + 2048 * glow size (percent); tr_dg1[t] = glow
 out.append('-- offset from the sprite\'s anchor + 128), 0 for none. tr_hmax = the tallest decoration (pixels), tr_ring = the foundation')
 out.append('-- ring\'s tint r + 256 g + 65536 b')
 out.append('function tr_data(b)')
-RING = {'abyss': (112, 168, 176), 'orbit': (150, 158, 196), 'ember': (120, 100, 96), 'chasm': (120, 108, 150)}
-HMAX = {'abyss': 70, 'orbit': 80, 'ember': 104, 'chasm': 96}
+RING = {'abyss': (112, 168, 176), 'orbit': (150, 158, 196), 'ember': (120, 100, 96), 'chasm': (120, 108, 150), 'wilds': (176, 168, 138)}
+HMAX = {'abyss': 70, 'orbit': 80, 'ember': 104, 'chasm': 96, 'wilds': 94}
 for bi, b in enumerate(BIOMES):
     out.append('    %s b == %d then' % ('if' if bi == 0 else 'elseif', bi + 1))
     for mk in range(16):
-        n = {'ember': 'RIVER_%d', 'chasm': 'CRACK_%d', 'orbit': 'EDGE_%d'}.get(b, '') % mk if b != 'abyss' else ''
+        n = {'ember': 'RIVER_%d', 'chasm': 'CRACK_%d', 'orbit': 'EDGE_%d', 'wilds': 'BROOK_%d'}.get(b, '') % mk if b != 'abyss' else ''
         r = -1
         if n:
             try: r = rid(n)
@@ -1094,7 +1212,7 @@ out.append('-- The maps, one function a biome (a table made when it is needed): 
 out.append('--   bits 0..3 the sides a river / crack / deck rim touches, bit 4 open space (orbit), bits 5..8 the decoration, 9..10 its tile\'s x')
 out.append('--   and 11..12 y in the chunk (map frame), 13..19 its distance from the dome\'s centre (tiles), 20..27 the chunk\'s (half tiles)')
 out.append('function tr_map_of(b)')
-for bi in range(4):
+for bi in range(len(BIOMES)):
     out.append('    %s b == %d then' % ('if' if bi == 0 else 'elseif', bi + 1))
     out.append('        return {')
     for i in range(0, TW * TH, 12):

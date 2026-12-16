@@ -19,7 +19,7 @@ ARCAVITA has no hand-drawn assets and no editor files. Its pictures are drawn by
 
 ## Why generate the art
 
-A game of this size has about 210 sprites in the flat atlas and 190 in the isometric one: four floors in two variants each, corridor pieces for every one of the 16 neighbour combinations, three zone types in three levels, plants and farms for four biomes, fire, flood and gas in four animation frames, attackers, effects, icons, and a font. Keeping the positions in a spreadsheet by hand would break the first time a sprite changes size. So:
+A game of this size has about 270 sprites in the flat atlas and 260 in the isometric one: five floors in two variants each, corridor pieces for every one of the 16 neighbour combinations, three zone types in three levels, plants and farms for four biomes, fire, flood and gas in four animation frames, attackers, effects, icons, and a font. Keeping the positions in a spreadsheet by hand would break the first time a sprite changes size. So:
 
 - `tools/make_atlas.py` draws `assets/atlas.png` and writes `src/atlas.lua`.
 - `tools/make_iso.py` draws `assets/iso.png` and writes `src/iso_atlas.lua`.
@@ -33,7 +33,7 @@ The GPU never draws "a texture". It draws a **region**: a numbered rectangle of 
 
 A region has six numbers: its top-left corner `(minX, minY)`, its bottom-right corner `(maxX, maxY)` (inclusive), and the hotspot `(hotX, hotY)`, in **texture** coordinates (not relative to the region). That last detail is easy to get wrong, and `atlas_define()` below shows how the game deals with it.
 
-The first row of the flat atlas is four 368 by 240 backgrounds, one per biome. To the right of them go the floors, corridors, buildings, entities and icons; below, the logo and the font.
+The first row of the flat atlas is four 368 by 240 backgrounds (the fifth biome's is in the opposite corner). To the right of them go the floors, corridors, buildings, entities and icons; below, the logo and the font.
 
 ## Drawing a sprite
 
@@ -68,7 +68,7 @@ def cursor():
 add('CURSOR', 24, 24, cursor, 2, 2)
 ```
 
-Variants are loops. The four biome floors, two variants each, come from one function and a palette table:
+Variants are loops. The five biome floors, two variants each, come from one function and a palette table:
 
 ```python
 # tools/make_atlas.py
@@ -90,11 +90,11 @@ def alloc(w, h):
         shelf['x'] = shelf['x0']; shelf['y'] += shelf['h'] + 1; shelf['h'] = 0
     x, y = shelf['x'], shelf['y']
     shelf['x'] += w + 1; shelf['h'] = max(shelf['h'], h)
-    if y + h > H: sys.exit('atlas full')
+    if y + h > H - 240: sys.exit('atlas full')             # (the fifth background is below)
     return x, y
 ```
 
-A one-pixel gap between cells keeps neighbours out of each other's edges when a region is drawn zoomed or rotated. The script stops with `atlas full` instead of silently overflowing: a 1024 by 1024 sheet is all there is.
+A one-pixel gap between cells keeps neighbours out of each other's edges when a region is drawn zoomed or rotated. The script stops with `atlas full` instead of silently overflowing: a 1024 by 1024 sheet is all there is. (The `- 240` came with the fifth biome: four backgrounds fill the left edge of the sheet, and the fifth took the lower right corner, which the shelves must not reach.)
 
 The ids come from the order of the `add` calls. That is why the generator writes the names down and the game never uses a number.
 
@@ -126,11 +126,12 @@ R_BG_ABYSS = 0
 R_BG_ORBIT = 1
 R_BG_EMBER = 2
 R_BG_CHASM = 3
-R_FLOOR_ABYSS_0 = 4
-R_FLOOR_ABYSS_1 = 5
+R_BG_WILDS = 4
+R_FLOOR_ABYSS_0 = 5
+R_FLOOR_ABYSS_1 = 6
 ```
 
-Names are globals like any other. The cost of a name is one global word, and the benefit is that `draw(R_CURSOR, x, y)` cannot be a wrong number. The font's first region is `R_FONT = 126`, and the base atlas has `ATLAS_COUNT = 221` regions (the accented letters, 70 more, come after them: chapter 18).
+Names are globals like any other. The cost of a name is one global word, and the benefit is that `draw(R_CURSOR, x, y)` cannot be a wrong number. The font's first region is `R_FONT = 187`, and the base atlas has `ATLAS_COUNT = 282` regions (the accented letters, 70 more, come after them: chapter 18).
 
 ## Telling the GPU about the regions
 

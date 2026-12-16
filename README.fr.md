@@ -5,7 +5,7 @@
 > francophone natif.
 
 Un jeu de gestion de colonie pour la console Vircon32, écrit en Lua avec **v32lua**. Bâtissez une ville sous un dôme dans l'un
-de quatre lieux hostiles, gardez-la en vie (air et énergie) et défendez le dôme. La colonie est en **vue isométrique** ; la vue
+de cinq lieux hostiles, gardez-la en vie (air et énergie) et défendez le dôme. La colonie est en **vue isométrique** ; la vue
 de dessus est à un élément de menu.
 
 | Lieu | Dôme | Énergie / air | Menaces |
@@ -14,11 +14,12 @@ de dessus est à un élément de menu.
 | **Orbite haute** | anneau de bouclier | panneaux solaires / hydroponie | météores, pirates, éruptions solaires |
 | **Lune Braise** | dôme thermique | centrales géothermiques / craqueurs d'O2 | éruptions, vers de magma, séismes |
 | **Gouffre profond** | dôme dans la caverne | prises de cristal / poumons de spores | éboulements, essaims, gaz toxiques, secousses |
+| **Jungle verte** | dôme serre | éoliennes / filtres à pollen | pluies de bardanes, gobe-mouches qui marchent, lianes, floraisons |
 
 ## Comment jouer
 
 **TUTORIEL**, sur l'écran titre, est le meilleur début : vingt courtes leçons dans une vraie colonie, avec les touches du périphérique
-utilisé (manette, clavier ou souris) et des cases vertes qui montrent où. START > **TUTORIEL...** passe une leçon ou y met fin ; la
+utilisé (manette, clavier ou souris) et des cases vertes qui montrent où ; une flèche jaune désigne ce qu'il faut faire maintenant (l'outil ou la case). START > **TUTORIEL...** passe une leçon ou y met fin ; la
 colonie est à vous ensuite.
 
 La manette suffit ; clavier et souris sont possibles. La progression est sauvegardée sur la carte mémoire (3 emplacements).

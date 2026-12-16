@@ -159,22 +159,20 @@ The multiplication by the table value and the division by 1024 is the fixed-poin
 
 ## An integer square root
 
-Distances need a square root; there is none for integers, and the float one would drag floats into the game. Newton's method converges in a few steps on the numbers the game uses:
+Distances need a square root, and there is none for integers. The first version was Newton's method with integers only, because a float square root seemed to drag floats into an integer game. It does not: a float that is made, used and turned back in one expression never reaches a global or a table, which is where integer mode cuts it. What it cost instead was up to seventeen divisions a call, and a late wave of DEFEND (chapter 19) calls it dozens of times a frame. So now the console does the work:
 
 ```lua
 -- src/util.lua
--- Integer square root (Newton), for distances in pixels.
 function isqrt(n)
     if n <= 0 then return 0 end
-    local x = n
-    local y = (x + 1) // 2
-    while y < x do
-        x = y
-        y = (x + n // x) // 2
-    end
+    local x = int(math.sqrt(float(n)))
+    while x * x > n do x = x - 1 end
+    while (x + 1) * (x + 1) <= n do x = x + 1 end
     return x
 end
 ```
+
+The two loops put right what the float may have wrong: it has 24 bits, so the root of a large number can be one off in either direction. The results are the same as before, to the last one.
 
 The game avoids it where it can: turret range is compared as squared distance (`TURRET_RANGE2`), so no root is taken. Only `enemy_aim` needs the real length.
 

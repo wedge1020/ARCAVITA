@@ -47,6 +47,24 @@ function frame_box(x, y, w, h)
     box(x + w - 1, y + 1, 1, h - 2)
 end
 
+-- The pointing arrow with its tip at (x, y), in the direction a (256 to a turn: 0 right,
+-- 64 down, 128 left, 192 up) and in the current colour. The atlas is the texture.
+function hand(x, y, a)
+    ioports.gpu.region = R_HAND
+    ioports.gpu.x = x
+    ioports.gpu.y = y
+    ioports.gpu.angle = float(a) * 0.0245437
+    ioports.gpu.draw("rotate")
+end
+
+-- A small triangle up and one down around (x, y): UP and DOWN choose here
+function updown(x, y)
+    for k = 0, 5 do
+        box(x - k, y - 12 + k, k * 2 + 1, 1)
+        box(x - k, y + 12 - k, k * 2 + 1, 1)
+    end
+end
+
 -- A dark translucent panel with a light border.
 function panel(x, y, w, h)
     col(8, 14, 26, 225)
@@ -223,15 +241,13 @@ function iabs(v)
     return v
 end
 
--- Integer square root (Newton), for distances in pixels.
+-- Integer square root, for distances in pixels: the console's own (a float has 24 bits, so it can be one off for a large n), put
+-- right. (It was Newton's method, up to seventeen divisions a call, and the attackers and the guns call it many times a frame.)
 function isqrt(n)
     if n <= 0 then return 0 end
-    local x = n
-    local y = (x + 1) // 2
-    while y < x do
-        x = y
-        y = (x + n // x) // 2
-    end
+    local x = int(math.sqrt(float(n)))
+    while x * x > n do x = x - 1 end
+    while (x + 1) * (x + 1) <= n do x = x + 1 end
     return x
 end
 

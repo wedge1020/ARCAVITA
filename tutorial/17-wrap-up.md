@@ -52,7 +52,7 @@ The XML that describes the cartridge (title, version, the textures and sounds) i
 
 What is not finished, kept in one list so that it is not forgotten. Each is from a chapter above, and none stops the game from working.
 
-1. **A paused game does not update the network** (chapter 16): `sim_step` returns at speed 0 before `net_update()`, so corridors built while paused change connectivity only after resuming. Fix: move the check after the update, or call `net_update()` when `net_dirty` is set in the paused case.
+1. **A paused game does not update the network** (chapter 16): `sim_step` returns at speed 0 before `net_update()`, so a corridor taken away while paused changes connectivity only after resuming. Fix: move the check after the update, or call `net_update()` when `net_dirty` is set in the paused case.
 2. **A press can be lost when a frame overruns** (chapter 4): the code reads `IN_B == -1` (the release of B shows the info panels) and `pr()` tests for `== 1`. A frame that takes twice its time makes the counter skip that value. In play the frames stay far below the budget, but a load does reach 100% for a few frames (chapter 14), and so the problem is real there.
 3. **The help text numbers the ports from 1** (chapter 10): it says "Gamepad 3" and "Gamepad 4", as the emulator's menus do, while the source and the README say ports 2 and 3. Both are right in their own convention, and the reader has to know which is which. A line in the help screen would settle it.
 4. **A pick in the isometric view takes the floor diamond** (chapter 10): clicking the top of a tall building picks the tile behind it.
@@ -65,7 +65,7 @@ What is not finished, kept in one list so that it is not forgotten. Each is from
 
 Each is a small step on top of what exists, in rising order of work.
 
-- **A fifth biome** (chapter 12): a checklist is already written. Start with a palette and the numbers.
+- **A sixth biome** (chapter 12): the checklist is there, with what the fifth one really took. The 5/4x texture is full: start with the packer of `make_iso.py`.
 - **A new disaster that is a copy**: a second shower that reuses `spawn_projectile` with new numbers is a branch and a constant.
 - **Names for saved colonies**: a slot shows the biome, the date and the population; a text entry would need a menu for letters, which the game does not have.
 - **Sound for the dome**: the shield flash has a sound; the dome strips do not hum. Sound effects are scripts (`tools/make_sounds.py`), and a new one is added at the end of the hint list.

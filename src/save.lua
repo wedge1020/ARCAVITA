@@ -20,8 +20,8 @@ slot_s = {}              -- the row of each slot in the menus, made by slots_sca
 --   word 0: SET_MAGIC ("ARS1"); a card without it has no settings and the defaults stand
 --   word 1: bits 0-3 music volume (0..10), bits 4-7 sound effects volume (0..10), bit 8 mouse click (0 builds,
 --           1 selects), bit 9 tutorial finished, bits 12-15 language (0 English, 1 Spanish, 2 French), the other bits 0
---   word 2: the most waves beaten in DEFEND, 8 bits a site
---   words 3 to 7: reserved (0)
+--   words 2 and 3: the most waves beaten in DEFEND, 8 bits a site, four sites a word
+--   words 4 to 7: reserved (0)
 SET_MAGIC = 0x41525331
 
 -- Every access to the card goes through this test, made right before the access (the card can be pulled out while
@@ -39,7 +39,7 @@ function settings_load()
     set_click = (w >> 8) & 1
     set_tut = (w >> 9) & 1
     set_lang = (w >> 12) & 15
-    for b = 1, BIOME_COUNT do df_best[b] = (memcard[2] >> (b * 8 - 8)) & 255 end
+    for b = 0, BIOME_COUNT - 1 do df_best[b + 1] = (memcard[2 + b // 4] >> (b % 4 * 8)) & 255 end
     if set_lang >= LANG_N then set_lang = 0 end         -- (a language this version does not know: English)
 end
 
@@ -48,9 +48,11 @@ function settings_save()
     if not card_ok() then return end
     memcard.title("ARCAVITA COLONIES")
     memcard[1] = set_music | (set_sfx << 4) | (set_click << 8) | (set_tut << 9) | (set_lang << 12)
-    local best = 0
-    for b = 1, BIOME_COUNT do best = best | (min_i(df_best[b], 255) << (b * 8 - 8)) end
-    memcard[2] = best
+    for q = 0, (BIOME_COUNT - 1) // 4 do
+        local best = 0
+        for b = q * 4, min_i(q * 4 + 3, BIOME_COUNT - 1) do best = best | (min_i(df_best[b + 1], 255) << (b % 4 * 8)) end
+        memcard[2 + q] = best
+    end
     memcard[0] = SET_MAGIC
 end
 

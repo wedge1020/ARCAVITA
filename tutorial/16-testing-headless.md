@@ -43,7 +43,7 @@ A game needs a script of thousands of frames, so it is written by a program. `to
 
 ```python
 # tools/playscript.py
-    python3 tools/playscript.py [BIOME [EVENT [VIEW [plain]]]]     BIOME 0..3, EVENT = row of the DISASTERS menu,
+    python3 tools/playscript.py [BIOME [EVENT [VIEW [plain]]]]     BIOME 0..4, EVENT = row of the DISASTERS menu,
                                                           VIEW iso (default) or top (switches the view in the START menu),
                                                           plain: for bin/ARCAVITA.v32 (see below)
     v32sim --turbo -x -r -M card.memc --max-frames=N \\

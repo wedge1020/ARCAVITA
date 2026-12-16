@@ -85,12 +85,13 @@ The kind of event comes from a table by biome (chapter 12): each biome rolls amo
 
 ```lua
 -- src/biome.lua
-BIOME_EV_N = { 3, 4, 4, 4 }
+BIOME_EV_N = { 3, 4, 4, 4, 4 }
 BIOME_EV = {
     EV_LEVI, EV_QUAKE, EV_FIRE, 0,
     EV_METEOR, EV_PIRATE, EV_FLARE, EV_FIRE,
     EV_ERUPT, EV_WORMS, EV_QUAKE, EV_FIRE,
     EV_CAVEIN, EV_CRAWL, EV_GAS, EV_QUAKE,
+    EV_BURRS, EV_TRAPS, EV_VINES, EV_BLOOM,
 }
 ```
 
@@ -331,11 +332,11 @@ Fire and flooding (`m_dmg`) are not instant destruction. Each month `sim_damage`
         return
     end
     m_dmg[i] = d
-    local chance = 15
-    if rep_cov > 0 then chance = 6 end
+    local chance = DMG_SPREAD[biome]
+    if rep_cov > 0 then chance = DMG_SPREAD_REP[biome] end
 ```
 
-One bay in range gives 55% a month; two give 75%; three or more are close to certain. The fire's chance to spread to a neighbour drops from 15% to 6% under a bay. So the player's tools against fire are all about placement: a repair bay radius is 5 tiles (`RAD_REPAIR`), and one in the middle of a block of homes does more than three in a corner.
+One bay in range gives 55% a month; two give 75%; three or more are close to certain. The fire's chance to spread to a neighbour drops from 15% to 6% under a bay (from 26% to 10% for the overgrowth of the Verdant Wilds: the two numbers are a column of `biome.lua`). So the player's tools against fire are all about placement: a repair bay radius is 5 tiles (`RAD_REPAIR`), and one in the middle of a block of homes does more than three in a corner.
 
 ## Things that fly: the isometric lift
 

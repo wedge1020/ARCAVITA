@@ -157,7 +157,8 @@ function lang_load_en()
     -- the disasters (events.lua)
     MSG_LEVI = "LEVIATHAN approaching the dome! Turrets to the rim!"
     MSG_QUAKE = { "SEAQUAKE! Hull breaches are flooding the dome!", "QUAKE! Fires have broken out across the colony!",
-                  "QUAKE! Fires have broken out across the colony!", "TREMOR! Gas pockets are venting in the colony!" }   -- per site
+                  "QUAKE! Fires have broken out across the colony!", "TREMOR! Gas pockets are venting in the colony!", 
+                     "TREMOR! Roots are breaking through the floor!" }   -- per site
     MSG_METEOR = "METEOR SHOWER inbound! Shield to full!"
     MSG_ERUPT = "ERUPTION! Lava bombs are raining on the dome!"
     MSG_PIRATE = "PIRATE RAID! Hostile ships closing on the ring!"
@@ -165,18 +166,24 @@ function lang_load_en()
     MSG_CAVEIN = "CAVE-IN! Rocks are falling on the dome!"
     MSG_CRAWL = "CRAWLERS are swarming up the cavern walls!"
     MSG_GAS = "GAS VENT! Toxic spores are seeping through the colony!"
+    MSG_BURRS = "BURR STORM! Thorny seeds are raining on the dome!"
+    MSG_TRAPS = "TRAPJAWS! The plants have pulled up their roots and are coming!"
+    MSG_VINES = "STRANGLER VINES are tunnelling toward the dome!"
+    MSG_BLOOM = "BLOOM! Fungus is sprouting inside the colony: cut it back fast!"
+    TXT_VINE = "Strangler vine"
     MSG_FLARE_SOFT = "SOLAR FLARE! The shield took the worst of it."
     MSG_FLARE_HARD = "SOLAR FLARE! Solar output halved for 4 months."
     MSG_FLARE_OVER = "Solar flare over. Arrays back to full output."
     MSG_FIRE = { "A pipe burst: flooding in the colony!", "An industrial fire broke out!",
-                 "An industrial fire broke out!", "A gas pocket burst in the workshops!" }       -- per site
+                 "An industrial fire broke out!", "A gas pocket burst in the workshops!", 
+                     "Something has taken root in the workshops!" }       -- per site
     MSG_THREAT_OVER = "Threat over. Check the damage."
 
     -- the info panels (info_build): the pieces of each line, the numbers go between them
     TXT_I_OUT = "OUTSIDE THE DOME"
     TXT_I_OUT2 = "Expand the dome to build."
     TXT_I_NEXT = "Next expansion: "
-    TXT_DMG = { "FLOODING!", "ON FIRE!", "ON FIRE!", "TOXIC GAS!" }                          -- per site
+    TXT_DMG = { "FLOODING!", "ON FIRE!", "ON FIRE!", "TOXIC GAS!", "OVERGROWN!" }                          -- per site
     TXT_I_LAND = "Land value "
     TXT_I_POLL = "   Pollution "
     TXT_I_HEALTH = "Health "
@@ -255,31 +262,36 @@ function lang_load_en()
     -- EV_NAME: the names of the disasters, in the order of the EV_* constants
     EV_NAME = { "LEVIATHAN", "QUAKE", "METEOR SHOWER", "PIRATE RAID",
                 "SOLAR FLARE", "ERUPTION", "MAGMA WORMS", "FIRE",
-                "CAVE-IN", "CRAWLERS", "GAS VENT" }
+                "CAVE-IN", "CRAWLERS", "GAS VENT", 
+                     "BURR STORM", "TRAPJAWS", "STRANGLER VINES", "BLOOM" }
 
-    -- -------------------------------------------------------- the four sites (index: the biome)
-    BIOME_NAME   = { "ABYSSAL TRENCH", "HIGH ORBIT", "EMBER MOON", "DEEP CHASM" }
-    BIOME_SHORT  = { "ABYSS", "ORBIT", "EMBER", "CHASM" }                -- the slot labels
-    BIOME_DOME   = { "BUBBLE DOME", "SHIELD RING", "HEAT DOME", "CAVERN DOME" }
+    -- -------------------------------------------------------- the five sites (index: the biome)
+    BIOME_NAME   = { "ABYSSAL TRENCH", "HIGH ORBIT", "EMBER MOON", "DEEP CHASM", "VERDANT WILDS" }
+    BIOME_SHORT  = { "ABYSS", "ORBIT", "EMBER", "CHASM", "WILDS" }                -- the slot labels
+    BIOME_DOME   = { "BUBBLE DOME", "SHIELD RING", "HEAT DOME", "CAVERN DOME", "GREENHOUSE DOME" }
     BIOME_DESC1  = { "A pressure bubble on the sea floor, 3 km down.",
                      "A station ring held together by a force field.",
                      "A cooled dome on a moon of molten rock.",
-                     "A glass vault in a chasm of glowing stone." }
+                     "A glass vault in a chasm of glowing stone.", 
+                     "A glass garden on a green world that looks like home." }
     BIOME_DESC2  = { "Thermal taps give strong power. Nodule fields are slow.",
                      "Solar arrays are weak but clean. Watch flares.",
                      "Geo plants run hot and dirty. Air is scarce.",
-                     "Crystal taps are clean but weak. Spore lungs are plentiful." }
+                     "Crystal taps are clean but weak. Spore lungs are plentiful.", 
+                     "Wind is clean, the air is rich. But everything here grows." }
     BIOME_THREAT = { "Threats: leviathans, quakes, hull breaches.",
                      "Threats: meteor showers, pirates, solar flares.",
                      "Threats: eruptions, magma worms, quakes.",
-                     "Threats: cave-ins, crawlers, gas vents, tremors." }
-    POWER_NAME = { "THERMAL TAP", "SOLAR ARRAY", "GEO PLANT", "CRYSTAL TAP" }
-    AIR_NAME   = { "NODULE FIELD", "HYDROPONICS", "O2 CRACKER", "SPORE LUNG" }
+                     "Threats: cave-ins, crawlers, gas vents, tremors.", 
+                     "Threats: burr storms, trapjaws, strangler vines, blooms." }
+    POWER_NAME = { "THERMAL TAP", "SOLAR ARRAY", "GEO PLANT", "CRYSTAL TAP", "WIND TURBINE" }
+    AIR_NAME   = { "NODULE FIELD", "HYDROPONICS", "O2 CRACKER", "SPORE LUNG", "POLLEN FILTER" }
     -- What the air plant of each site does (the build menu's line under the list), 54 characters at most
     AIR_DESC   = { "Metal nodules split seawater into dark oxygen.",
                    "Grow-beds under glass turn station light into air.",
                    "Cracks oxygen out of moon rock: scarce and hot.",
-                   "Glowing fungus breathes air out into the cavern." }
+                   "Glowing fungus breathes air out into the cavern.", 
+                     "Draws in good air and keeps the spores out." }
 
     -- -------------------------------------------------------- title, site and game over screens
     TXT_TAGLINE = "A COLONY UNDER GLASS"
@@ -304,8 +316,9 @@ function lang_load_en()
     DEF_THREAT = { "Threats: razor fish, squids, crabs, leviathans, the KRAKEN.",
                    "Threats: drones, pirates, meteors, walkers, the DREADNOUGHT.",
                    "Threats: wasps, worms, lava, golems, the MAGMA TITAN.",
-                   "Threats: crawlers, bats, rocks, beetles, the BROOD QUEEN." }
-    BOSS_NAME = { "The KRAKEN", "The DREADNOUGHT", "The MAGMA TITAN", "The BROOD QUEEN" }
+                   "Threats: crawlers, bats, rocks, beetles, the BROOD QUEEN.", 
+                     "Threats: thornflies, spitcaps, barkhulks, the ROOT MOTHER." }
+    BOSS_NAME = { "The KRAKEN", "The DREADNOUGHT", "The MAGMA TITAN", "The BROOD QUEEN", "The ROOT MOTHER" }
     TXT_D_WELCOME = ". Build TURRETS near the rim, where the arrows point."
     TXT_D_WAVE = "WAVE "                                 -- and its number
     TXT_D_IN = " in "                                    -- the banner: WAVE 8 in 24 s
@@ -355,6 +368,7 @@ function lang_load_en()
     TXT_TU_END = "END THE TUTORIAL, KEEP THE COLONY"
     TXT_TU_NEXT = { "A: go on", "Enter: go on", "Click here: go on" }       -- gamepad, keyboard, mouse
     TXT_TU_DONE = "DONE!"
+    TXT_TU_TOOL = "First choose: "                      -- and the name of the tool
     TXT_TU_PAUSED = "PAUSED: raise the speed"
     TXT_TU_GRANT = "The colony fund sends you more credits."
     TXT_TU_BYE = "The tutorial is over: the colony is yours."

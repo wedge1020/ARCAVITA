@@ -320,6 +320,7 @@ def tut_const(name):
     s = open(os.path.join(ROOT, 'src/tutorial.lua'), encoding='utf-8').read()
     return int(re.search(r'^%s\s*=\s*(\d+)' % name, s, re.M).group(1))
 TU_N, TU_COLS = tut_const('TU_N'), tut_const('TU_COLS')
+TU_TOOL = [int(v.strip().replace('TOOL_BULLDOZE', '1')) for v in re.search(r'^TU_TOOL = \{(.*?)\}', open(os.path.join(ROOT, 'src/tutorial.lua'), encoding='utf-8').read(), re.M | re.S).group(1).split(',')]
 for lang, T in L.items():
     fit(lang, 'TXT_M_TUTOR', T['TXT_M_TUTOR'], 38)
     for k in ('TXT_TU_MTITLE', 'TXT_TU_SKIP', 'TXT_TU_END'): fit(lang, k, T[k], 40)
@@ -330,6 +331,8 @@ for lang, T in L.items():
         head = '%d/%d  %s' % (k + 1, TU_N, T['TU_TITLE'][k])
         for right in [T['TU_GOAL'][k] + '  40/40', T['TXT_TU_PAUSED']] + [T['TXT_TU_DONE'] + '  ' + s for s in T['TXT_TU_NEXT']]:
             fit(lang, 'lesson %d: title and goal' % (k + 1), head + '  ' + right, TU_COLS)
+        tl = TU_TOOL[k]
+        if tl: fit(lang, 'lesson %d: title and tool' % (k + 1), head + '  ' + T['TXT_TU_TOOL'] + (T['TOOL_NAME'][tl - 1] or (T['POWER_NAME'] if tl == 6 else T['AIR_NAME'])[0]), TU_COLS)
         n = len(wrap(T['TU_TEXT'][k], TU_COLS))
         if n > 3: bad(lang, 'lesson %d: the text takes %d lines, at most 3' % (k + 1, n))
         for d, s in enumerate(T['TU_DO'][k]):

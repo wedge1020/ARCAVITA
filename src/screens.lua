@@ -34,11 +34,13 @@ function biome_music(b)
     if b == B_ABYSS then return mus_abyss end
     if b == B_ORBIT then return mus_orbit end
     if b == B_CHASM then return mus_chasm end
+    if b == B_WILDS then return mus_title end              -- (the title's track goes on: no new start when the colony is founded)
     return mus_ember
 end
 
 function start_play(fresh)
     gs = GS_PLAY
+    pf_stop()
     menu = MENU_NONE
     tu_on = false
     info_on = false
@@ -220,27 +222,33 @@ function biome_update()
     end
     backdrop(biome_sel)
     panel(90, 30, 460, 276)
-    -- the mode: a box each, side by side, with how hard it is
+    -- the mode: a row each, one under the other because UP / DOWN choose it, with how hard it is at the right. An arrow points at
+    -- the chosen one, and two more at the side say that there is something above and below.
     col(255, 255, 255, 255)
     txtc(320, 38, TXT_S_MODE)
     for k = 0, MODE_N - 1 do
-        local x = site_mode_x(k)
+        local y = SITE_MY + k * SITE_MDY
         if k == mode_sel then
             col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 110)
-            box(x, SITE_MY, SITE_MW, SITE_MH)
+            box(SITE_MX, y, SITE_MW, SITE_MH)
             col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 255)
-            frame_box(x, SITE_MY, SITE_MW, SITE_MH)
+            frame_box(SITE_MX, y, SITE_MW, SITE_MH)
+            col(255, 255, 255, 255)
+            hand(SITE_MX - 4 + sinb(anim * 5) // 400, y + SITE_MH // 2, 0)
             col(255, 255, 255, 255)
         else
             col(70, 84, 110, 255)
-            frame_box(x, SITE_MY, SITE_MW, SITE_MH)
+            frame_box(SITE_MX, y, SITE_MW, SITE_MH)
             col(140, 156, 180, 255)
         end
-        bigtxtc(x + SITE_MW // 2, SITE_MY + 4, MODE_NAME[k + 1], 1)
-        txtc(x + SITE_MW // 2, SITE_MY + 25, MODE_DIFF[k + 1])
+        bigtxt(SITE_MX + 14, y + 1, MODE_NAME[k + 1], 1)
+        txtr(SITE_MX + SITE_MW - 14, y + 5, MODE_DIFF[k + 1])
     end
+    col(200, 220, 240, 255)
+    updown(SITE_MX + SITE_MW + 14, SITE_MY + (MODE_N * SITE_MDY - SITE_MDY + SITE_MH) // 2)
+    col(255, 255, 255, 255)
     col(190, 210, 230, 255)
-    txtc(320, 100, MODE_DESC[mode_sel + 1])
+    txtc(320, 102, MODE_DESC[mode_sel + 1])
     col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 90)
     box(110, 119, 420, 1)
     col(255, 255, 255, 255)
@@ -275,22 +283,19 @@ function biome_update()
     col_white()
 end
 
--- The site screen's boxes for the modes (the mouse clicks them: devices.lua)
-SITE_MW = 170
-SITE_MH = 40
-SITE_MY = 54
+-- The site screen's rows for the modes (the mouse clicks them: devices.lua)
+SITE_MX = 130
+SITE_MW = 380
+SITE_MH = 21
+SITE_MY = 53
+SITE_MDY = 23
 mode_sel = MODE_BUILD
 hs_site_best = ""
-function site_mode_x(k)
-    return 320 - (MODE_N * (SITE_MW + 14) - 14) // 2 + k * (SITE_MW + 14)
-end
 function site_mode_at(x, y)
-    if y < SITE_MY or y >= SITE_MY + SITE_MH then return -1 end
-    for k = 0, MODE_N - 1 do
-        local bx = site_mode_x(k)
-        if x >= bx and x < bx + SITE_MW then return k end
-    end
-    return -1
+    if x < SITE_MX or x >= SITE_MX + SITE_MW or y < SITE_MY then return -1 end
+    local k = (y - SITE_MY) // SITE_MDY
+    if k >= MODE_N or (y - SITE_MY) % SITE_MDY >= SITE_MH then return -1 end
+    return k
 end
 
 function slots_update()

@@ -281,14 +281,14 @@ The price is one frame (16 ms) of delay on the first step, which no player will 
 
 ```lua
 -- src/iso.lua
-            iso_run(sv, su, ic_v, ic_u - 1)
-            if ic_bld then iso_cursor_column() end
-            iso_run(ic_v, ic_u, ic_v, ic_u)
+        iso_run(iso_sgv, iso_sgu, ic_v, ic_u - 1)
+        if ic_bld then iso_cursor_column() end
+        iso_run(ic_v, ic_u, ic_v, ic_u)
 ```
 
 A tile that is not among the drawn ones (outside the dome, or off the screen) is handled by drawing the whole cursor after the last run, and `iso_draw_tiles_lua()` gets the same hooks, since it is the oracle for the assembly.
 
-The same mechanism draws the **guns**. A turret's head stands on its building and rises above its tile, and drawn after the whole pass it lay over every building in front of it (a turret behind a tall tower showed through the tower). The guns are in a list sorted by their place in the rotated frame, and `iso_tiles_with_cursor()` walks it like the cursor: `iso_run` up to and including the gun's tile, then the head. One call of the pass per gun looks costly, and it was: with the sorting done every frame (an insertion sort, whose worst case is the opposite rotation, with the list in reverse) and the cut done by writing the row ranges, 22 guns cost 5 to 6 points of CPU. The list is now sorted only when the guns or the rotation change (`tur_ver` counts the rebuilds), and the cut is read by the assembly, so a segment is a call and a few dozen instructions: about one point of CPU on a maxed colony.
+The same mechanism draws the **guns**. A turret's head stands on its building and rises above its tile, and drawn after the whole pass it lay over every building in front of it (a turret behind a tall tower showed through the tower). The guns are in a list sorted by their place in the rotated frame, and `iso_guns_to()` walks it like the cursor: the pass up to and including the gun's tile, then the head. One call of the pass per gun looks costly, and it was: with the sorting done every frame (an insertion sort, whose worst case is the opposite rotation, with the list in reverse) and the cut done by writing the row ranges, 22 guns cost 5 to 6 points of CPU. The list is now sorted only when the guns or the rotation change (`tur_ver` counts the rebuilds), and the cut is read by the assembly, so a segment is a call and a few dozen instructions: about one point of CPU on a maxed colony. (With the sixty guns of DEFEND that was a lot again, and the place and the sprite of every head are now worked out with the sort, not in every frame: chapter 14.)
 
 **The compass.** The diamonds make the mapping hard to guess, so the HUD shows it: a small tile outline with four arrows, bottom left of the map, in the biome's colour and subtle (`R_PADHINT`, from `make_atlas.py`). The arrows are the same on the screen in every rotation, because the mapping is by screen direction. An `N` on one corner of the compass shows where the grid's north (`y - 1`) is on the screen, which moves round with the view. Both brighten for two seconds after the view turns or changes.
 

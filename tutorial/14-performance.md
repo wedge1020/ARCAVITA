@@ -14,6 +14,8 @@ All numbers here were measured with v32sim, which counts instructions exactly, o
 - [Table writes cost a call](#table-writes-cost-a-call)
 - [Inline assembly over a table's storage](#inline-assembly-over-a-tables-storage)
 - [The optimizer](#the-optimizer)
+- [A late wave: measured again](#a-late-wave-measured-again)
+- [When it still does not fit: 30 pictures a second](#when-it-still-does-not-fit-30-pictures-a-second)
 - [The GPU budget](#the-gpu-budget)
 - [Try it: ch14-asmpass](#try-it-ch14-asmpass)
 - [What you have now](#what-you-have-now)
@@ -219,6 +221,78 @@ Not every step of this chapter went well, and the failures are instructive.
 **A literal the assembler refused.** The smallest integer, -2147483648, is a valid value in integer mode, but the compiler wrote it into the assembly as the decimal `-2147483648`, and the stock assembler refuses that (`number out of range for a 32-bit integer`). It appeared when `-x // 0`, `-x / 0`, `math.mininteger` or any constant that folds to that value was used, so a program with an integer division could fail to assemble at a line that looked innocent. The changelog of v32lua records the fix: the most negative integer is now written as `0x80000000`. The lesson is general: a number on the edge of a range is where two tools disagree about the notation, and the way to find it is a test that uses each end of the range.
 
 **A name that was already taken.** The game has the global scalars `edge_px` and `edge_py` (the point on the dome's edge that `edge_toward` returns) and, separately, the arrays `rim_px` and `rim_py`: the precomputed pixel positions of the dome's rim tiles, which make the edge-glow pass a short list instead of a scan of the view. Those arrays were first called `edge_px` / `edge_py` too, and `events.lua`'s `edge_px = 0`, run later, replaced the table with 0, so the cartridge stopped at start-up (chapter 5 tells it). The cause can be said: Lua has only global variables in a program of this size, and one name used for two things compiles without a word. The defence is a prefix for each module (`rim_`, `dm_`, `kv_`, `mv_`, `mo_`, `fp_`), and a habit of searching the whole source for a name before using it.
+
+## A late wave: measured again
+
+Everything above was measured on the colony builder. Then came DEFEND (chapter 19), with sixty guns and waves without end, and around wave 14 or 15, in the heat of an attack, it got choppy. So it was measured on that: a bot plays to wave 15 with all the credits it wants, hands over, and v32sim counts (`tools/balance.py --late 15 FILE.v32 --site 2 --opt O3 --rich`).
+
+The first surprise was that the colony took 76% of the CPU **with nobody attacking**. A wave needs another 10 to 25 points, and that is the whole story. The profile of the quiet colony:
+
+| Share of a frame | Function | What it is |
+|---|---|---|
+| 11.0% | `draw_pips` | the level pips of upgraded buildings |
+| 9.7% | `iso_gun` | the gun heads |
+| 7.4% | `iso_pass_tiles` | every building on the map (assembly) |
+| 6.0% | `iso_tiles_with_cursor` | the walk from gun to gun |
+
+Little silver dots cost more than the town. Each was written when there were five of them, and each worked out its tile's place on the screen from nothing in every frame. They stand still. Now `pips_build` makes a list of packed words when a building is upgraded or the view changes, and a frame is a dozen instructions a pip. The gun heads went the same way: place and sprite are made with the sort (chapter 15), and the frame adds the angle.
+
+The second surprise was in the single bad frames. The profile of one of those, and not of the average, said 46% `net_update`: a building had fallen, so the whole corridor network was walked (chapter 8). The average had hidden it at 0.25%. **A mean tells you where the load is, and only the bad frame itself tells you why it was late.** In the same frames two lists, of the guns and of the upgraded buildings, were made again from all 1,728 tiles, and every gun's clock was set back to 0 with them, so that sixty guns then fired at once. All three now change only the entry that changed.
+
+The same scene before and after:
+
+| | before | now |
+|---|---|---|
+| CPU between two waves, mean | 77% | 55% |
+| CPU over 8,000 frames (waves and pauses), mean / 95th percentile | 80% / 98% | 60% / 75% |
+| late frames in those 8,000 | 291 | 10 (a burst of 6, one of 3, and one alone) |
+| late frames in 580 of the middle of a wave, gamepad only | 83 | 0 |
+| the same with a keyboard and a mouse in use | 240 | 1 |
+
+The last line is the one that was felt: a mouse in use draws ten buttons at the side of the map, at five boxes each, and that was the straw. The border is one sprite now.
+
+## When it still does not fit: 30 pictures a second
+
+There is always a bigger wave. What happens then should be chosen, not suffered. With no plan the game runs on into the next frame now and then: some steps take a sixtieth of a second and some a thirtieth, and the attackers stutter. A steady 30 looks better, and simply drawing every second frame is not enough for it: the frame that does both still does both, and is still late.
+
+So the work is laid out over two frames. One *thinks*, for both: two steps of the simulation. The next one only *draws*:
+
+```lua
+-- ARCAVITA.lua
+        if pf_half and not pf_draws then
+            play_step()
+            anim = anim + 1
+            play_step()
+            pf_end(false)
+            return
+        end
+```
+
+The console's screen keeps what was drawn on it, so a frame that draws nothing shows the last picture. Three things make it unnoticeable except to the eye that looks for it:
+
+- **The game's speed does not change.** A step is still a sixtieth of a second. Only the pictures are fewer.
+- **The buttons are read in every frame,** the drawing one too. A press is the value 1 for one frame (chapter 4), and reading every other frame would lose half of them.
+- **It is hard to get into and slow to get out.** `pf_begin` counts late frames and forgets them again, so one long frame (a collection, the dome that grows) changes nothing. To go back, a frame's whole work, as measured in the two halves, has to fit in 85% of the budget for three seconds. Without the gap it would flip to and fro at the limit, which is worse than either.
+
+```lua
+-- src/pace.lua
+function pf_begin()
+    local f = system.frames()
+    local d = f - pf_frame
+    pf_frame = f
+    if pf_half then return end
+    if d > 1 and d < 8 then pf_late = pf_late + PF_LATE elseif pf_late > 0 then pf_late = pf_late - 1 end
+    if pf_late > PF_ENTER and PF_AUTO then
+        pf_half = true
+        pf_draws = false
+        pf_calm = 0
+    end
+end
+```
+
+`tools/defend_test.py --only pace` forces it on and checks the first two: 240 frames are 240 steps, and six taps of the d-pad are six tiles.
+
+After the work of the last section it hardly ever comes on. That is the right order: first make it fast, then decide how it fails.
 
 ## The GPU budget
 

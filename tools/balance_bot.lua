@@ -74,6 +74,7 @@ function bt_step()
     end
     bt_t = bt_t + 1
     if bt_t % BOT_EVERY ~= 0 then return end
+    if BOT_RICH then credits = max_i(credits, 20000) end
     local g = 12
     if BOT_KIND == 1 then
         g = BT_SHOP[bt_n % #BT_SHOP + 1]

@@ -112,8 +112,8 @@ Hot code does not call `idx()`: a function call costs more than the arithmetic. 
 
 ```lua
 -- src/map.lua
-            local ex = (i - 1) % MAP_W
-            local ey = (i - 1) // MAP_W
+    tur_x[n] = ((i - 1) % MAP_W) * TILE + 10
+    tur_y[n] = ((i - 1) // MAP_W) * TILE + 10
 ```
 
 ## The dome is a number per tile
@@ -153,26 +153,38 @@ When the dome grows (`dome_set(r)`), everything that depends on its size is reco
 
 ```lua
 -- src/map.lua
--- Dome radius changed: recompute the threshold and the edge flags.
-function dome_set(r)
+function dome_set(r, grow)
+    for k = 1, edge_n do m_edge[edge_i[k]] = 0 end
     dome_r = r
     dome_r2 = r * r + r
-    for y = 0, MAP_H - 1 do
-        for x = 0, MAP_W - 1 do
-            local i = y * MAP_W + x + 1
-            local e = 0
-            if m_d2[i] <= dome_r2 then
-                if not inside(x - 1, y) or not inside(x + 1, y) or
-                   not inside(x, y - 1) or not inside(x, y + 1) then
-                    e = 1
-                end
+    local hw = r
+    for dy = 0, DOME_MAX + 1 do
+        while hw >= 0 and hw * hw + dy * dy > dome_r2 do hw = hw - 1 end
+        dome_hw[DOME_MAX + 2 + dy] = hw
+        dome_hw[DOME_MAX + 2 - dy] = hw
+    end
+    edge_n = 0
+    for dy = -r, r do
+        local w = dome_hw[DOME_MAX + 2 + dy]
+        -- every tile of the row that has nothing of the disc above it or below it, and the row's two ends
+        local inner = min_i(w - 1, min_i(dome_hw[DOME_MAX + 1 + dy], dome_hw[DOME_MAX + 3 + dy]))
+        local c = (CENTER_Y + dy) * MAP_W + CENTER_X + 1
+        for dx = -w, w do
+            if dx > inner or dx < -inner then
+                local i = c + dx
+                m_edge[i] = 1
+                edge_n = edge_n + 1
+                edge_i[edge_n] = i
+                rim_px[edge_n] = (CENTER_X + dx) * TILE
+                rim_py[edge_n] = (CENTER_Y + dy) * TILE
             end
-            m_edge[i] = e
         end
     end
 ```
 
-The rest of `dome_set` fills the list of edge tiles (`edge_i`, with their pixel positions in `rim_px`, `rim_py` and the isometric `rim_isx`, `rim_isy`), the per-row range `dome_x0` and `dome_x1`, and which 4 by 4 blocks are wholly inside the dome (`blk_full`, used to draw floors in big pieces, chapter 7). It is a few thousand operations, and it runs only when the player pays to expand the dome. This is the general rule of the map code: **anything that depends on a rarely changing value is computed when the value changes, and stored.**
+`dome_hw` is the half width of each row of the disc, found by walking inward as the rows go out. A tile is an edge when it is farther out than the row above, the row below, or its own row less one reaches. The first version asked `inside()` for four neighbours of each of the map's 1,728 tiles. That took several frames, which nobody minded while the dome grew only when the player paid for it, and which became a visible hitch when DEFEND made it grow in the middle of the game.
+
+The rest of `dome_set` fills the isometric positions of the edge tiles (`rim_isx`, `rim_isy`), the per-row range `dome_x0` and `dome_x1`, and which 4 by 4 blocks are wholly inside the dome (`blk_full`, used to draw floors in big pieces, chapter 7). It runs only when the dome changes its size. This is the general rule of the map code: **anything that depends on a rarely changing value is computed when the value changes, and stored.**
 
 ## Coverage maps
 
@@ -253,8 +265,9 @@ function tile_set(x, y, t, lvl)
     tile_reg(x + 1, y)
     tile_reg(x, y - 1)
     tile_reg(x, y + 1)
-    net_dirty = true
-    if DEF_KIND[ot + 1] > 0 or DEF_KIND[t + 1] > 0 then turrets_dirty = true end
+    if ot == T_CORR or ot == T_HUB or t == T_HUB then net_dirty = true elseif not net_dirty then net_link(i, t) end
+    if DEF_KIND[ot + 1] > 0 or DEF_KIND[t + 1] > 0 then turret_touch(i) end
+    if UPG_OK[ot + 1] == 1 or UPG_OK[t + 1] == 1 then ups_touch(i) end
 end
 ```
 
@@ -265,7 +278,8 @@ Read it in order:
 3. If the tile went from empty to built or back, update its 4 by 4 block's count of built tiles, and rebuild that block's floor drawing when it matters (chapter 7).
 4. Add the new tile's coverage.
 5. Re-derive the sprite of the tile **and its four neighbours** (`tile_reg`), because a corridor's picture depends on what is next to it (chapter 8).
-6. Mark that the corridor network and the turret list are out of date. They are rebuilt lazily, at the next simulation step (`net_dirty`, `turrets_dirty`), so ten tiles painted in a row cost one network walk, not ten.
+6. Keep the corridor network right. Only when a corridor *goes* can others lose their link: then the whole network is walked again, lazily, at the next simulation step (`net_dirty`), so ten corridors lost in one frame cost one walk and not ten. Anything else needs a look at its own neighbours (`net_link`, chapter 8).
+7. Put the gun in the list of guns, or take it out (`turret_touch`), and the same for the list of upgraded buildings.
 
 The payoff is that there is nothing else to remember. A new feature that changes tiles (the gas vent, the cave-in) calls `tile_set` and the counts, the coverage, the sprites and the network are right. The one exception is a tile's damage counter, which fire and flood change directly (`m_dmg[i] = 1`) because it is not part of any derived data.
 

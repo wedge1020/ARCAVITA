@@ -22,9 +22,9 @@ T = 20                                    # top-down tile size (floor art is dra
 # One texture per zoom level (ZM_Q = 2, 3, 4, 5, 6 quarters: 1/2x, 3/4x, 1x, 5/4x, 3/2x, src/zoom.lua): the vector art is drawn again
 # at the scale Q / 4 (not resampled), with the same region ids in every texture. Run without arguments, this makes them all (the
 # 1x one here, the others in child runs: `--q N [--part a|b] --split FILE --json FILE` writes one texture and its rectangles).
-# The 3/2x sprites of all four biomes would not fit one 1024 x 1024 texture, so that level has two: part a holds the sprites of
-# the abyss and the orbit (the floors, the building sets), part b those of the ember and the chasm, each with the sprites every
-# biome uses; the game picks the texture of its biome (zm_itex).
+# The 3/2x sprites of all five biomes would not fit one 1024 x 1024 texture, so that level has two: part a holds the sprites of
+# the abyss and the orbit (the floors, the building sets), part b those of the ember, the chasm and the wilds, each with the
+# sprites every biome uses; the game picks the texture of its biome (zm_itex).
 # The sprite sizes are rounded up to whole pixels; the tile diamond (the bottom 16 * S rows of a building sprite, with the
 # hotspot on its top vertex) is 16 x 8, 24 x 12, 32 x 16, 40 x 20 and pixel exact at every level.
 ARGS = sys.argv[1:]
@@ -40,9 +40,9 @@ def cl(v): return int(math.ceil(v - 1e-9))
 def skipped(name):
     """at 3/2x: the sprites of the other part's biomes are not in this texture (their regions are left undefined)"""
     if Q != 6: return False
-    other = (2, 3) if PART == 'a' else (0, 1)
+    other = (2, 3, 4) if PART == 'a' else (0, 1)
     for bi in other:
-        b = ('ABYSS', 'ORBIT', 'EMBER', 'CHASM')[bi]
+        b = ('ABYSS', 'ORBIT', 'EMBER', 'CHASM', 'WILDS')[bi]
         if name.startswith(('FLOOR_%s_' % b, 'FBLK_%s_' % b, 'B%d_' % bi)): return True
     return False
 
@@ -281,12 +281,13 @@ def tile_matrix(dx=0, dy=0):
     return cairo.Matrix(xx=16 / T, yx=8 / T, xy=-16 / T, yy=8 / T, x0=16 + dx, y0=dy)
 
 # ---------------------------------------------------------------- biomes / floors
-BIOMES = ['abyss', 'orbit', 'ember', 'chasm']
+BIOMES = ['abyss', 'orbit', 'ember', 'chasm', 'wilds']
 PAL = {
     'abyss': dict(fl0='#1d4b57', fl1='#245c69', fl2='#16393f', seam='#0e2a30', acc='#59e0d0', glow='#7fe9ff'),
     'orbit': dict(fl0='#4a4f68', fl1='#596079', fl2='#383c52', seam='#2a2d3f', acc='#9fb7ff', glow='#b48cff'),
     'ember': dict(fl0='#4b3a36', fl1='#5a4741', fl2='#3a2c29', seam='#ff7a2a', acc='#ffb040', glow='#ff8a3a'),
     'chasm': dict(fl0='#3a3746', fl1='#474458', fl2='#2a2834', seam='#14121c', acc='#5ae8c8', glow='#8a5af0'),
+    'wilds': dict(fl0='#7a7560', fl1='#8c8770', fl2='#645f4c', seam='#46562e', acc='#9be86a', glow='#ffe27a'),
 }
 
 def floor_art(b, v):
@@ -312,6 +313,13 @@ def floor_art(b, v):
             circ(14.5, 5.5, 1.1, '#5ae8c8', 0.9); circ(14.5, 5.5, 2.4, '#5ae8c8', 0.2)
         else:
             circ(6, 14, 0.8, '#5ae8c8', 0.55)
+    elif b == 'wilds':                                   # flagstones with moss in the joints
+        for (x, y, w, h) in ([(1, 1, 10.5, 8), (12.5, 1, 6.5, 8), (1, 10, 6.5, 9), (8.5, 10, 10.5, 9)] if not v else
+                             [(1, 1, 6.5, 10), (8.5, 1, 10.5, 7), (1, 12, 9, 7), (11, 9, 8, 10)]):
+            rect(x, y, w, h, p['fl1']); line(x + 1, y + 0.6, x + w - 1, y + 0.6, '#ffffff', 0.8, 0.14)
+        if v:
+            for (x, y, r) in [(9.5, 10, 2.0), (4, 11.5, 1.2), (12, 8.2, 1.2)]: circ(x, y, r, '#5f9a3c', 0.85)
+            circ(9.2, 9.6, 0.7, '#f0f0a0')
     else:
         rect(1.5, 1.5, T - 3, T - 3, p['fl1'])
         if v:
@@ -580,6 +588,18 @@ def power(b):
             for (u, v) in [(-0.38, 0.30), (0.38, -0.30)]:
                 icyl(u, v, 0.07, 3, 17, '#6a5a54'); ielltop(u, v, 0.07, 17, '#ff7a2a')
             circ(*P(0, 0, 32), 4, '#d0c8c0', 0.40)
+        elif b == 'wilds':
+            # a wind turbine on a mossy plinth
+            ibox(-0.34, 0.34, -0.34, 0.34, 0, 3, '#8c8770'); ielltop(-0.2, 0.2, 0.09, 3, '#5f9a3c', 0.9); ielltop(0.22, 0.1, 0.07, 3, '#5f9a3c', 0.9)
+            bx, by = P(0, 0, 3); hx_, hy_ = P(0, 0, 33)
+            poly([(bx - 2.1, by), (bx, by + 1), (hx_, hy_), (hx_ - 1.1, hy_)], '#dfe6ea'); poly([(bx, by + 1), (bx + 2.1, by), (hx_ + 1.1, hy_), (hx_, hy_)], '#93a1aa')
+            poly([(hx_ - 2.2, hy_ - 1.4), (hx_ + 3.4, hy_ - 3), (hx_ + 3.8, hy_ - 0.4), (hx_ - 1.6, hy_ + 1.6)], '#c2ccd2')
+            for k in range(3):
+                a = k * 2 * math.pi / 3 - 1.25; ca, sa = math.cos(a), math.sin(a); n = (-sa, ca)
+                x0, y0 = hx_ - 1.8, hy_ + 0.2
+                poly([(x0 + n[0] * 0.6, y0 + n[1] * 0.6), (x0 + ca * 4 + n[0] * 1.7, y0 + sa * 4 + n[1] * 1.7), (x0 + ca * 13, y0 + sa * 13), (x0 - n[0] * 0.6, y0 - n[1] * 0.6)], '#ffffff' if k != 1 else '#dce6ea')
+                line(x0 + ca * 9.5, y0 + sa * 9.5, x0 + ca * 12.4, y0 + sa * 12.4, '#ff7a3a', 1.1)
+            circ(hx_ - 1.8, hy_ + 0.2, 1.8, '#ffb83a')
         else:
             ibox(-0.42, 0.42, -0.42, 0.42, 0, 3, '#3a3746')
             for (u, v, h, w, c, c2) in [(-0.20, -0.06, 26, 0.10, '#8a5af0', '#c8a8ff'), (0.10, 0.18, 32, 0.12, '#5ae8c8', '#c8fff0'),
@@ -633,6 +653,20 @@ def air(b):
             ielltop(-0.14, -0.10, 0.07, 30.1, '#5ab8ff')
             line(*P(0.22, 0.20, 12), *P(-0.14, -0.10, 22), '#5a6a78', 2.0)
             circ(*P(-0.14, -0.10, 34), 2.5, '#9ad8ff', 0.5)
+        elif b == 'wilds':
+            # a pollen filter: a drum with a fan on top between clipped hedges
+            for (u, v) in [(-0.34, -0.30), (0.32, -0.34)]: idome(u, v, 0.13, 0, 7, '#4f9a3c')
+            icyl(0, 0, 0.32, 0, 17, '#6f929c')
+            for z in (5, 9): 
+                x, y = P(0, 0, z); cx.save(); cx.translate(x, y); cx.scale(22.6 * 0.32, 11.3 * 0.32); col('#a8ecd8', 0.85); cx.set_line_width(0.22); cx.arc(0, 0, 1, 0.1, math.pi - 0.1); cx.stroke(); cx.restore()
+            ielltop(0, 0, 0.32, 17, '#b8d4d8'); ielltop(0, 0, 0.25, 17.2, '#1c3038')
+            for k in range(6):
+                a = k * math.pi / 3 + 0.3; x, y = P(0, 0, 17.2); line(x, y, x + 5.2 * math.cos(a), y + 2.6 * math.sin(a), '#8fe0c8', 1.4)
+            circ(*P(0, 0, 17.6), 1.3, '#f4fff8')
+            for (u, v, h) in [(-0.32, 0.30, 6), (0.34, 0.26, 7)]:
+                idome(u, v, 0.14, 0, h, '#5fb044'); x, y = P(u, v, h * 0.8); circ(x - 1, y, 0.9, '#ffe27a'); circ(x + 1.6, y + 1.2, 0.8, '#ff8aa8')
+            for (u, v, z) in [(-0.10, -0.1, 25), (0.16, 0.0, 22), (0.02, 0.1, 29)]:                  # clean air going up
+                x, y = P(u, v, z); circ(x, y, 1.7, '#e8fff0', 0.28); circ(x, y, 0.8, '#ffffff', 0.7)
         else:
             ell(*P(0, 0, 0), 16, 8, '#2a4a3a')
             ell(*P(0, 0, 2), 14.5, 7, '#3a6a52')
@@ -649,8 +683,8 @@ def air(b):
                 circ(x, y, 2.4, c, 0.18); circ(x, y, 1.0, '#ffffff', 0.8)            # drifting spores
     return f
 
-for b in BIOMES: bld('POWER_' + b.upper(), 32, 44 if b != 'orbit' else 32, power(b))
-for b in BIOMES: bld('AIR_' + b.upper(), 32, {'abyss': 32, 'orbit': 40, 'ember': 40, 'chasm': 36}[b], air(b))
+for b in BIOMES: bld('POWER_' + b.upper(), 32, {'orbit': 32, 'wilds': 64}.get(b, 44), power(b))
+for b in BIOMES: bld('AIR_' + b.upper(), 32, {'abyss': 32, 'orbit': 40, 'ember': 40, 'chasm': 36, 'wilds': 46}[b], air(b))
 
 # ---------------------------------------------------------------- services
 def clinic():
@@ -862,6 +896,20 @@ def gas(k):
 for k in range(4): add('FIRE_%d' % k, 32, 32, fire(k))
 for k in range(4): add('GAS_%d' % k, 32, 32, gas(k))
 for k in range(4): add('FLOOD_%d' % k, 32, 32, flood(k))
+def grown(k):                                            # overgrown: creepers that climb, and toadstools
+    def f():
+        solid_diamond('#2f7a24', 0.30, 32, 16, 0, 16); cx.set_line_cap(cairo.LINE_CAP_ROUND)
+        for i, (u, v, h, b_) in enumerate([(-0.34, -0.10, 17, 5), (0.05, -0.32, 20, -5), (0.32, 0.0, 14, 4), (-0.05, 0.30, 12, -4)]):
+            x, y = P(u, v, 0); s = 1.6 * math.sin(k * math.pi / 2 + i * 1.7)
+            for w, c in ((2.8, '#1b4a1c'), (1.4, '#58b040')):
+                col(c); cx.set_line_width(w); cx.move_to(x, y); cx.curve_to(x - b_, y - h * 0.4, x + b_ + s, y - h * 0.7, x + b_ * 0.5 + s, y - h)
+                cx.curve_to(x + b_ * 0.3 + s, y - h - 4, x - b_ * 0.4 + s, y - h - 3, x - b_ * 0.3 + s, y - h + 1); cx.stroke()
+        for (u, v, h, r, c) in [(-0.18, 0.10, 5, 3.4, '#e0506a'), (0.20, 0.22, 4, 2.8, '#e8703a'), (0.16, -0.14, 6, 3, '#e0506a')]:
+            x, y = P(u, v, 0); line(x, y, x, y - h, '#e8dfc0', 1.4)
+            cx.save(); cx.translate(x, y - h); cx.scale(r, r * 0.8); col(c); cx.arc(0, 0, 1, math.pi, 2 * math.pi); cx.fill(); cx.restore(); ell(x, y - h, r, r * 0.3, shade(c, 0.6))
+            circ(x - r * 0.3, y - h - r * 0.4, 0.6, '#fff0d8')
+    return f
+for k in range(4): add('GROWN_%d' % k, 32, 32, grown(k))
 
 # ---------------------------------------------------------------- the building sets
 # One set of building sprites per biome (floor plate baked into every diamond), all with the same layout:
@@ -1025,7 +1073,7 @@ out.append('ISO_TOPBITS = { %s }' % ', '.join(str(v) for v in words))
 out.append('')
 names = {2: 'isotex2', 3: 'isotex3', 4: 'isotex', 5: 'isotex5', '6a': 'isotex6a', '6b': 'isotex6b'}
 for q in (2, 3, 4, 5, '6a', '6b'):
-    out.append('-- the regions of %s (%s x)' % (names[q], {2: '1/2', 3: '3/4', 4: '1', 5: '5/4', '6a': '3/2, abyss and orbit', '6b': '3/2, ember and chasm'}[q]))
+    out.append('-- the regions of %s (%s x)' % (names[q], {2: '1/2', 3: '3/4', 4: '1', 5: '5/4', '6a': '3/2, abyss and orbit', '6b': '3/2, ember, chasm and wilds'}[q]))
     out.append('function iso_define_q%s()' % q)
     out.append('    ioports.gpu.texture = %s' % names[q])
     for (i, x, y, w, h, hx, hy) in levels[q]:

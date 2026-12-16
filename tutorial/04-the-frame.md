@@ -40,24 +40,30 @@ end
 
 ```lua
 -- ARCAVITA.lua
+function play_step()
+    if menu == MENU_NONE and gs == GS_PLAY then
+        sim_step()
+        if speed > 0 then events_update() end
+    end
+end
+function play_draw()
+    camera_update(false)
+    draw_world()
+    draw_hud()
+    draw_info()
+    draw_menu()
+end
 function game_loop()
-    anim = anim + 1
+    if not pf_draws then anim = anim + 1 end
     input_read()
     dev_update()
     ioports.gpu.texture = atlas
     if gs == GS_PLAY then
         play_input()
-        if menu == MENU_NONE and gs == GS_PLAY then
-            sim_step()
-            if speed > 0 then events_update() end
-        end
-        if gs == GS_PLAY then
-            camera_update(false)
-            draw_world()
-            draw_hud()
-            draw_info()
-            draw_menu()
-        end
+        if not pf_half then play_step() end
+        if gs == GS_PLAY then play_draw() end
+        dev_draw()
+        return
     elseif gs == GS_LOST then
         lost_update()
     elseif gs == GS_BIOME then
@@ -73,13 +79,13 @@ function game_loop()
 end
 ```
 
-Read it as the five steps of a frame:
+(`pf_half` and `pf_draws` belong to the 30 pictures a second of chapter 14; think of both as false.) Read it as the five steps of a frame:
 
 1. `anim` is a frame counter that animations use (`anim // 20 % 2` is a blink).
 2. `input_read()` reads the gamepad; `dev_update()` merges the keyboard and mouse into the same variables (chapter 10).
 3. **Input and menus:** `play_input()` moves the cursor and builds. When a menu is open, `play_input()` hands everything to the menu and the simulation is skipped (the game is paused behind a menu).
-4. **Simulation:** `sim_step()` does the one-row-a-tick scan (chapter 9), `events_update()` moves attackers and turrets (chapter 11).
-5. **Drawing:** camera, world, HUD, info panels, menu, and the mouse pointer last, so it is on top of everything.
+4. **Simulation** (`play_step`): `sim_step()` does the one-row-a-tick scan (chapter 9), `events_update()` moves attackers and turrets (chapter 11).
+5. **Drawing** (`play_draw`): camera, world, HUD, info panels, menu, and the mouse pointer last, so it is on top of everything.
 
 Notice the order inside play: the world is drawn after the simulation has run, so the picture on screen is always the state at the end of the frame. And `gs == GS_PLAY` is tested twice, because `play_input()` can end the game (a menu item that quits) and the drawing must not run for a state we just left.
 

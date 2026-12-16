@@ -131,7 +131,8 @@ function lang_load_es()
 
     MSG_LEVI = "¡LEVIATÁN acercándose a la cúpula! ¡Torretas al borde!"
     MSG_QUAKE = { "¡MAREMOTO! ¡Brechas en el casco inundan la cúpula!", "¡TERREMOTO! ¡Hay incendios por toda la colonia!",
-                  "¡TERREMOTO! ¡Hay incendios por toda la colonia!", "¡TEMBLOR! ¡Bolsas de gas se liberan en la colonia!" }
+                  "¡TERREMOTO! ¡Hay incendios por toda la colonia!", "¡TEMBLOR! ¡Bolsas de gas se liberan en la colonia!", 
+                     "¡TEMBLOR! ¡Las raíces rompen el suelo!" }
     MSG_METEOR = "¡LLUVIA DE METEOROS en camino! ¡Escudo al máximo!"
     MSG_ERUPT = "¡ERUPCIÓN! ¡Llueven bombas de lava sobre la cúpula!"
     MSG_PIRATE = "¡ASALTO PIRATA! ¡Naves hostiles se acercan al anillo!"
@@ -139,17 +140,23 @@ function lang_load_es()
     MSG_CAVEIN = "¡DERRUMBE! ¡Caen rocas sobre la cúpula!"
     MSG_CRAWL = "¡REPTANTES trepan por las paredes de la caverna!"
     MSG_GAS = "¡FUGA DE GAS! ¡Esporas tóxicas se filtran por la colonia!"
+    MSG_BURRS = "¡LLUVIA DE ABROJOS! ¡Semillas con púas caen sobre la cúpula!"
+    MSG_TRAPS = "¡ATRAPAMOSCAS! ¡Las plantas han sacado las raíces y vienen hacia aquí!"
+    MSG_VINES = "¡LIANAS ESTRANGULADORAS avanzan bajo tierra hacia la cúpula!"
+    MSG_BLOOM = "¡BROTE! ¡Los hongos crecen dentro de la colonia: hay que cortarlos ya!"
+    TXT_VINE = "Liana estranguladora"
     MSG_FLARE_SOFT = "¡LLAMARADA SOLAR! El escudo absorbió lo peor."
     MSG_FLARE_HARD = "¡LLAMARADA SOLAR! Energía solar a la mitad por 4 meses."
     MSG_FLARE_OVER = "Fin de la llamarada. Los paneles vuelven a plena potencia."
     MSG_FIRE = { "Una tubería reventó: ¡inundación en la colonia!", "¡Se declaró un incendio industrial!",
-                 "¡Se declaró un incendio industrial!", "¡Una bolsa de gas estalló en los talleres!" }
+                 "¡Se declaró un incendio industrial!", "¡Una bolsa de gas estalló en los talleres!", 
+                     "¡Algo ha echado raíces en los talleres!" }
     MSG_THREAT_OVER = "Amenaza superada. Revisa los daños."
 
     TXT_I_OUT = "FUERA DE LA CÚPULA"
     TXT_I_OUT2 = "Amplía la cúpula y construye."
     TXT_I_NEXT = "Ampliación: "
-    TXT_DMG = { "¡INUNDACIÓN!", "¡EN LLAMAS!", "¡EN LLAMAS!", "¡GAS TÓXICO!" }
+    TXT_DMG = { "¡INUNDACIÓN!", "¡EN LLAMAS!", "¡EN LLAMAS!", "¡GAS TÓXICO!", "¡INVADIDO POR MALEZA!" }
     TXT_I_LAND = "Valor suelo "
     TXT_I_POLL = "  Contam. "
     TXT_I_HEALTH = "Salud "
@@ -222,30 +229,35 @@ function lang_load_es()
 
     EV_NAME = { "LEVIATÁN", "TERREMOTO", "LLUVIA DE METEOROS", "ASALTO PIRATA",
                 "LLAMARADA SOLAR", "ERUPCIÓN", "GUSANOS DE MAGMA", "INCENDIO",
-                "DERRUMBE", "REPTANTES", "FUGA DE GAS" }
+                "DERRUMBE", "REPTANTES", "FUGA DE GAS", 
+                     "LLUVIA DE ABROJOS", "ATRAPAMOSCAS", "LIANAS", "BROTE" }
 
-    -- -------------------------------------------------------- the four sites
-    BIOME_NAME   = { "FOSA ABISAL", "ÓRBITA ALTA", "LUNA DE BRASAS", "GRAN SIMA" }
-    BIOME_SHORT  = { "ABISAL", "ÓRBITA", "BRASAS", "SIMA" }
-    BIOME_DOME   = { "CÚPULA BURBUJA", "ANILLO ESCUDO", "CÚPULA TÉRMICA", "CÚPULA CAVERNA" }
+    -- -------------------------------------------------------- the five sites
+    BIOME_NAME   = { "FOSA ABISAL", "ÓRBITA ALTA", "LUNA DE BRASAS", "GRAN SIMA", "SELVA VERDE" }
+    BIOME_SHORT  = { "ABISAL", "ÓRBITA", "BRASAS", "SIMA", "SELVA" }
+    BIOME_DOME   = { "CÚPULA BURBUJA", "ANILLO ESCUDO", "CÚPULA TÉRMICA", "CÚPULA CAVERNA", "CÚPULA INVERNADERO" }
     BIOME_DESC1  = { "Una burbuja de presión en el fondo marino, a 3 km.",
                      "Un anillo orbital sostenido por un campo de fuerza.",
                      "Una cúpula refrigerada en una luna de roca fundida.",
-                     "Una bóveda de cristal en una sima de roca incandescente." }
+                     "Una bóveda de cristal en una sima de roca incandescente.", 
+                     "Un jardín de cristal en un mundo verde, parecido al nuestro." }
     BIOME_DESC2  = { "Las tomas térmicas dan mucha energía. Los nódulos, poco aire.",
                      "Paneles solares débiles pero limpios. Ojo con las llamaradas.",
                      "Plantas geotérmicas calientes y sucias. El aire escasea.",
-                     "Captadores de cristal limpios pero débiles. Sobran esporas." }
+                     "Captadores de cristal limpios pero débiles. Sobran esporas.", 
+                     "Viento limpio y aire de sobra. Pero aquí todo crece." }
     BIOME_THREAT = { "Amenazas: leviatanes, terremotos, brechas en el casco.",
                      "Amenazas: lluvias de meteoros, piratas, llamaradas solares.",
                      "Amenazas: erupciones, gusanos de magma, terremotos.",
-                     "Amenazas: derrumbes, reptantes, fugas de gas, temblores." }
-    POWER_NAME = { "TOMA TÉRMICA", "PANEL SOLAR", "PLANTA GEOTÉRMICA", "CAPTADOR CRISTAL" }
-    AIR_NAME   = { "CAMPO NÓDULOS", "HIDROPONÍA", "EXTRACTOR DE O2", "PULMÓN ESPORAS" }
+                     "Amenazas: derrumbes, reptantes, fugas de gas, temblores.", 
+                     "Amenazas: abrojos, atrapamoscas, lianas y brotes." }
+    POWER_NAME = { "TOMA TÉRMICA", "PANEL SOLAR", "PLANTA GEOTÉRMICA", "CAPTADOR CRISTAL", "AEROGENERADOR" }
+    AIR_NAME   = { "CAMPO NÓDULOS", "HIDROPONÍA", "EXTRACTOR DE O2", "PULMÓN ESPORAS", "FILTRO DE POLEN" }
     AIR_DESC   = { "Nódulos metálicos separan el agua en oxígeno oscuro.",
                    "Cultivos bajo cristal convierten la luz en aire.",
                    "Extrae oxígeno de la roca lunar: escaso y caliente.",
-                   "Un hongo luminoso exhala aire en la caverna." }
+                   "Un hongo luminoso exhala aire en la caverna.", 
+                     "Toma el aire bueno y deja fuera las esporas." }
 
     -- -------------------------------------------------------- title, site and game over screens
     TXT_TAGLINE = "UNA COLONIA BAJO EL CRISTAL"
@@ -269,8 +281,9 @@ function lang_load_es()
     DEF_THREAT = { "Amenazas: peces navaja, calamares, cangrejos y el KRAKEN.",
                    "Amenazas: drones, piratas, meteoros y el ACORAZADO.",
                    "Amenazas: avispas, gusanos, lava, gólems y el TITÁN.",
-                   "Amenazas: reptadores, murciélagos, rocas y la REINA." }
-    BOSS_NAME = { "El KRAKEN", "El ACORAZADO", "El TITÁN DE MAGMA", "La REINA DE LA CRÍA" }
+                   "Amenazas: reptadores, murciélagos, rocas y la REINA.", 
+                     "Amenazas: moscas espina, setas, tocones y la MADRE RAÍZ." }
+    BOSS_NAME = { "El KRAKEN", "El ACORAZADO", "El TITÁN DE MAGMA", "La REINA DE LA CRÍA", "La MADRE RAÍZ" }
     TXT_D_WELCOME = ". Pon TORRETAS junto al borde, donde señalan las flechas."
     TXT_D_WAVE = "OLEADA "
     TXT_D_IN = " en "
@@ -318,6 +331,7 @@ function lang_load_es()
     TXT_TU_END = "TERMINAR Y CONSERVAR LA COLONIA"
     TXT_TU_NEXT = { "A: seguir", "Enter: seguir", "Clic aquí: seguir" }
     TXT_TU_DONE = "¡HECHO!"
+    TXT_TU_TOOL = "Primero elige: "
     TXT_TU_PAUSED = "EN PAUSA: sube la velocidad"
     TXT_TU_GRANT = "El fondo de la colonia te envía más créditos."
     TXT_TU_BYE = "El tutorial ha terminado: la colonia es tuya."

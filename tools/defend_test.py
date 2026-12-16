@@ -3,7 +3,7 @@
 
     python3 tools/defend_test.py [--rom FILE.v32] [--out DIR] [--only NAME] [--lang 0|1|2]
 
-NAME: pad, site, save, end, kbd, mouse. What it checks: the choice of the mode, the colony that builds itself, what the player can and
+NAME: pad, site, arrows, pace, save, end, kbd, mouse. What it checks: the choice of the mode, the colony that builds itself, what the player can and
 cannot do (build, upgrade, sell, mines and beacons outside the dome), the waves (the countdown, calling one early, the
 attackers of every site, the commander, the reward, the unlocks, the dome that grows), the core, the end (lost, secured), saving
 and loading, and that BUILD is as it was afterwards. Screenshots go to the output folder. Exit status 0 when all pass."""
@@ -167,7 +167,7 @@ def pad():
 
 def site():
     """every site: a wave with everything in it, and the mines and the beacon at work"""
-    for b in (1, 2, 3, 4):
+    for b in (1, 2, 3, 4, 5):
         s = Sim('site%d' % b)
         s.start(b)
         check('site %d' % b, s.g('biome') == b and s.g('mode') == 1)
@@ -190,6 +190,41 @@ def site():
         s.run(700); check('  and the core suffers', s.g('df_core') < 300, s.g('df_core'))
         s.shot('core')
         s.close()
+
+
+def arrows():
+    """the arrows where a wave comes from: lit while somebody is still to come from that side, and never longer"""
+    s = Sim('arrows'); s.start(5); s.wait(lambda: s.g('gv_left') == 0, 2400, 30); s.poke('credits', 0)
+    due = lambda: [s.arr('wv_sl', k) for k in (1, 2, 3)]
+    lit = lambda: [s.arr('wv_sa', k) for k in (1, 2, 3)]
+    check('before wave 1: everybody has a side, and none is lit yet', due() == [s.g('wv_left'), 0, 0] and lit() == [0, 0, 0], (due(), lit()))
+    s.shot('forecast'); s.poke('wv_t', 1); s.run(6)
+    check('the wave begins: its side lights up', lit()[0] > 200 and lit()[1:] == [0, 0], lit()); s.run(30); s.shot('lit')
+    check('the last one has come', s.wait(lambda: s.g('wv_left') == 0, 3000, 10)); n = s.g('enemy_n'); s.run(70)
+    check('a second later nothing is lit, with the wave still going on', lit() == [0, 0, 0] and s.on('wv_on') and n > 0, (lit(), n)); s.shot('gone')
+    s.poke('wv_n', 13); fresh_wave(s); s.run(4)
+    check('wave 14 comes from three sides', s.g('wv_n') == 14 and s.g('wv_dn') == 3 and sum(due()) == s.g('wv_left') and min(due()) > 0, due()); s.shot('three')
+    s.poke('wv_t', 1); s.run(100); s.poke('speed', 1); real = s.g('enemy_n'); s.poke('enemy_n', 22)
+    left = s.g('wv_left'); s.run(260)
+    check('a field that is full holds the others up: the arrows go out', s.g('wv_left') == left > 0 and lit() == [0, 0, 0], (left, s.g('wv_left'), lit()))
+    s.poke('enemy_n', real); s.run(40); check('and come back with the next one', max(lit()) > 0, lit())
+    s.close()
+
+
+def pace():
+    """30 pictures a second under load (src/pace.lua): the same speed, the same buttons"""
+    s = Sim('pace'); s.start(2); s.wait(lambda: s.g('gv_left') == 0, 2400, 30); s.poke('wv_t', 2600)
+    clock = lambda: s.g('wv_t')
+    a = clock(); s.run(240); full = a - clock(); check('at 60 a frame is a step', full == 240 and not s.on('pf_half'), full)
+    s.poke('PF_ENTER', -1); s.run(4); s.poke('PF_ENTER', 50); s.poke('PF_CALM', 100000); s.run(4); check('late frames bring 30', s.on('pf_half'))
+    a = clock(); s.run(240); half = a - clock(); check('and the game goes on at the same speed', half == 240, half)
+    x = s.g('cur_x') + s.g('cur_y')
+    for _ in range(6): s.tap('left')
+    check('every tap of the d-pad counts', x - s.g('cur_x') - s.g('cur_y') == 6, x - s.g('cur_x') - s.g('cur_y')); s.shot('half')
+    s.tap('start'); s.run(3); check('a menu is at 60', s.g('menu') == 1 and not s.on('pf_half')); s.tap('b')
+    s.poke('PF_ENTER', -1); s.run(4); s.poke('PF_ENTER', 50); s.poke('PF_CALM', 90); s.run(120); check('30 again, for a while', s.on('pf_half'))
+    s.run(120); check('with room to spare it goes back to 60', not s.on('pf_half'))
+    s.close()
 
 
 def save():
@@ -257,13 +292,13 @@ def mouse():
     def click(): s.cmd('mouse click left'); s.run(6)
     s.cmd('mouse move 1 1'); s.run(4)
     at(320, 192); click(); s.run(10); check('a click: the sites', s.g('gs') == 1)
-    at(412, 74); click(); check('a click on DEFEND', s.g('mode_sel') == 1 and s.g('gs') == 1, (s.g('mode_sel'), s.g('gs')))
+    at(320, 86); click(); check('a click on DEFEND', s.g('mode_sel') == 1 and s.g('gs') == 1, (s.g('mode_sel'), s.g('gs')))
     s.shot('site'); at(320, 200); click(); s.run(60); check('a click starts it', s.g('mode') == 1 and s.g('gs') == 4)
     at(4 + 20 * 8 + 8, 332); s.shot('strip'); click(); check('the strip: the mine', s.g('tool') == 18, s.g('tool'))
     at(320, 34); s.shot('banner'); click(); check('a click on the banner calls the wave', s.on('wv_on')); s.close()
 
 
-for f in (pad, site, save, end, kbd, mouse):
+for f in (pad, site, arrows, pace, save, end, kbd, mouse):
     if only in (None, f.__name__):
         print(f.__name__); f()
 print('defend_test: %d failed; screenshots in %s' % (len(fails), out))

@@ -213,7 +213,7 @@ function camera_update_iso(snap)
     if sx > SCREEN_W - 150 then nx = csx - (SCREEN_W - 150) end
     if sy < 80 then ny = csy - 80 end
     if sy > VIEW_H - 90 then ny = csy - (VIEW_H - 90) end
-    if tu_on and sy > VIEW_H - TU_MARGIN then ny = csy - (VIEW_H - TU_MARGIN) end      -- (above the tutorial's panel)
+    if tu_on and sy > VIEW_H - tu_margin() then ny = csy - (VIEW_H - tu_margin()) end      -- (above the tutorial's panel)
     if snap then
         nx = tx
         ny = ty
@@ -429,8 +429,9 @@ igs_v = {}
 igs_k = {}
 igs_j = {}
 igs_n = 0
-igs_ver = -1          -- the guns (tur_ver) and the rotation it was made for
+igs_ver = -1          -- the guns (tur_ver), the rotation and the zoom level it was made for
 igs_rot = -1
+igs_lv = -1
 ig_at = {}            -- the Lua fallback (made when it is first used): the turret on a tile (index of the tile), 0 for none
 
 -- Tiles (v0, u0) to (v1, u1), in order and inside the window: the first row from u0, the last up to u1 (the assembly pass
@@ -453,105 +454,125 @@ end
 -- One gun head (turret j) at its place on the screen: it turns toward its target (or round and round while no enemy is
 -- about); a tesla coil has a glowing head instead (atlas texture, then back to isotex).
 function iso_gun(j)
-    w2s(tur_x[j], tur_y[j])
-    local sx = sc_x
-    local dk = tur_k[j]
-    local sy = sc_y - zm_s(GUN_H[dk])
-    local mg = zm_s(20)
-    if sx > -mg and sx < SCREEN_W + mg and sy > 0 and sy < PANEL_Y + mg then
-        if dk == 4 then
+    local sx = tur_px[j] - view_x
+    local sy = tur_py[j] - view_y
+    if sx > -30 and sx < SCREEN_W + 30 and sy > 0 and sy < PANEL_Y + 30 then
+        local reg = tur_rg[j]
+        if reg == 0 then
             ioports.gpu.texture = atlas
             tesla_glow(j, sx, sy, 0.6 + 0.02 * tur_l[j])
             ioports.gpu.texture = zm_itex
         else
-            if enemy_n == 0 then tur_ang[j] = tur_ang[j] + 6 end
-            if dk == 1 then ioports.gpu.region = RI_GUN elseif dk == 2 then ioports.gpu.region = RI_MGUN
-            elseif dk == 5 then ioports.gpu.region = RI_RGUN else ioports.gpu.region = RI_FGUN end
-            local gl = tur_l[j]
-            if gl > 0 then gun_tint(gl) end
+            local an = tur_ang[j]
+            if enemy_n == 0 then
+                an = an + 6
+                tur_ang[j] = an
+            end
+            ioports.gpu.region = reg
             ioports.gpu.x = sx
             ioports.gpu.y = sy
-            ioports.gpu.angle = float(ISO_ANG[((tur_ang[j] * 256 // 6283 + iso_rot * 64) & 255) + 1]) / 1000.0
-            ioports.gpu.draw("rotate")                  -- (the gun's own size at this level: it is in the texture of the level)
-            if gl > 0 then col_white() end
+            ioports.gpu.angle = float(ISO_ANG[((an * 256 // 6283 + iso_rot * 64) & 255) + 1]) / 1000.0
+            local gl = tur_l[j]
+            if gl > 0 then
+                gun_tint(gl)
+                ioports.gpu.draw("rotate")              -- (the gun's own size at this level: it is in the texture of the level)
+                ioports.gpu.multiply = -1
+            else
+                ioports.gpu.draw("rotate")
+            end
         end
     end
 end
 
--- The guns in the order of the view (rows v, then u), made again only when the guns or the rotation change (the sort is an
--- insertion sort, a worst case for the opposite rotation: it must not run every frame).
+-- The guns in the order of the view (rows v, then u), and where each one's head is drawn (tur_px, tur_py, tur_rg), made again only
+-- when the guns, the rotation or the zoom change (the sort is an insertion sort, a worst case for the opposite rotation: it must
+-- not run every frame).
+IGS_REG = { RI_GUN, RI_MGUN, RI_FGUN, 0, RI_RGUN }       -- by kind (0: the tesla coil, a glow)
 function iso_guns_sort()
-    local n = 0
-    for j = 1, tur_n do
+    local n = tur_n
+    -- by order key (v, then u), packed with the gun's number in one word; the list is in the order of the map, so for the opposite
+    -- rotation it is read backwards and is nearly in order again
+    for q = 1, n do
+        local j = q
+        if iso_rot == 2 then j = n + 1 - q end
         local i = tur_i[j] - 1
         iso_uv(i % MAP_W, i // MAP_W)
-        local kk = (iso_v * 64 + iso_u) * 2 + 1
-        local m = n
-        while m >= 1 and igs_k[m] > kk do
-            igs_u[m + 1] = igs_u[m]
-            igs_v[m + 1] = igs_v[m]
+        local w = ((iso_v * 64 + iso_u) * 2 + 1) * 128 + j
+        local m = q - 1
+        while m >= 1 and igs_k[m] > w do
             igs_k[m + 1] = igs_k[m]
-            igs_j[m + 1] = igs_j[m]
             m = m - 1
         end
-        igs_u[m + 1] = iso_u
-        igs_v[m + 1] = iso_v
-        igs_k[m + 1] = kk
-        igs_j[m + 1] = j
-        n = n + 1
+        igs_k[m + 1] = w
+        tur_px[j] = (iso_u - iso_v) * iso_tw + iso_ox
+        tur_py[j] = (iso_u + iso_v + 1) * iso_th + ISO_OY - zm_s(GUN_H[tur_k[j]])
+        tur_rg[j] = IGS_REG[tur_k[j]]
+    end
+    for q = 1, n do
+        local w = igs_k[q]
+        local kk = w >> 7
+        igs_j[q] = w & 127
+        igs_k[q] = kk
+        igs_u[q] = (kk >> 1) & 63
+        igs_v[q] = kk >> 7
     end
     igs_n = n
+    igs_lv = zm_lv
     igs_ver = tur_ver
     igs_rot = iso_rot
 end
 
--- The cursor and the guns, in order. Walks the sorted gun list (guns outside the window are skipped; the cursor goes in at
--- its place). For the cursor: what is before it, the column of light, its tile, the guns standing on it, its front edges.
--- For a gun: the tiles up to and including its own, then the gun head.
+-- The guns from number a of the sorted list to the last one whose order key is below `lim`: for each, the tiles up to and including
+-- its own (from where the last segment ended: iso_sgv, iso_sgu), then its head. Guns outside the window are skipped. Returns the
+-- first one not done.
+iso_sgv = 0
+iso_sgu = 0
+function iso_guns_to(a, lim)
+    local n = igs_n
+    while a <= n and igs_k[a] < lim do
+        local gu = igs_u[a]
+        local gv = igs_v[a]
+        if gu >= iso_rowa[gv + 1] and gu <= iso_rowb[gv + 1] then
+            iso_cv0 = iso_sgv
+            iso_cu0 = iso_sgu
+            iso_cv1 = gv
+            iso_cu1 = gu
+            iso_p2v0 = iso_sgv
+            iso_p2v1 = gv + 1
+            iso_pass_tiles()
+            iso_gun(igs_j[a])
+            iso_sgv = gv
+            iso_sgu = gu + 1
+        end
+        a = a + 1
+    end
+    return a
+end
+
+-- The cursor and the guns, in order: the guns before the cursor, then what is before the cursor, its column of light, its tile, the
+-- guns standing on it and its front edges, then the rest of the guns and of the tiles.
 function iso_tiles_with_cursor()
     iso_cursor_setup()
     local k = ic_v + 1
     ic_in = ic_u >= iso_rowa[k] and ic_u <= iso_rowb[k]
-    if igs_ver ~= tur_ver or igs_rot ~= iso_rot then iso_guns_sort() end
-    local ck = (ic_v * 64 + ic_u) * 2
-    local cdone = not ic_in
-    local sv = 0
-    local su = -1000
+    iso_sgv = 0
+    iso_sgu = -1000
     local a = 1
-    local n = igs_n
-    while a <= n or not cdone do
-        local gk = 1000000
-        local gu = 0
-        local gv = 0
-        if a <= n then
-            gk = igs_k[a]
-            gu = igs_u[a]
-            gv = igs_v[a]
-        end
-        if not cdone and ck < gk then
-            iso_run(sv, su, ic_v, ic_u - 1)
-            if ic_bld then iso_cursor_column() end
-            iso_run(ic_v, ic_u, ic_v, ic_u)
-            -- the guns standing on the cursor's tile
-            while a <= n and igs_u[a] == ic_u and igs_v[a] == ic_v do
-                iso_gun(igs_j[a])
-                a = a + 1
-            end
-            iso_cursor_front(false)
-            sv = ic_v
-            su = ic_u + 1
-            cdone = true
-        else
-            if gu >= iso_rowa[gv + 1] and gu <= iso_rowb[gv + 1] then
-                iso_run(sv, su, gv, gu)
-                iso_gun(igs_j[a])
-                sv = gv
-                su = gu + 1
-            end
+    if ic_in then
+        a = iso_guns_to(1, (ic_v * 64 + ic_u) * 2)
+        iso_run(iso_sgv, iso_sgu, ic_v, ic_u - 1)
+        if ic_bld then iso_cursor_column() end
+        iso_run(ic_v, ic_u, ic_v, ic_u)
+        while a <= igs_n and igs_u[a] == ic_u and igs_v[a] == ic_v do
+            iso_gun(igs_j[a])
             a = a + 1
         end
+        iso_cursor_front(false)
+        iso_sgv = ic_v
+        iso_sgu = ic_u + 1
     end
-    iso_run(sv, su, iso_nv - 1, 1000)
+    a = iso_guns_to(a, 1000000)
+    iso_run(iso_sgv, iso_sgu, iso_nv - 1, 1000)
     if not ic_in then iso_cursor_front(true) end
 end
 
@@ -562,6 +583,7 @@ end
 -- screen offset of the rotation (iso_nu .. iso_bsv, iso_ox) are read from the globals.
 function iso_draw_tiles()
     iso_bounds()
+    if igs_ver ~= tur_ver or igs_rot ~= iso_rot or igs_lv ~= zm_lv then iso_guns_sort() end
     if fast_ok == 0 then
         iso_cursor_setup()
         if #ig_at == 0 then

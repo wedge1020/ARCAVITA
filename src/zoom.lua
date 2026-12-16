@@ -123,7 +123,7 @@ function zm_apply()
         zm_itex = isotex
         zm_ttex = terrtex
     elseif zm_q == 6 then
-        -- (the 3/2x sprites of all four biomes do not fit one texture: the abyss and the orbit have one, the ember and the chasm the other)
+        -- (the 3/2x sprites of all five biomes do not fit one texture: the abyss and the orbit have one, the others the second)
         if biome <= B_ORBIT then
             if zm_dn6a == 0 then
                 iso_define_q6a()

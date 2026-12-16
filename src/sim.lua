@@ -131,8 +131,8 @@ function sim_damage(i, x, y, t)
         return
     end
     m_dmg[i] = d
-    local chance = 15
-    if rep_cov > 0 then chance = 6 end
+    local chance = DMG_SPREAD[biome]
+    if rep_cov > 0 then chance = DMG_SPREAD_REP[biome] end
     if math.random(100) <= chance then
         local k = math.random(0, 3)
         local nx = x

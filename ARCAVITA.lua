@@ -9,7 +9,7 @@
 --#mouse 3
 --
 -- ARCAVITA -- a colony builder for Vircon32, written for v32lua.
--- Build a colony under a dome in one of four hostile biomes: zone homes,
+-- Build a colony under a dome in one of five hostile biomes: zone homes,
 -- workshops and markets, keep power, air and services flowing, and defend
 -- the dome from leviathans, meteors, pirates, magma worms and cave crawlers.
 --
@@ -22,7 +22,7 @@
 --#texture terrtex "assets/terrain.png"
 -- The same two sprite sheets drawn again at the other zoom levels (the vector art re-rendered at the scale, same region ids;
 -- tools/make_iso.py, tools/make_terrain.py), appended after the others: 1/2x, 3/4x and 5/4x (1x is isotex / terrtex above), then
--- 3/2x (two isometric textures, one for the abyss and the orbit, one for the ember and the chasm). The world is drawn from the
+-- 3/2x (two isometric textures, one for the abyss and the orbit, one for the ember, the chasm and the wilds). The world is drawn from the
 -- texture of the zoom level, with plain draws (src/zoom.lua: zm_itex, zm_ttex).
 --#texture isotex2 "assets/iso_q2.png"
 --#texture isotex3 "assets/iso_q3.png"
@@ -75,6 +75,7 @@
 --#include "src/tutorial.lua"
 --#include "src/save.lua"
 --#include "src/screens.lua"
+--#include "src/pace.lua"
 
 gs = GS_TITLE
 
@@ -95,34 +96,56 @@ function init()
     go_title()
 end
 
+-- One step of the simulation
+function play_step()
+    if menu == MENU_NONE and gs == GS_PLAY then
+        sim_step()
+        if speed > 0 then events_update() end
+    end
+    if gs == GS_PLAY then tu_update() end
+end
+
+-- The colony's picture
+function play_draw()
+    camera_update(false)
+    cur_state = cursor_state()
+    zm_reserve()
+    draw_world()
+    draw_flare()
+    tu_draw_marks()
+    draw_zoom_label()
+    draw_hud()
+    draw_info()
+    tu_draw()
+    draw_menu()
+    tu_draw_menu()
+end
+
+-- A frame: the buttons, a step of the simulation, the picture. Under a heavy load two frames share the work (pace.lua): pf_draws is
+-- false in the one that thinks, for both, and true in the one that only draws.
 function game_loop()
-    anim = anim + 1
+    if not pf_draws then anim = anim + 1 end
     input_read()
     dev_update()
     if set_dirty and (gs ~= GS_PLAY or menu == MENU_NONE) then settings_save() end
     ioports.gpu.texture = atlas
     if gs == GS_PLAY then
+        pf_begin()
         tu_input()
         play_input()
-        if menu == MENU_NONE and gs == GS_PLAY then
-            sim_step()
-            if speed > 0 then events_update() end
+        if pf_half and (menu ~= MENU_NONE or gs ~= GS_PLAY) then pf_stop() end
+        if pf_half and not pf_draws then
+            play_step()
+            anim = anim + 1
+            play_step()
+            pf_end(false)
+            return
         end
-        if gs == GS_PLAY then tu_update() end
-        if gs == GS_PLAY then
-            camera_update(false)
-            cur_state = cursor_state()
-            zm_reserve()
-            draw_world()
-            draw_flare()
-            tu_draw_marks()
-            draw_zoom_label()
-            draw_hud()
-            draw_info()
-            tu_draw()
-            draw_menu()
-            tu_draw_menu()
-        end
+        if not pf_half then play_step() end
+        if gs == GS_PLAY then play_draw() end
+        dev_draw()
+        pf_end(true)
+        return
     elseif gs == GS_LOST then
         lost_update()
     elseif gs == GS_WON then

@@ -506,6 +506,16 @@ function tu_input()
 
 The keyboard and the mouse need nothing more, because they are merged into `IN_A` before this (above).
 
+**A frame is not an arrow.** The first version put a green frame round the tool that a lesson needs. The tool in use has a frame too, in the colour of the site, so it is easy to take the framed tool for the one in your hand, press A, and build the wrong one. So there is a yellow arrow now, and it points at *one thing at a time*. It is at the needed tool while another is in use, and once the tool is right it is over the tile to put it on:
+
+```lua
+-- src/tutorial.lua
+    if tu_other_tool(d) then hand(2 + (TU_TOOL[tu_step] - 1) * STRIP_DX + 12, PANEL_Y + 1 - b, 64)
+    elseif tu_target() then tu_hand_tile(tu_hx, tu_hy, b) end
+```
+
+The panel's goal line says the same in words (`First choose: THERMAL TAP`), and the frame goes away when the tool is right, because then it has nothing more to say. For the mouse the arrow also points at the buttons at the side of the map, and in a menu at the row. `hand(x, y, direction)` draws one white sprite with its hotspot at the tip, so to point at something is to draw at it.
+
 **What the game has to do for it** is little: no random disasters, no monthly advice that contradicts the panel, and no month at all before there is a power plant, or a slow reader would find a colony in a bad mood. Each is a test of `tu_on` in the function concerned.
 
 Chapter 16 has the test that plays it.

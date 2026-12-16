@@ -133,7 +133,8 @@ function lang_load_fr()
 
     MSG_LEVI = "LÉVIATHAN en approche\194\160! Tourelles au bord\194\160!"
     MSG_QUAKE = { "SÉISME SOUS-MARIN\194\160! Des brèches inondent le dôme\194\160!", "SÉISME\194\160! Des incendies ravagent la colonie\194\160!",
-                  "SÉISME\194\160! Des incendies ravagent la colonie\194\160!", "SECOUSSE\194\160! Des poches de gaz s'échappent dans la colonie\194\160!" }
+                  "SÉISME\194\160! Des incendies ravagent la colonie\194\160!", "SECOUSSE\194\160! Des poches de gaz s'échappent dans la colonie\194\160!", 
+                     "SECOUSSE\194\160! Des racines percent le sol\194\160!" }
     MSG_METEOR = "PLUIE DE MÉTÉORES en approche\194\160! Bouclier au maximum\194\160!"
     MSG_ERUPT = "ÉRUPTION VOLCANIQUE\194\160! Des bombes de lave pleuvent sur le dôme\194\160!"
     MSG_PIRATE = "RAID PIRATE\194\160! Des vaisseaux hostiles approchent de l'anneau\194\160!"
@@ -141,17 +142,23 @@ function lang_load_fr()
     MSG_CAVEIN = "ÉBOULEMENT\194\160! Des rochers tombent sur le dôme\194\160!"
     MSG_CRAWL = "RAMPANTS\194\160: ils escaladent les parois de la caverne\194\160!"
     MSG_GAS = "FUITE DE GAZ\194\160! Des spores toxiques envahissent la colonie\194\160!"
+    MSG_BURRS = "PLUIE DE BARDANES\194\160! Des graines épineuses pleuvent sur le dôme\194\160!"
+    MSG_TRAPS = "GOBE-MOUCHES\194\160! Les plantes ont sorti leurs racines et arrivent\194\160!"
+    MSG_VINES = "LIANES ÉTRANGLEUSES\194\160! Elles avancent sous terre vers le dôme\194\160!"
+    MSG_BLOOM = "FLORAISON\194\160! Des champignons poussent dans la colonie\194\160: coupez-les vite\194\160!"
+    TXT_VINE = "Liane étrangleuse"
     MSG_FLARE_SOFT = "ÉRUPTION SOLAIRE\194\160! Le bouclier a encaissé le pire."
     MSG_FLARE_HARD = "ÉRUPTION SOLAIRE\194\160! Production solaire divisée par deux pendant 4 mois."
     MSG_FLARE_OVER = "Éruption solaire terminée. Panneaux à pleine puissance."
     MSG_FIRE = { "Une canalisation a éclaté\194\160: inondation dans la colonie\194\160!", "Un incendie industriel s'est déclaré\194\160!",
-                 "Un incendie industriel s'est déclaré\194\160!", "Une poche de gaz a explosé dans les ateliers\194\160!" }
+                 "Un incendie industriel s'est déclaré\194\160!", "Une poche de gaz a explosé dans les ateliers\194\160!", 
+                     "Quelque chose a pris racine dans les ateliers\194\160!" }
     MSG_THREAT_OVER = "Menace écartée. Vérifiez les dégâts."
 
     TXT_I_OUT = "HORS DU DÔME"
     TXT_I_OUT2 = "Agrandir le dôme pour bâtir."
     TXT_I_NEXT = "Agrandissement\194\160: "
-    TXT_DMG = { "INONDATION\194\160!", "EN FEU\194\160!", "EN FEU\194\160!", "GAZ TOXIQUE\194\160!" }
+    TXT_DMG = { "INONDATION\194\160!", "EN FEU\194\160!", "EN FEU\194\160!", "GAZ TOXIQUE\194\160!", "ENVAHI\194\160!" }
     TXT_I_LAND = "Valeur "
     TXT_I_POLL = "  Pollution "
     TXT_I_HEALTH = "Santé "
@@ -224,30 +231,35 @@ function lang_load_fr()
 
     EV_NAME = { "LÉVIATHAN", "SÉISME", "PLUIE DE MÉTÉORES", "RAID PIRATE",
                 "ÉRUPTION SOLAIRE", "ÉRUPTION VOLCANIQUE", "VERS DE MAGMA", "INCENDIE",
-                "ÉBOULEMENT", "RAMPANTS", "FUITE DE GAZ" }
+                "ÉBOULEMENT", "RAMPANTS", "FUITE DE GAZ", 
+                     "PLUIE DE BARDANES", "GOBE-MOUCHES", "LIANES", "FLORAISON" }
 
-    -- -------------------------------------------------------- the four sites
-    BIOME_NAME   = { "FOSSE ABYSSALE", "HAUTE ORBITE", "LUNE DE BRAISE", "GOUFFRE PROFOND" }
-    BIOME_SHORT  = { "ABYSSE", "ORBITE", "BRAISE", "GOUFFRE" }
-    BIOME_DOME   = { "DÔME BULLE", "ANNEAU BOUCLIER", "DÔME THERMIQUE", "DÔME CAVERNE" }
+    -- -------------------------------------------------------- the five sites
+    BIOME_NAME   = { "FOSSE ABYSSALE", "HAUTE ORBITE", "LUNE DE BRAISE", "GOUFFRE PROFOND", "JUNGLE VERTE" }
+    BIOME_SHORT  = { "ABYSSE", "ORBITE", "BRAISE", "GOUFFRE", "JUNGLE" }
+    BIOME_DOME   = { "DÔME BULLE", "ANNEAU BOUCLIER", "DÔME THERMIQUE", "DÔME CAVERNE", "DÔME SERRE" }
     BIOME_DESC1  = { "Une bulle sous pression au fond de la mer, à 3 km.",
                      "Un anneau orbital tenu par un champ de force.",
                      "Un dôme refroidi sur une lune de roche en fusion.",
-                     "Une voûte de verre dans un gouffre de pierre ardente." }
+                     "Une voûte de verre dans un gouffre de pierre ardente.", 
+                     "Un jardin de verre sur un monde vert, presque chez nous." }
     BIOME_DESC2  = { "Prises thermiques puissantes. Champs de nodules lents.",
                      "Panneaux solaires faibles mais propres. Gare aux éruptions.",
                      "Centrales géo chaudes et sales. L'air est rare.",
-                     "Capteurs cristal propres mais faibles. Spores à foison." }
+                     "Capteurs cristal propres mais faibles. Spores à foison.", 
+                     "Vent propre, air à volonté. Mais ici, tout pousse." }
     BIOME_THREAT = { "Menaces\194\160: léviathans, séismes, brèches dans la coque.",
                      "Menaces\194\160: pluies de météores, pirates, éruptions solaires.",
                      "Menaces\194\160: éruptions, vers de magma, séismes.",
-                     "Menaces\194\160: éboulements, rampants, fuites de gaz, secousses." }
-    POWER_NAME = { "PRISE THERMIQUE", "PANNEAU SOLAIRE", "CENTRALE GÉO", "CAPTEUR CRISTAL" }
-    AIR_NAME   = { "CHAMP NODULES", "HYDROPONIE", "EXTRACTEUR D'O2", "POUMON À SPORES" }
+                     "Menaces\194\160: éboulements, rampants, fuites de gaz, secousses.", 
+                     "Menaces\194\160: bardanes, gobe-mouches, lianes et floraisons." }
+    POWER_NAME = { "PRISE THERMIQUE", "PANNEAU SOLAIRE", "CENTRALE GÉO", "CAPTEUR CRISTAL", "ÉOLIENNE" }
+    AIR_NAME   = { "CHAMP NODULES", "HYDROPONIE", "EXTRACTEUR D'O2", "POUMON À SPORES", "FILTRE À POLLEN" }
     AIR_DESC   = { "Des nodules séparent l'eau de mer en oxygène noir.",
                    "Des bacs sous verre changent la lumière en air.",
                    "Extrait l'oxygène de la roche\194\160: rare et chaud.",
-                   "Un champignon lumineux souffle de l'air en caverne." }
+                   "Un champignon lumineux souffle de l'air en caverne.", 
+                     "Aspire le bon air et laisse les spores dehors." }
 
     -- -------------------------------------------------------- title, site and game over screens
     TXT_TAGLINE = "UNE COLONIE SOUS VERRE"
@@ -271,8 +283,9 @@ function lang_load_fr()
     DEF_THREAT = { "Menaces\194\160: poissons-rasoirs, calmars, crabes et le KRAKEN.",
                    "Menaces\194\160: drones, pirates, météores et le CUIRASSÉ.",
                    "Menaces\194\160: guêpes, vers, lave, golems et le TITAN.",
-                   "Menaces\194\160: rampants, chauves-souris, rochers et la REINE." }
-    BOSS_NAME = { "Le KRAKEN", "Le CUIRASSÉ", "Le TITAN DE MAGMA", "La REINE MÈRE" }
+                   "Menaces\194\160: rampants, chauves-souris, rochers et la REINE.", 
+                     "Menaces\194\160: mouches-épines, amanites, souches et la MÈRE RACINE." }
+    BOSS_NAME = { "Le KRAKEN", "Le CUIRASSÉ", "Le TITAN DE MAGMA", "La REINE MÈRE", "La MÈRE RACINE" }
     TXT_D_WELCOME = ". Placez des TOURELLES au bord, là où pointent les flèches."
     TXT_D_WAVE = "VAGUE "
     TXT_D_IN = " dans "
@@ -320,6 +333,7 @@ function lang_load_fr()
     TXT_TU_END = "TERMINER ET GARDER LA COLONIE"
     TXT_TU_NEXT = { "A\194\160: continuer", "Entrée\194\160: continuer", "Cliquez ici\194\160: continuer" }
     TXT_TU_DONE = "C'EST FAIT\194\160!"
+    TXT_TU_TOOL = "Prenez d'abord\194\160: "
     TXT_TU_PAUSED = "EN PAUSE\194\160: augmentez la vitesse"
     TXT_TU_GRANT = "Le fonds de la colonie vous envoie des crédits."
     TXT_TU_BYE = "Le tutoriel est terminé\194\160: la colonie est à vous."

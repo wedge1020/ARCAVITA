@@ -4,7 +4,7 @@ builds a small town, speeds up, summons a leviathan, saves to slot 1, quits to
 the title and loads the save again. Prints the script and, on stderr, the
 cartridge frames worth a screenshot.
 
-    python3 tools/playscript.py [BIOME [EVENT [VIEW [plain]]]]     BIOME 0..3, EVENT = row of the DISASTERS menu,
+    python3 tools/playscript.py [BIOME [EVENT [VIEW [plain]]]]     BIOME 0..4, EVENT = row of the DISASTERS menu,
                                                           VIEW iso (default) or top (switches the view in the START menu),
                                                           plain: for bin/ARCAVITA.v32 (see below)
     v32sim --turbo -x -r -M card.memc --max-frames=N \\

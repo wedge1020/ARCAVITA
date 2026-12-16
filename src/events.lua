@@ -123,6 +123,7 @@ function fl_spawn()
 end
 
 function fl_update()
+    if fl_flash <= 0 and fl_rain <= 0 and fl_live <= 0 then return end
     if fl_flash > 0 then fl_flash = fl_flash - 1 end
     if fl_rain > 0 then
         fl_rain = fl_rain - 1
@@ -275,7 +276,9 @@ function enemy_kill(k, by_turret)
             if md_waves then return end
             if kind == EK_LEVI or kind == EK_WORM or kind == EK_PIRATE then
                 snd(snd_boom)
-                say(BOUNTY_NAME[kind] .. TXT_BOUNTY .. fmt_cr(bounty) .. ".", 4)
+                local who = BOUNTY_NAME[kind]
+                if kind == EK_WORM and biome == B_WILDS then who = TXT_VINE end
+                say(who .. TXT_BOUNTY .. fmt_cr(bounty) .. ".", 4)
             end
         end
     end
@@ -312,7 +315,7 @@ function enemy_lift(k)
         if alt > 90 then alt = 90 end
         alt = alt + 4
     elseif kind >= EK_SWARM then
-        alt = DF_ALT[(kind - EK_SWARM) * 4 + biome]
+        alt = DF_ALT[(kind - EK_SWARM) * BIOME_COUNT + biome]
     end
     return alt * 5 // 4
 end
@@ -450,21 +453,25 @@ function event_start(ev)
             spawn_ring_point(dome_px() + 380 + j * 20)
             local k = enemy_new(EK_PIRATE, rnd_px, rnd_py, 8 + p // 1500)
         end
-    elseif ev == EV_WORMS then
-        say(MSG_WORMS, 3)
+    elseif ev == EV_WORMS or ev == EV_VINES then
+        if ev == EV_VINES then say(MSG_VINES, 3) else say(MSG_WORMS, 3) end
         local n = clamp(2 + p // 1500, 2, 5)
         for j = 1, n do
             spawn_ring_point(dome_px() + 160 + j * 30)
             local k = enemy_new(EK_WORM, rnd_px, rnd_py, 25 + p // 300)
         end
         shake_t = 40
-    elseif ev == EV_CAVEIN then
-        say(MSG_CAVEIN, 3)
+    elseif ev == EV_CAVEIN or ev == EV_BURRS then
         spawn_left = clamp(10 + p // 250, 10, 34)
         spawn_timer = 30
-        shake_t = 50
-    elseif ev == EV_CRAWL then
-        say(MSG_CRAWL, 3)
+        if ev == EV_BURRS then
+            say(MSG_BURRS, 3)
+        else
+            say(MSG_CAVEIN, 3)
+            shake_t = 50
+        end
+    elseif ev == EV_CRAWL or ev == EV_TRAPS then
+        if ev == EV_TRAPS then say(MSG_TRAPS, 3) else say(MSG_CRAWL, 3) end
         local n = clamp(6 + p // 500, 6, 14)
         local a0 = math.random(0, 255)
         for j = 1, n do
@@ -473,8 +480,8 @@ function event_start(ev)
             local k = enemy_new(EK_CRAWL, DOME_CX + cosb(a) * d // 1024, DOME_CY + sinb(a) * d // 1024, 4)
             if k > 0 then e_a[k] = j * 7 end
         end
-    elseif ev == EV_GAS then
-        say(MSG_GAS, 3)
+    elseif ev == EV_GAS or ev == EV_BLOOM then
+        if ev == EV_BLOOM then say(MSG_BLOOM, 3) else say(MSG_GAS, 3) end
         shake_t = 20
         local gi = random_building(0)
         if gi > 0 then
@@ -533,7 +540,7 @@ end
 -- ------------------------------------------------------------ per frame
 function spawn_projectile()
     local kind = EK_METEOR
-    if event_kind == EV_CAVEIN then kind = EK_ROCK elseif event_kind == EV_ERUPT then kind = EK_LAVA end
+    if event_kind == EV_CAVEIN or event_kind == EV_BURRS then kind = EK_ROCK elseif event_kind == EV_ERUPT then kind = EK_LAVA end
     spawn_rain(kind)
 end
 

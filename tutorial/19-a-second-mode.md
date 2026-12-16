@@ -9,7 +9,7 @@ BUILD is a colony builder with disasters. DEFEND is a tower defence with a colon
 - [Switches, not modes](#switches-not-modes)
 - [The governor](#the-governor)
 - [A wave is a plan](#a-wave-is-a-plan)
-- [Four new attackers, sixteen pictures](#four-new-attackers-sixteen-pictures)
+- [Four new attackers, twenty pictures](#four-new-attackers-twenty-pictures)
 - [Outside the dome](#outside-the-dome)
 - [The core](#the-core)
 - [Sixty guns and twenty-four attackers](#sixty-guns-and-twenty-four-attackers)
@@ -59,6 +59,18 @@ The player's guns need no corridor here. `net_update` marks them as connected af
 
 `wv_plan(n)` fills up to four groups (a kind and a number) and up to three directions from a budget that grows with `n`. Every fifth wave has a commander; the others take turns: the many, the many with shooters, something from above, the heavy ones. The plan is made when the last wave ends, so the banner can show what is coming and arrows on the ground from where. A tower defence in which the player cannot prepare is a reaction test.
 
+The arrows were wrong for a while, in a way the tests did not see and playing did: sometimes they never went away, three sets of them. The rule was "all sides of the wave, while anybody is still to arrive". From wave 12 there are three sides, only so many attackers fit in the field at once, and the others wait outside until there is room, so "still to arrive" was most of the wave. A side that had sent its last one kept its arrows, and so did every side when only falling rocks were left, which come from no side.
+
+Now every attacker gets its side when the plan is made (`wv_sl`, how many are still to come from each), and each side has its own clock:
+
+```lua
+-- src/defend.lua
+    wv_sl[s] = wv_sl[s] - 1
+    if wv_sl[s] > 0 then wv_sa[s] = WV_ARROW else wv_sa[s] = min_i(wv_sa[s], 60) end
+```
+
+An arrival lights its side for four seconds, and the last one for one more second. And the two meanings look different: a forecast is one amber arrow that stands still, an arrival is three red ones that run. **A sign that is always there says nothing**, even when it is right.
+
 The random numbers of the plan are its own:
 
 ```lua
@@ -73,9 +85,9 @@ They start from a seed that is saved, so a loaded game has the same wave coming 
 
 A wave ends when everybody in it has fallen. The old attackers gave up and left after half a minute; a wave's do not, or a player could win by waiting. If a wave holds out for a minute after its last arrival the next one starts counting down anyway.
 
-## Four new attackers, sixteen pictures
+## Four new attackers, twenty pictures
 
-The swarm, the brute, the spitter and the commander are four kinds (`EK_SWARM` to `EK_BOSS`) with one set of rules each, and every site draws them its own way: the swarm is razor fish, drones, wasps or bats. `df_region(kind, clock)` picks the picture from a table by the biome. Four state machines, sixteen sprites, and each site has its own cast.
+The swarm, the brute, the spitter and the commander are four kinds (`EK_SWARM` to `EK_BOSS`) with one set of rules each, and every site draws them its own way: the swarm is razor fish, drones, wasps, bats or thornflies. `df_region(kind, clock)` picks the picture from a table by the biome. Four state machines, twenty sprites, and each site has its own cast.
 
 They fit the old update as one `else`: `update_enemy` has a branch for each old kind and calls `df_enemy` for the rest. `DEF_HIT` (chapter 11) got four columns, which is why the number of columns is now a constant.
 
@@ -102,9 +114,11 @@ In BUILD there are a few guns and a few attackers, and a gun with nothing in ran
 
 On that wave 71 of 400 frames had been over the budget and 14 were after it. The level pips of the governor's buildings, which tell the player nothing, were another 4% of a frame.
 
+It was not enough. Around wave 15 it was still choppy to play, and chapter 14 tells the second round: what was left, and what the game does when a wave does not fit at all.
+
 ## Balancing with a bot
 
-Nobody can play twenty waves in four places after every change of a number. A bot can. A copy of the cartridge gets one more file: a loop that runs the simulation thirty times a frame without drawing, and a few lines that place guns. It writes a line a wave into a free part of the memory card, and a script outside reads the card. Twenty waves take about fifteen seconds.
+Nobody can play twenty waves in five places after every change of a number. A bot can. A copy of the cartridge gets one more file: a loop that runs the simulation thirty times a frame without drawing, and a few lines that place guns. It writes a line a wave into a free part of the memory card, and a script outside reads the card. Twenty waves take about fifteen seconds.
 
 (`tools/balance.py` does all of this; the bots are in `tools/balance_bot.lua`, which is never part of the game.)
 

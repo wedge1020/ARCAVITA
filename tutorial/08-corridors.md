@@ -28,6 +28,32 @@ Start at the hub, visit its four neighbours, then theirs, and so on. A breadth-f
 
 ```lua
 -- src/map.lua
+function net_walk(head, tail)
+    local g = net_gen
+    local r2 = dome_r2
+    while head < tail do
+        local i = net_queue[head]
+        head = head + 1
+        for k = 1, 4 do
+            local n = i - MAP_W
+            if k == 2 then n = i + 1 elseif k == 3 then n = i + MAP_W elseif k == 4 then n = i - 1 end
+            if m_conn[n] ~= g then
+                local t = m_type[n]
+                if t ~= T_EMPTY and t ~= T_RUBBLE and m_d2[n] <= r2 then
+                    m_conn[n] = g
+                    if t == T_CORR then
+                        net_queue[tail] = n
+                        tail = tail + 1
+                    end
+                end
+            end
+        end
+    end
+end
+```
+
+```lua
+-- src/map.lua
 function net_update()
     net_gen = net_gen + 1
     if net_gen > 1000000 then
@@ -35,42 +61,15 @@ function net_update()
         for i = 1, MAP_N do m_conn[i] = 0 end
     end
     local g = net_gen
-    local head = 1
-    local tail = 1
     local start = hub_y * MAP_W + hub_x + 1
     m_conn[start] = g
     net_queue[1] = start
-    tail = 2
-    while head < tail do
-        local i = net_queue[head]
-        head = head + 1
-        local x = (i - 1) % MAP_W
-        local y = (i - 1) // MAP_W
-        -- four neighbours
-        for k = 0, 3 do
-            local nx = x
-            local ny = y
-            if k == 0 then ny = y - 1 elseif k == 1 then nx = x + 1
-            elseif k == 2 then ny = y + 1 else nx = x - 1 end
-            if nx >= 0 and ny >= 0 and nx < MAP_W and ny < MAP_H then
-                local n = ny * MAP_W + nx + 1
-                if m_conn[n] ~= g then
-                    if m_type[n] == T_CORR and m_d2[n] <= dome_r2 then
-                        m_conn[n] = g
-                        net_queue[tail] = n
-                        tail = tail + 1
-                    else
-                        net_mark_neighbour(n)
-                    end
-                end
-            end
-        end
-    end
+    net_walk(1, 2)
     net_dirty = false
 end
 ```
 
-The four-neighbour step is a small `if k == 0 ... elseif` chain, because a table of offsets (`{0, -1}, {1, 0}, ...`) would be four allocations or four more arrays to read; the chain compiles to a few compares and no memory traffic. A tile that is already marked with this walk's number (`m_conn[n] ~= g` is false) is skipped, which is what makes the walk visit each tile once.
+The neighbours are found from the index alone: up and down are `MAP_W` away, left and right 1. That needs no `x` and `y` and no test for the map's edge, because the largest dome ends before it, and inside the dome is the only place where the walk goes. (The first version did have all four tests, and cost about half as much again.) A tile that is already marked with this walk's number (`m_conn[n] ~= g` is false) is skipped, which is what makes the walk visit each tile once.
 
 ## The generation counter
 
@@ -89,23 +88,34 @@ This trick, marking with a number instead of a flag, shows up in many places whe
 
 ## Buildings that touch the network
 
-A neighbour that is not a corridor is handed to `net_mark_neighbour`, which marks it connected if it is a building (anything but empty, corridor and rubble) inside the dome:
+The walk marks every building next to a connected corridor (anything but empty ground and rubble, inside the dome), and puts only the corridors in the queue: `if t == T_CORR` is inside the mark, not around it. So a building is connected but does not extend the network. A corridor whose only link to the hub is through a building is not connected, and the player can see it blink.
+
+## Dirty, and rebuild at the next step
+
+A walk costs one pass over all connected corridors. In a small colony that is nothing. In a large one it was measured, much later, at **two thirds of a frame**, and by then a wave of attackers (chapter 19) could knock down several buildings in a second, each of them a walk and each walk a late frame.
+
+The walk is only needed when something can be *cut off*, and only a corridor can do that. So `tile_set` asks what happened:
+
+- A corridor is gone (or the hub is set): `net_dirty = true`, and the next simulation step walks the network once, however many went.
+- Anything else has appeared or gone: the other tiles keep their link, and the tile itself is linked if one of its neighbours is.
+- A new corridor is linked in the same way, and then the walk starts *from it*, with the rest of the network already marked: it goes on only into what had been cut off.
 
 ```lua
 -- src/map.lua
-function net_mark_neighbour(n)
-    local t = m_type[n]
-    if t ~= T_EMPTY and t ~= T_CORR and t ~= T_RUBBLE and m_d2[n] <= dome_r2 then
-        m_conn[n] = net_gen
+function net_link(i, t)
+    m_conn[i] = 0
+    if t == T_EMPTY or t == T_RUBBLE or m_d2[i] > dome_r2 then return end
+    if (md_ai and t >= T_REPAIR and DF_OWN[t + 1] == 1) or gv_linked(i) then
+        m_conn[i] = net_gen
+        if t == T_CORR then
+            net_queue[1] = i
+            net_walk(1, 2)
+        end
     end
 end
 ```
 
-It marks and does not queue, so a building is connected but does not extend the network. A corridor whose only link to the hub is through a building is not connected, and the player can see it blink.
-
-## Dirty, and rebuild at the next step
-
-A walk costs one pass over all connected corridors, a few thousand operations. That is fine once, wasteful ten times in a frame. When the player holds A and drags, the map changes on several consecutive frames, and a fire can change several tiles in one. So `tile_set` does not walk. It only sets `net_dirty = true`, and the simulation step, once per frame, does:
+(`md_ai` is DEFEND, where the player's guns need no corridor.) What is left for the simulation step is one line, next to the two lists that are made once for a colony:
 
 ```lua
 -- src/sim.lua
@@ -117,7 +127,7 @@ function sim_step()
     if net_dirty then net_update() end
 ```
 
-A drag of ten corridor pieces over ten frames costs ten walks in the worst case, and a burst of changes inside one frame costs one. The same flag pattern is used for the turret list. Note the order: the turret and pip lists are rebuilt even while the game is paused (`speed == 0`), so a gun built on pause appears at once, but the network is not, so the "connected" markers shown while paused can be one change behind. The player does not see this, because the change is applied the moment the game resumes, but it is a place to look if a test about connectivity at speed 0 fails.
+A drag of ten corridor pieces costs ten short looks, and a burst of losses inside one frame one walk. Note the order: the turret and pip lists are rebuilt even while the game is paused (`speed == 0`), but the network is not walked, so the "connected" markers shown after a corridor was taken away on pause can be one change behind. The player does not see this, because the change is applied the moment the game resumes, but it is a place to look if a test about connectivity at speed 0 fails.
 
 ## Autotiling: a mask of four bits
 
