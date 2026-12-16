@@ -4,6 +4,14 @@ A colony builder for the Vircon32 console, written in Lua for **v32lua**. Build 
 places, keep it breathing and powered, and defend the dome. The colony is drawn **isometrically** (SimCity 2000 style); the
 original top-down view is one menu item away.
 
+<p align="center"><img src="images/wilds.png" width="640" alt="A large colony under its dome in the Verdant Wilds"><br>
+<em>BUILD in the Verdant Wilds: a town of 3,500 under a greenhouse dome.</em></p>
+
+| | |
+|:---:|:---:|
+| <img src="images/defend.png" width="400" alt="Two dreadnoughts at the dome in High Orbit"><br>*DEFEND in High Orbit: wave 20 and its two dreadnoughts* | <img src="images/two-players.png" width="400" alt="Two numbered cursors in a colony on the Ember Moon"><br>*Two players, two cursors, one colony on the Ember Moon* |
+| <img src="images/seaquake.png" width="400" alt="Plumes of bubbles round the dome in the Abyssal Trench"><br>*A seaquake in the Abyssal Trench lets out the gas under the sea floor* | <img src="images/overhead.png" width="400" alt="The Deep Chasm from above with the network overlay"><br>*The overhead view in the Deep Chasm, with the network overlay* |
+
 There are two game modes, one under the other on the site screen: **UP / DOWN** (or a click) choose the mode, **LEFT / RIGHT** the site:
 
 | Mode | | What you do |
@@ -201,7 +209,7 @@ offered: `mode_set(MODE_SURVIVE)` gives the waves with every tool; it needs its 
 
 ## Two players
 
-Two people can build one colony, in BUILD or in DEFEND, on one screen. The last row of the title (**1 PLAYER** / **2 PLAYERS**) opens a screen
+Two people can build one colony, in BUILD or in DEFEND, on one screen. The third row of the title (**1 PLAYER** / **2 PLAYERS**) opens a screen
 where each player presses a button on the device to play with: **gamepad 1**, **gamepad 2** (the emulator's slots 1 and 2), or the **keyboard and the mouse**,
 which go together to one player. The first to press is player 1. It holds for new and for loaded colonies until the console is switched off; nothing about it is saved,
 so any colony can be played by one or by two. With one player everything is as before: gamepad 1, keyboard and mouse together.
@@ -510,6 +518,9 @@ disk: leave it. `bin/` and `obj/` are not in git, but old files there keep their
   a building that falls, or is built, no longer walks the whole corridor network (two thirds of a frame, and several could fall in one second),
   scans the map for guns and upgrades or resets every gun's clock; the dome grows in half the time; the governor looks for a place in
   smaller steps; `isqrt` uses the console's own power function; the mouse's side buttons are drawn from one sprite.
+* **The seaquake's gas** (`gb_*` in `events.lua`, `draw_gas` in `render.lua`): seven vents round the dome, 84 sprites (swarms of bubbles and single ones, `R_PLUME_*`, `R_GASBIG`) whose places
+  follow from their age, for about five seconds. It is for the eye only.
+* **Scales are passed as integers** (`fl_glow`, `tesla_glow`): in integer mode a float given to a parameter is cut, so 0.4 arrives as 0.
 * **30 pictures a second when it is needed** (`src/pace.lua`). When frames run over (three in quick succession, or one in twenty for a while), the work is laid out over
   two: one frame does two steps of the simulation, the next only draws. The game keeps its speed (a step is still a sixtieth of a second), the buttons are read in every frame, and
   the picture comes 30 times a second, evenly, until there has been room for 60 again for three seconds (`PF_FIT`, `PF_CALM`). Menus are always at 60. `PF_AUTO = false`

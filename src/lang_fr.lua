@@ -265,7 +265,7 @@ function lang_load_fr()
     TXT_TAGLINE = "UNE COLONIE SOUS VERRE"
     TXT_T_ITEMS = { "NOUVELLE COLONIE", "CONTINUER", "TUTORIEL", "COMMENT JOUER" }
     TXT_S_CHOOSE = "CHOISISSEZ UN SITE"
-    -- one or two players (players.lua): the title's last row and the screen it opens (the boxes are 206 pixels wide)
+    -- one or two players (players.lua): the title's third row and the screen it opens (the boxes are 206 pixels wide)
     TXT_T_PL = { "1 JOUEUR", "2 JOUEURS" }                               -- BIOS font: 20 characters
     TXT_P_TITLE = "COMBIEN DE JOUEURS\194\160?"
     TXT_P_DESC = { "Un curseur\194\160: manette, clavier et souris le déplacent ensemble.",
@@ -528,7 +528,7 @@ function lang_load_fr()
             "BOUTONS|MENU, BÂTIR, INFOS, CALQUE, VUE, PAUSE, ROT. < > (vue ISO), ZOOM + -.",
         },
         {
-            "À deux, on bâtit une colonie sur un seul écran\194\160: dernière ligne du titre. Chaque joueur appuie ensuite sur une manette (emplacements 1 et 2 de l'émulateur), ou sur le clavier ou la souris, qui vont ensemble à un seul joueur.",
+            "À deux, on bâtit une colonie sur un seul écran\194\160: 1 JOUEUR, sur l'écran titre, le change. Chaque joueur appuie ensuite sur une manette (emplacements 1 et 2 de l'émulateur), ou sur le clavier ou la souris, qui vont ensemble à un seul joueur.",
             "#À CHACUN",
             "Un curseur avec une étiquette numérotée, 1 ou 2, et un outil\194\160: les mêmes numéros sont sur la barre d'outils.",
             "#EN COMMUN",

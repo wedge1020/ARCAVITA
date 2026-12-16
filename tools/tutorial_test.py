@@ -192,14 +192,14 @@ ROWN = ['', 'WELCOME', 'CURSOR', 'CORRIDORS', 'POWER', 'AIR', 'HOMES', 'WORK', '
 
 
 def title(s):
-    """from the title to the first lesson: the third row"""
+    """from the title to the first lesson: the fourth row"""
     for _ in range(lang): s.cmd('gamepad 0 right'); s.run(3); s.cmd('gamepad 0 right'); s.run(5)
     if isinstance(s, Mouse):
         s.cmd('mouse move 1 1'); s.run(4)
-        s.at(320, 182 + 2 * 26 + 8)
+        s.at(320, 182 + 3 * 22 + 8)
         s.shot('title'); s.click()
     else:
-        s.tap('down'); s.tap('down')
+        s.tap('down'); s.tap('down'); s.tap('down')
         s.shot('title'); s.ok()
     s.run(20)
 
@@ -332,7 +332,7 @@ def menus():
         check('the options menu is back to 14 rows', s.g('menu_sel') == 14)
         s.tap('a'); s.run(10)
         check('the title', s.g('gs') == 0); s.shot('title_after')
-        s.tap('down'); s.tap('down'); s.tap('a'); s.run(20)
+        s.tap('down'); s.tap('down'); s.tap('down'); s.tap('a'); s.run(20)
         check('the tutorial can be played again, from the start', s.on('tu_on') and s.g('tu_step') == 1 and s.tile(23, 17) == 0)
         s.tap('start')
         for _ in range(6): s.tap('down')

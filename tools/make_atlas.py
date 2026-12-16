@@ -789,6 +789,21 @@ add('ARROW', 16, 16, arrow, 8, 8)
 def bubble():
     col('#e8ffff', 0.8); cx.set_line_width(1); cx.arc(3, 3, 2.3, 0, 6.3); cx.stroke()
 add('BUBBLE', 6, 6, bubble, 3, 3)
+def glossy(x, y, r, a=1.0):                             # a bubble with a rim, a little body and a highlight
+    rg = cairo.RadialGradient(x, y, r * 0.2, x, y, r)
+    rg.add_color_stop_rgba(0, 0.75, 0.95, 1, 0.10 * a); rg.add_color_stop_rgba(0.75, 0.75, 0.95, 1, 0.28 * a); rg.add_color_stop_rgba(1, 0.9, 1, 1, 0.75 * a)
+    cx.set_source(rg); cx.arc(x, y, r, 0, 6.3); cx.fill()
+    cx.set_source_rgba(0.93, 1, 1, 0.95 * a); cx.set_line_width(max(0.7, r * 0.14)); cx.arc(x, y, r - 0.4, 0, 6.3); cx.stroke()
+    if r > 1.6: circ(x - r * 0.35, y - r * 0.38, max(0.6, r * 0.2), '#ffffff', a)
+def gas_cloud(seed):                                    # a swarm of bubbles of a seaquake's gas (events.lua, gb_*): dense in the middle
+    def f():
+        import random
+        q = random.Random(seed); put = []
+        while len(put) < 34:
+            r = q.choice([1.1, 1.3, 1.6, 2.0, 2.4, 3.0, 4.2]); x = min(38 - r, max(2 + r, q.gauss(20, 7.5))); y = min(46 - r, max(2 + r, q.gauss(24, 10)))
+            if all((x - u) ** 2 + (y - v) ** 2 > (r + w) ** 2 * 0.8 for u, v, w in put): put.append((x, y, r))
+        for x, y, r in put: glossy(x, y, r)
+    return f
 def hand_arrow():                                       # the pointing arrow of the tutorial and the menus: white (the game tints it), its tip the hotspot
     pts = [(24.5, 11), (12.5, 1.8), (12.5, 7), (2, 7), (2, 15), (12.5, 15), (12.5, 20.2)]
     cx.move_to(*pts[0])
@@ -843,6 +858,9 @@ def pad_hint():
         col('#ffffff', 0.9); cx.set_line_width(1.6); cx.move_to(x0, y0); cx.line_to(x1 - ux * 2, y1 - uy * 2); cx.stroke()
         poly([(x1 + ux * 2.5, y1 + uy * 2.5), (x1 - ux * 2 - uy * 3.0, y1 - uy * 2 + ux * 3.0), (x1 - ux * 2 + uy * 3.0, y1 - uy * 2 - ux * 3.0)], '#ffffff', 1.0)
 add('PADHINT', 56, 28, pad_hint, 28, 14)
+
+for k in range(3): add('PLUME_%d' % k, 40, 48, gas_cloud(40 + k), 20, 24)
+add('GASBIG', 20, 20, lambda: glossy(10, 10, 9), 10, 10)
 
 # ---------------------------------------------------------------- DEFEND mode: its attackers (every site has its own look for
 # the same four kinds), the railgun, the mine and the beacon. Everything faces +x, like the older attackers.

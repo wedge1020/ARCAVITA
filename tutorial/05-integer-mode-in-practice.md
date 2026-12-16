@@ -59,7 +59,7 @@ function box(x, y, w, h)
 end
 ```
 
-`float(w) / 4` is a float division, because one operand is a float. The result goes to a float port, so it stays a float. The same idea draws a rotated gun: `ioports.gpu.angle = float(tur_ang[j]) / 1000.0`, where `tur_ang` is an integer in milliradians. The program keeps **integers** (an angle in thousandths) and converts at the last moment.
+`float(w) / 4` is a float division, because one operand is a float. The result goes to a float port, so it stays a float. **A parameter is an integer too.** This one hid two effects without a sign of it. A helper that draws a glow took its scale as a parameter, and was called with `0.4`: the compiler cuts it to `0` on the way in, the GPU draws a sprite of no size, and nothing complains. The glow of the solar flare's fireballs and the light on the tesla coils' heads had never been on the screen. It came out when a seaquake's bubbles, drawn with the same helper, did not show until they had grown to full size. The helper takes the scale in 256ths now and makes the float where it writes the port (`float(s * zm_q) / 1024.0`). The same idea draws a rotated gun: `ioports.gpu.angle = float(tur_ang[j]) / 1000.0`, where `tur_ang` is an integer in milliradians. The program keeps **integers** (an angle in thousandths) and converts at the last moment.
 
 A drawing call such as `ioports.gpu.region = id` takes an integer directly; `rectfill`, `spr`, `print`, `btn` and the like go through a float bridge that is exact up to 2^24 (16,777,216), far above anything on a 640 by 360 screen.
 

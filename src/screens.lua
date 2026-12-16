@@ -1,6 +1,6 @@
 -- Arcavita: title, biome choice, load screen, help and game over.
 
--- The title's menu: 1 new colony, 2 continue, 3 tutorial, 4 how to play, 5 one or two players (devices.lua has the clicks)
+-- The title's menu: 1 new colony, 2 continue, 3 one or two players, 4 tutorial, 5 how to play (devices.lua has the clicks)
 TITLE_N = 5
 TITLE_Y = 182
 TITLE_DY = 22
@@ -132,17 +132,17 @@ function title_update()
                 snd(snd_error)
             end
         elseif title_sel == 3 then
-            snd(snd_select)
-            tutorial_start()
-            return
-        elseif title_sel == 4 then
-            gs = GS_HELP
-            help_page = 1
-            snd(snd_select)
-        else
             players_open()
             snd(snd_select)
             return
+        elseif title_sel == 4 then
+            snd(snd_select)
+            tutorial_start()
+            return
+        else
+            gs = GS_HELP
+            help_page = 1
+            snd(snd_select)
         end
     end
     biome = title_biome
@@ -154,7 +154,7 @@ function title_update()
     for k = 1, TITLE_N do
         local y = TITLE_Y + (k - 1) * TITLE_DY
         local s = TXT_T_PL[pl_want]
-        if k < TITLE_N then s = TXT_T_ITEMS[k] end
+        if k < 3 then s = TXT_T_ITEMS[k] elseif k > 3 then s = TXT_T_ITEMS[k - 1] end
         if k == title_sel then
             col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 110)
             box(220, y - 2, 200, TITLE_DY)

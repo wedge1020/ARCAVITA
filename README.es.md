@@ -31,7 +31,7 @@ Basta el mando; también se pueden usar teclado y ratón. El progreso se guarda 
   vista, volumen, clic del ratón, teclado/ratón, **idioma**, salir).
 * Teclado: flechas o WASD, Intro/Espacio construye, **U** mejora, **M** abre las opciones, **Retroceso** vuelve, **Ctrl+S** guarda.
 * Ratón: la barra de botones a la derecha (MENÚ, OBRAS, INFO, CAPAS, VISTA, PAUSA, GIRO, ZOOM), clic izquierdo para construir.
-* **Dos jugadores**: la última fila del título. Cada uno pulsa un botón en lo que vaya a usar (mando 1, mando 2, o teclado y ratón juntos) y tiene su cursor
+* **Dos jugadores**: la tercera fila del título. Cada uno pulsa un botón en lo que vaya a usar (mando 1, mando 2, o teclado y ratón juntos) y tiene su cursor
   numerado y su herramienta; la vista es común y el zoom, manual. Los dos cursores no salen de la pantalla: para separarse más, aleja la vista.
 * Los **pasillos** llevan todo desde el **núcleo**; los **edificios** solo funcionan si tocan un pasillo enlazado con él.
   Las **zonas** (hábitat, talleres, mercados) crecen solas si hay demanda, energía, aire y valor del suelo.

@@ -96,6 +96,7 @@ function zm_reserve()
         zm_res = 160000
         if menu ~= MENU_NONE then zm_res = zm_res + 250000 end
         if fl_live > 0 or fl_flash > 0 then zm_res = zm_res + 240000 end
+        if gb_t > 0 then zm_res = zm_res + 120000 end
     end
 end
 

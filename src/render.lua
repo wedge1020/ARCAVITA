@@ -130,6 +130,7 @@ function draw_ambient(b)
             if amb_x[k] < 0 then amb_x[k] = amb_x[k] + 640 * 16 end
         else
             y = y - amb_v[k]
+            if gb_t > 0 then y = y - amb_v[k] * (GB_LEN - gb_t) // 40 end          -- (a seaquake's gas: draw_gas)
             if y < 0 then
                 y = y + 380 * 16
                 amb_x[k] = math.random(0, 639) * 16
@@ -527,7 +528,8 @@ function gun_tint(l)
 end
 
 -- The glow on a tesla coil's head (additive): a slow pulse, a bright flash for a few frames after a discharge.
-function tesla_glow(j, sx, sy, scale)
+function tesla_glow(j, sx, sy)
+    local s = 154 + tur_l[j] * 5                         -- (256ths: a float parameter is cut to an integer, see fl_glow)
     if tur_ang[j] > 0 then tur_ang[j] = tur_ang[j] - 1 end
     local a = 80 + sinb(anim * 5 + j * 30) // 24 + tur_ang[j] * 12
     ioports.gpu.blending("add")
@@ -535,8 +537,8 @@ function tesla_glow(j, sx, sy, scale)
     ioports.gpu.region = R_DGLOW
     ioports.gpu.x = sx
     ioports.gpu.y = sy
-    ioports.gpu.scaleX = scale * float(zm_q) / 4.0
-    ioports.gpu.scaleY = scale * float(zm_q) / 4.0
+    ioports.gpu.scaleX = float(s * zm_q) / 1024.0
+    ioports.gpu.scaleY = float(s * zm_q) / 1024.0
     ioports.gpu.draw("zoom")
     ioports.gpu.blending("alpha")
     col_white()
@@ -550,7 +552,7 @@ function draw_tile_extras()
         if sx > -20 and sx < SCREEN_W + 20 and sy > 0 and sy < PANEL_Y + 20 then
             local dk = tur_k[j]
             if dk == 4 then
-                tesla_glow(j, sx, sy, 0.6 + 0.02 * tur_l[j])
+                tesla_glow(j, sx, sy)
             else
                 if enemy_n == 0 then tur_ang[j] = tur_ang[j] + 6 end
                 if dk == 1 then ioports.gpu.region = R_GUN elseif dk == 2 then ioports.gpu.region = R_MGUN
@@ -1078,18 +1080,54 @@ function camera_update(snap)
     if pl_n == 2 then pl_camera(snap) elseif view_mode == VM_ISO then camera_update_iso(snap) else camera_update_top(snap) end
 end
 
+-- The seaquake's gas (events.lua has the state): at each vent a flash of light as it opens, then its bubbles. They shoot out, slow
+-- down, spread and grow as the pressure falls, and sway; in the last third of its life a swarm fades.
+function draw_gas()
+    if gb_t <= 0 then return end
+    ioports.gpu.texture = atlas
+    ioports.gpu.blending("add")
+    for n = 1, GB_VENTS do
+        local a = gb_t - (n - 1) * 4
+        if a > 0 and a < 50 then
+            w2s(gb_vx[n], gb_vy[n])
+            fl_glow(R_DGLOW, sc_x, sc_y - zm_s(a // 2), (30 + a * 2) * 6, 120, 225, 255, (50 - a) * 5)
+        end
+    end
+    ioports.gpu.blending("alpha")
+    for n = 1, GB_VENTS do
+        w2s(gb_vx[n], gb_vy[n])
+        local vx = sc_x
+        local vy = sc_y
+        if vx > -40 and vx < SCREEN_W + 40 and vy > 0 and vy < SCREEN_H + 260 then
+            for k = n, GB_N, GB_VENTS do
+                local a = gb_t - gb_d[k]
+                local l = gb_life[k]
+                if a > 0 and a < l then
+                    local up = (a * gb_v[k] + min_i(a, 14) * 34) // 16
+                    local al = 245
+                    if a * 3 > l * 2 then al = 245 * (l - a) * 3 // l end
+                    fl_glow(gb_r[k], vx + zm_s(gb_x[k] * a // 64 + sinb(a * 4 + k * 40) * 3 // 1024), vy - zm_s(up),
+                            gb_s[k] * min_i(a * 4 + 20, a + 60) // 7, 225, 250, 255, al)
+                end
+            end
+        end
+    end
+    col_white()
+end
+
 -- The solar flare's spectacle (events.lua has the state): streaks falling onto the dome, their bursts, then the flash
 -- over the whole map (the HUD is drawn after it, so it stays readable).
 FL_BA = { 0, 32, 64, 96, 128, 160, 192, 224 }          -- the burst's eight sparks: directions (256 to a turn)
 
--- One additive glow (region R_DGLOW or R_SPARK of the atlas) at (x, y) with the scale s.
+-- One additive glow (region R_DGLOW or R_SPARK of the atlas) at (x, y) with the scale s, in 256ths at 1x: in integer mode
+-- a parameter is an integer, and 0.4 passed as a scale arrives as 0.
 function fl_glow(reg, x, y, s, r, g, b, a)
     col(r, g, b, a)
     ioports.gpu.region = reg
     ioports.gpu.x = x
     ioports.gpu.y = y
-    ioports.gpu.scaleX = s
-    ioports.gpu.scaleY = s
+    ioports.gpu.scaleX = float(s * zm_q) / 1024.0
+    ioports.gpu.scaleY = float(s * zm_q) / 1024.0
     ioports.gpu.draw("zoom")
 end
 
@@ -1139,24 +1177,24 @@ function draw_flare()
                     ioports.gpu.draw("rotozoom")
                 end
                 ioports.gpu.blending("add")
-                fl_glow(R_DGLOW, hx, hy, 0.4 * z, 255, 140, 30, 200)
+                fl_glow(R_DGLOW, hx, hy, 102, 255, 140, 30, 200)
                 ioports.gpu.blending("alpha")
-                fl_glow(R_SPARK, hx, hy, 1.0 * z, 255, 245, 170, 255)
+                fl_glow(R_SPARK, hx, hy, 256, 255, 245, 170, 255)
                 ioports.gpu.blending("add")
-                fl_glow(R_DGLOW, hx, hy, 0.12 * z, 255, 255, 240, 255)
+                fl_glow(R_DGLOW, hx, hy, 31, 255, 255, 240, 255)
                 ioports.gpu.blending("alpha")
             else
                 -- it lands: a flash, a glow that spreads, and sparks flying out
                 local age = 10 - b
                 ioports.gpu.blending("add")
-                fl_glow(R_DGLOW, tx, ty, (0.45 + float(age) * 0.16) * z, 255, 160, 50, b * 24)
-                fl_glow(R_DGLOW, tx, ty, (0.3 + float(age) * 0.05) * z, 255, 245, 190, b * 26)
+                fl_glow(R_DGLOW, tx, ty, 115 + age * 41, 255, 160, 50, b * 24)
+                fl_glow(R_DGLOW, tx, ty, 77 + age * 13, 255, 245, 190, b * 26)
                 local d = (age + 1) * 4
                 for j = 1, 8 do
                     local dx = cosb(FL_BA[j]) * d // 1024
                     local dy = sinb(FL_BA[j]) * d // 1024
                     if view_mode == VM_ISO then dy = dy // 2 end
-                    fl_glow(R_SPARK, tx + zm_s(dx), ty + zm_s(dy), z * 1.3, 255, 225, 130, b * 25)
+                    fl_glow(R_SPARK, tx + zm_s(dx), ty + zm_s(dy), 333, 255, 225, 130, b * 25)
                 end
                 ioports.gpu.blending("alpha")
             end

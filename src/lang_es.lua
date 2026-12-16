@@ -263,7 +263,7 @@ function lang_load_es()
     TXT_TAGLINE = "UNA COLONIA BAJO EL CRISTAL"
     TXT_T_ITEMS = { "NUEVA COLONIA", "CONTINUAR", "TUTORIAL", "CÓMO JUGAR" }
     TXT_S_CHOOSE = "ELIGE UN LUGAR"
-    -- one or two players (players.lua): the title's last row and the screen it opens (the boxes are 206 pixels wide)
+    -- one or two players (players.lua): the title's third row and the screen it opens (the boxes are 206 pixels wide)
     TXT_T_PL = { "1 JUGADOR", "2 JUGADORES" }                               -- BIOS font: 20 characters
     TXT_P_TITLE = "¿CUÁNTOS JUGADORES?"
     TXT_P_DESC = { "Un cursor: lo mueven el mando, el teclado y el ratón.",
@@ -526,7 +526,7 @@ function lang_load_es()
             "BOTONES|MENÚ, OBRAS, INFO, CAPAS, VISTA, PAUSA, GIRO < > (vista ISO) y ZOOM + -.",
         },
         {
-            "Dos personas pueden construir una colonia en una pantalla: última fila del título. Después cada jugador pulsa un botón en un mando (ranuras 1 y 2 del emulador) o en el teclado o el ratón, que juntos son de un solo jugador.",
+            "Dos personas, una colonia y una pantalla: se elige en el título (1 JUGADOR). Después cada jugador pulsa un botón en un mando (ranuras 1 y 2 del emulador) o en el teclado o el ratón, que juntos son de un solo jugador.",
             "#DE CADA UNO",
             "Un cursor con una etiqueta numerada, 1 o 2, y una herramienta: los mismos números están en la barra.",
             "#DE LOS DOS",

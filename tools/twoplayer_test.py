@@ -94,8 +94,9 @@ class Sim:
         check(what + ': both cursors are on the screen', all(0 <= x < 640 and 24 <= y < 318 for x, y in q), str(q))
     def players(self, one, two):
         """title -> the players screen -> claims (functions that press the device's button) -> title"""
-        self.tap(0, 'up', 'a')
-        check('the last row of the title opens the players screen', self.g('gs') == 7, str(self.g('gs')))
+        while self.g('title_sel') != 3: self.tap(0, 'down')
+        self.tap(0, 'a')
+        check('the third row of the title opens the players screen', self.g('gs') == 7, str(self.g('gs')))
         self.shot('players0')
         self.tap(0, 'down', 'a')
         self.shot('players1'); one()
@@ -227,7 +228,7 @@ def pads():
     s.tap(1, 'down'); check('where both gamepads work', s.g('title_sel') == 2); s.tap(1, 'a', 'a'); s.run(30)
     check('the colony is loaded, for two', s.g('gs') == 4 and s.g('pl_n') == 2 and n == sum(s.tile(x, y) == 1 for y in range(36) for x in range(48)), str(s.g('gs')))
     s.seen('after loading'); s.shot('loaded')
-    s.tap(0, 'start', 'up', 'a'); s.run(20); s.tap(0, 'up', 'a', 'up', 'a')
+    s.tap(0, 'start', 'up', 'a'); s.run(20); s.tap(0, 'down', 'down', 'a', 'up', 'a')
     check('back to one player', s.g('gs') == 0 and s.g('pl_want') == 1, '%d %d' % (s.g('gs'), s.g('pl_want')))
     s.close()
 
@@ -290,7 +291,7 @@ def defend():
 def tutorial():
     s = Sim('tutorial')
     s.players(lambda: s.tap(0, 'a'), lambda: s.tap(1, 'a'))
-    s.tap(0, 'up', 'up', 'a'); s.run(30)
+    s.tap(0, 'down', 'a'); s.run(30)
     check('the tutorial runs, for one', s.on('tu_on') and s.g('pl_n') == 1, '%d' % s.g('title_sel')); s.shot('tutorial')
     s.close()
 

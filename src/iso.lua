@@ -461,7 +461,7 @@ function iso_gun(j)
         local reg = tur_rg[j]
         if reg == 0 then
             ioports.gpu.texture = atlas
-            tesla_glow(j, sx, sy, 0.6 + 0.02 * tur_l[j])
+            tesla_glow(j, sx, sy)
             ioports.gpu.texture = zm_itex
         else
             local an = tur_ang[j]

@@ -9,7 +9,7 @@
 -- the overlay, the info panels (they follow the one who asked), the messages, and the menus: whoever opens one works it.
 --
 -- The devices: gamepad 1, gamepad 2, or the keyboard and the mouse together (one player). Each player claims one on the players screen
--- (title, the last row) by pressing a button on it. With one player all but gamepad 2 play together, as ever.
+-- (title, the third row) by pressing a button on it. With one player all but gamepad 2 play together, as ever.
 --
 -- The camera keeps both cursors on the screen, and the zoom is the players' own business: a cursor that would leave the
 -- other one behind stops (pl_hold), and a zoom or a view in which the two would not fit is refused (pl_refuse).

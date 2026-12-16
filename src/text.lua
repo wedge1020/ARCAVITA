@@ -297,7 +297,7 @@ function lang_load_en()
     TXT_TAGLINE = "A COLONY UNDER GLASS"
     TXT_T_ITEMS = { "NEW COLONY", "CONTINUE", "TUTORIAL", "HOW TO PLAY" }            -- the title menu (BIOS font: 20 characters)
     TXT_S_CHOOSE = "CHOOSE A SITE"
-    -- one or two players (players.lua): the title's last row and the screen it opens (the boxes are 206 pixels wide)
+    -- one or two players (players.lua): the title's third row and the screen it opens (the boxes are 206 pixels wide)
     TXT_T_PL = { "1 PLAYER", "2 PLAYERS" }                               -- BIOS font: 20 characters
     TXT_P_TITLE = "HOW MANY PLAYERS?"
     TXT_P_DESC = { "One cursor: the gamepad, the keyboard and the mouse all move it.",
@@ -570,7 +570,7 @@ function lang_load_en()
             "BUTTONS|MENU, BUILD, INFO, LAYER, VIEW, PAUSE, TURN < > (ISO view) and ZOOM + -.",
         },
         {
-            "Two can build one colony, on one screen: the last row of the title. Each player then presses a button on a gamepad (slots 1 and 2 of the emulator) or on the keyboard or the mouse, which are one player's together.",
+            "Two can build one colony, on one screen: 1 PLAYER on the title changes it. Each player then presses a button on a gamepad (slots 1 and 2 of the emulator) or on the keyboard or the mouse, which are one player's together.",
             "#EACH PLAYER'S OWN",
             "A cursor with a numbered cap, 1 or 2, and a tool: the same numbers are on the tool strip.",
             "#SHARED",

@@ -145,8 +145,68 @@ function fl_update()
     end
 end
 
+-- ------------------------------------------------------------ the seaquake's gas (cosmetic only, the Abyssal Trench)
+-- The sea floor cracks open in GB_VENTS places round the dome and lets out the gas under it: a burst from each, dense at first and
+-- thinning out. What rises are swarms of small bubbles (a sprite of some thirty: R_PLUME_0 ..) and single big ones. The place of each is
+-- worked out from its age alone (draw_gas), so nothing is updated but one counter; the arrays are made at boot. The bubbles of
+-- the open water (draw_ambient) are swept up faster meanwhile.
+GB_VENTS = 7
+GB_N = 84            -- GB_VENTS * 12: for each vent nine swarms and three big bubbles
+GB_LEN = 330         -- frames from the first bubble to the last one's end
+gb_t = 0             -- frames since the quake (0: none)
+gb_vx = {}           -- the vents, world pixels
+gb_vy = {}
+gb_r = {}            -- per swarm: the sprite
+gb_d = {}            -- ... the frame it comes out
+gb_life = {}         -- ... how long it lasts
+gb_v = {}            -- ... how fast it rises, sixteenths of a pixel per frame
+gb_x = {}            -- ... how far it drifts to the side, pixels
+gb_s = {}            -- ... its size, sixteenths of the sprite's
+
+function gb_alloc()
+    for j = 1, GB_VENTS do
+        gb_vx[j] = 0
+        gb_vy[j] = 0
+    end
+    for k = 1, GB_N do
+        gb_r[k] = R_GASBIG
+        gb_d[k] = 0
+        gb_life[k] = 1
+        gb_v[k] = 0
+        gb_x[k] = 0
+        gb_s[k] = 16
+    end
+end
+
+function gb_start()
+    gb_t = 1
+    local a = math.random(0, 255)
+    for j = 1, GB_VENTS do
+        local b = a + j * 256 // GB_VENTS + math.random(-9, 9)
+        local r = dome_px() + math.random(14, 80)
+        gb_vx[j] = DOME_CX + cosb(b) * r // 1024
+        gb_vy[j] = DOME_CY + sinb(b) * r // 1024
+    end
+    for k = 1, GB_N do
+        local n = (k - 1) // GB_VENTS                        -- 0 .. 11: the how manieth of its vent
+        local d = n * 4
+        if n > 4 then d = 16 + (n - 4) * (n - 4) * 5 end     -- the first five at once, the others farther and farther apart
+        gb_r[k] = R_PLUME_0 + n % 3
+        gb_s[k] = math.random(13, 20)
+        if n % 4 == 3 then
+            gb_r[k] = R_GASBIG
+            gb_s[k] = math.random(9, 18)
+        end
+        gb_d[k] = (k - 1) % GB_VENTS * 4 + d + math.random(0, 3)      -- (the vents open one after the other)
+        gb_life[k] = math.random(80, 120)
+        gb_v[k] = math.random(22, 34)
+        gb_x[k] = math.random(-14, 14)
+    end
+end
+
 function events_alloc()
     fl_alloc()
+    gb_alloc()
     for k = 1, ENEMY_MAX do
         e_on[k] = false
         e_kind[k] = 0
@@ -186,6 +246,7 @@ function events_reset()
     spawn_timer = 0
     shake_t = 0
     fl_reset()
+    gb_t = 0
 end
 
 -- ------------------------------------------------------------ effects
@@ -429,6 +490,7 @@ function event_start(ev)
     elseif ev == EV_QUAKE then
         say(MSG_QUAKE[biome], 3)
         shake_t = 100
+        if biome == B_ABYSS then gb_start() end
         local n = 3 + p // 1200
         if n > 8 then n = 8 end
         for j = 1, n do
@@ -985,4 +1047,8 @@ function events_update()
     if shake_t > 0 then shake_t = shake_t - 1 end
     fx_update()
     fl_update()
+    if gb_t > 0 then
+        gb_t = gb_t + 1
+        if gb_t > GB_LEN then gb_t = 0 end
+    end
 end
