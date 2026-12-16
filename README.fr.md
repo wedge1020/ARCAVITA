@@ -31,6 +31,8 @@ La manette suffit ; clavier et souris sont possibles. La progression est sauvega
   clic souris, clavier/souris, **langue**, quitter).
 * Clavier : flèches ou WASD, Entrée/Espace construit, **U** améliore, **M** ouvre les options, **Retour arrière** revient, **Ctrl+S** sauvegarde.
 * Souris : la barre de boutons à droite (MENU, BÂTIR, INFOS, CALQUE, VUE, PAUSE, ROT., ZOOM), clic gauche pour construire.
+* **SURVIVRE** (bêta) : votre colonie, comme dans BÂTIR, sous les vagues de DÉFENDRE. Quatre minutes avant la première ; les canons ont besoin de couloirs, d'énergie et
+  d'entretien, et une colonie assiégée touche moins de la moitié des taxes.
 * **Deux joueurs** : la troisième ligne du titre. Chacun appuie sur ce qu'il va utiliser (manette 1, manette 2, ou clavier et souris ensemble) et a son curseur
   numéroté et son outil ; la vue est commune et le zoom manuel. Les deux curseurs restent à l'écran : pour s'éloigner plus, dézoomez.
 * Les **couloirs** portent tout depuis le **noyau** ; un **bâtiment** ne fonctionne que s'il touche un couloir relié au noyau.

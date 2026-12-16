@@ -4,16 +4,15 @@
 --   md_ai      the colony is run by the computer (the governor, gv_*): the player cannot zone, tax or expand
 --   md_waves   the attacks come in waves (wv_*) that grow without end, and the colony has a core (df_core) that fails
 --   tl_*       the tools of the strip and of the build menu
--- BUILD (easy) has neither, DEFEND (medium) has both. SURVIVE (hard), still to come, is md_waves without md_ai, with
--- every tool in its list: what it needs is there, MODE_N and the texts (MODE_NAME, MODE_DIFF, MODE_DESC) keep it off the
--- site screen until it has been balanced.
+-- BUILD (easy) has neither, DEFEND (medium) has both. SURVIVE (hard) is md_waves without md_ai: the player's own colony, with its
+-- taxes, upkeep, corridors and shortages, under the waves, and every tool in its list. What only it has starts with SV_.
 --
 -- Every global here starts with MODE_ / md_ / tl_ / DF_ / df_ / WV_ / wv_ / GV_ / gv_ / XT_ / xt_.
 
 MODE_BUILD = 0
 MODE_DEFEND = 1
 MODE_SURVIVE = 2
-MODE_N = 2                 -- the modes on offer: BUILD and DEFEND
+MODE_N = 3                 -- the modes on offer
 mode = MODE_BUILD
 md_ai = false
 md_waves = false
@@ -83,6 +82,7 @@ DF_UNL = { 4, 9, 3, 2, 5, 7 }
 df_core = 0
 df_kills = 0
 df_best = { 0, 0, 0, 0, 0 }   -- the most waves beaten at each site (on the card: save.lua, the settings)
+sv_best = { 0, 0, 0, 0, 0 }   -- ... in SURVIVE
 df_warn = 0                -- frames before the core's next warning
 df_flash = 0               -- frames the core's bar flashes
 df_secured = false         -- the goal has been reached in this game
@@ -92,6 +92,13 @@ WV_FIRST = 2700            -- frames before the first wave, between two waves, a
 WV_PAUSE = 1500
 WV_LONG = 3600
 WV_GROUPS = 4
+-- SURVIVE: a colony has to stand before the first wave and to earn its guns between two of them
+SV_FIRST = 14400           -- four minutes
+SV_PAUSE = 4800            -- after wave 1, SV_LESS less after each one more, down to SV_LEAST
+SV_LESS = 200
+SV_LEAST = 2400
+SV_TAX = 45                -- percent of the taxes that come in
+SV_FUND = 20000            -- credits at the start
 wv_n = 0                   -- the wave that is coming or being fought (1 ...)
 wv_on = false              -- it is being fought
 wv_t = 0                   -- counting down to it: frames left; being fought: frames since the last one arrived
@@ -225,6 +232,22 @@ function df_clear()
     xt_clear()
 end
 
+-- Frames before wave n: the first one, or the pause after the one before it
+function wv_pause(n)
+    if md_ai then
+        if n == 1 then return WV_FIRST end
+        return WV_PAUSE
+    end
+    if n == 1 then return SV_FIRST end
+    return max_i(SV_PAUSE - (n - 2) * SV_LESS, SV_LEAST)
+end
+
+-- The most waves beaten at site b in mode m, and a new one
+function wv_best(m, b)
+    if m == MODE_SURVIVE then return sv_best[b] end
+    return df_best[b]
+end
+
 -- A fresh DEFEND (or SURVIVE) game, after sim_new
 function df_new()
     df_core = DF_CORE
@@ -232,7 +255,7 @@ function df_new()
     df_secured = false
     wv_seed = math.random(1, 30000)
     wv_n = 1
-    wv_t = WV_FIRST
+    wv_t = wv_pause(1)
     wv_plan(1)
     if md_ai then
         credits = DF_FUND
@@ -240,6 +263,8 @@ function df_new()
         shield_max = 80
         shield = 80
         gv_new()
+    else
+        credits = SV_FUND
     end
 end
 
@@ -314,13 +339,13 @@ function wv_end(won)
         say(TXT_D_WAVE .. wv_n .. TXT_D_BEATEN .. fmt_cr(pay) .. ".", 4)
         snd(snd_select)
     end
-    if wv_n > df_best[biome] then
-        df_best[biome] = wv_n
+    if wv_n > wv_best(mode, biome) then
+        if mode == MODE_SURVIVE then sv_best[biome] = wv_n else df_best[biome] = wv_n end
         set_dirty = true
     end
     local last = wv_n
     wv_n = wv_n + 1
-    wv_t = WV_PAUSE
+    wv_t = wv_pause(wv_n)
     wv_plan(wv_n)
     unlock_check(true)
     if md_ai and last % DF_GROW == 0 and dome_r < DF_RADIUS_MAX then
@@ -1045,16 +1070,16 @@ function df_draw_banner()
     col_white()
 end
 
--- The top bar's two places that mean something else here: the wave (the date) and the core (the air)
-function df_draw_top()
+-- The top bar's places that are of this mode: the wave (where the date is) and the core, its icon at x and its bar w wide
+function df_draw_top(x, w)
     col_white()
     draw(R_IC_FOE, 6, 4)
-    draw(R_IC_CORE, 420, 4)
+    draw(R_IC_CORE, x, 4)
     if df_flash > 0 and (anim // 4) % 2 == 0 then
         col(255, 80, 60, 200)
-        box(436, 5, 50, 12)
+        box(x + 16, 5, w + 4, 12)
     end
-    bar(438, 7, 46, df_core, DF_CORE)
+    bar(x + 18, 7, w, df_core, DF_CORE)
 end
 
 -- ------------------------------------------------------------ the end of it
@@ -1065,7 +1090,7 @@ function df_end_strings()
     local beat = wv_n - 1
     df_s1 = TXT_D_E_WAVES .. beat .. TXT_D_E_KILLS .. fmt_num(df_kills)
     df_s2 = TXT_L_PEAK .. fmt_num(pop_peak) .. "."
-    df_s3 = TXT_D_BEST .. df_best[biome]
+    df_s3 = TXT_D_BEST .. wv_best(mode, biome)
 end
 
 function df_win()

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Bots play the DEFEND mode, to see what a change of its numbers (src/defend.lua) does.
+"""Bots play the DEFEND mode (or SURVIVE), to see what a change of its numbers (src/defend.lua) does.
 
-    python3 tools/balance.py [--bot careful|careless|both] [--site 1..5|all] [--seeds 1,2,3] [--frames N] [--waves] [--jobs N]
+    python3 tools/balance.py [--survive] [--bot careful|careless|both] [--site 1..5|all] [--seeds 1,2,3] [--frames N] [--waves] [--jobs N]
     python3 tools/balance.py --late WAVE FILE.v32 [--site N] [--bot careful] [--opt O1|O3] [--rich] [--keep DIR]
 
 The careful bot guards the sides the next wave comes from, buys every kind of gun and upgrades; the careless one puts turrets
 anywhere and never upgrades (tools/balance_bot.lua). A line a game: the wave it was lost in, or how far it got, and the
-core's lowest in each wave (percent). --waves: a table a game. --frames: how long a game may run (a frame is 30 of the game's; default 6000).
+core's lowest in each wave (percent). --survive: SURVIVE, where the bots run a town as well. --pace N: frames between two things they do there
+(default 60; a person is slower). --set NAME=VALUE: try another value for a number
+of src/defend.lua (may be repeated). --waves: a table a game. --frames: how long a game may run (a frame is 30 of the game's; default 6000).
 
 --late builds a cartridge that plays itself into the middle of WAVE and is then an ordinary game: for a look at a late
 wave, or for v32sim --frame-stats. (If the bot loses first, the cartridge stays on the last frame.) --rich: the bot never runs out
@@ -18,13 +20,13 @@ import os, re, shutil, struct, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FIELDS = ('wave', 'core', 'lowest', 'credits', 'guns', 'people', 'secs', 'kills', 'shield', 'dome')      # as in balance_bot.lua
+FIELDS = ('wave', 'core', 'lowest', 'credits', 'guns', 'people', 'secs', 'kills', 'shield', 'dome', 'net', 'power', 'air')      # as in balance_bot.lua
 BT_CARD, BT_END = 20000, 9999
 BOTS = {'careless': 0, 'careful': 1}
 MUSIC = ('abyss', 'orbit', 'ember', 'title', 'chasm')
 
 bots, sites, seeds, frames, waves, jobs, late, opt = ['careful', 'careless'], [1, 2, 3, 4, 5], [1], 6000, False, os.cpu_count() or 1, None, None
-rich, keep = False, None
+rich, keep, mode, sets, pace = False, None, 1, {}, 60
 args = sys.argv[1:]
 try:
     while args:
@@ -37,6 +39,9 @@ try:
         elif a == '--jobs': jobs = int(args.pop(0))
         elif a == '--late': late = (int(args.pop(0)), os.path.abspath(args.pop(0)))
         elif a == '--rich': rich = True
+        elif a == '--survive': mode = 2
+        elif a == '--pace': pace = int(args.pop(0))
+        elif a == '--set': n, v = args.pop(0).split('='); sets[n] = v
         elif a == '--keep': keep = args.pop(0)
         elif a == '--opt': opt = args.pop(0).lstrip('-')
         else: raise ValueError
@@ -61,9 +66,13 @@ def build(tmp, site, bot, stop=9999):
     shutil.copytree(os.path.join(ROOT, 'src'), os.path.join(d, 'src'))
     shutil.copy(os.path.join(ROOT, 'tools', 'balance_bot.lua'), os.path.join(d, 'src'))
     os.symlink(os.path.join(ROOT, 'assets'), os.path.join(d, 'assets'))
+    for n, v in sets.items():                                                      # --set: another value for a number of defend.lua
+        p = os.path.join(d, 'src', 'defend.lua'); t, c = re.subn(r'(?m)^%s = \S+' % n, '%s = %s' % (n, v), open(p, encoding='utf-8').read())
+        if c != 1: sys.exit('%s is not a number of src/defend.lua' % n)
+        open(p, 'w', encoding='utf-8').write(t)
     s = open(os.path.join(ROOT, 'ARCAVITA.lua'), encoding='utf-8').read()
-    s = replaced(s, '--#include "src/screens.lua"\n', '--#include "src/screens.lua"\nBOT_SITE = %d\nBOT_KIND = %d\nBOT_STOP = %d\nBOT_RICH = %s\n'
-                 '--#include "src/balance_bot.lua"\n' % (site, BOTS[bot], stop, str(rich).lower()))
+    s = replaced(s, '--#include "src/screens.lua"\n', '--#include "src/screens.lua"\nBOT_SITE = %d\nBOT_KIND = %d\nBOT_STOP = %d\nBOT_RICH = %s\nBOT_MODE = %d\nBOT_PACE = %d\n'
+                 '--#include "src/balance_bot.lua"\n' % (site, BOTS[bot], stop, str(rich).lower(), mode, pace))
     s = replaced(s, '    if not pf_draws then anim = anim + 1 end\n', '    if not pf_draws then anim = anim + 1 end\n    bot_loop()\n    if gs ~= GS_TITLE and not bt_show then return end\n')
     with open(os.path.join(d, 'ARCAVITA.lua'), 'w', encoding='utf-8') as f: f.write(s)
     tool(['v32lua', '--no-build-scripts', '-o', 'obj/ARCAVITA.asm', 'ARCAVITA.lua'], d)

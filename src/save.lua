@@ -21,7 +21,8 @@ slot_s = {}              -- the row of each slot in the menus, made by slots_sca
 --   word 1: bits 0-3 music volume (0..10), bits 4-7 sound effects volume (0..10), bit 8 mouse click (0 builds,
 --           1 selects), bit 9 tutorial finished, bits 12-15 language (0 English, 1 Spanish, 2 French), the other bits 0
 --   words 2 and 3: the most waves beaten in DEFEND, 8 bits a site, four sites a word
---   words 4 to 7: reserved (0)
+--   words 4 and 5: the same for SURVIVE
+--   words 6 and 7: reserved (0)
 SET_MAGIC = 0x41525331
 
 -- Every access to the card goes through this test, made right before the access (the card can be pulled out while
@@ -39,7 +40,10 @@ function settings_load()
     set_click = (w >> 8) & 1
     set_tut = (w >> 9) & 1
     set_lang = (w >> 12) & 15
-    for b = 0, BIOME_COUNT - 1 do df_best[b + 1] = (memcard[2 + b // 4] >> (b % 4 * 8)) & 255 end
+    for b = 0, BIOME_COUNT - 1 do
+        df_best[b + 1] = (memcard[2 + b // 4] >> (b % 4 * 8)) & 255
+        sv_best[b + 1] = (memcard[4 + b // 4] >> (b % 4 * 8)) & 255
+    end
     if set_lang >= LANG_N then set_lang = 0 end         -- (a language this version does not know: English)
 end
 
@@ -50,8 +54,13 @@ function settings_save()
     memcard[1] = set_music | (set_sfx << 4) | (set_click << 8) | (set_tut << 9) | (set_lang << 12)
     for q = 0, (BIOME_COUNT - 1) // 4 do
         local best = 0
-        for b = q * 4, min_i(q * 4 + 3, BIOME_COUNT - 1) do best = best | (min_i(df_best[b + 1], 255) << (b % 4 * 8)) end
+        local sv = 0
+        for b = q * 4, min_i(q * 4 + 3, BIOME_COUNT - 1) do
+            best = best | (min_i(df_best[b + 1], 255) << (b % 4 * 8))
+            sv = sv | (min_i(sv_best[b + 1], 255) << (b % 4 * 8))
+        end
         memcard[2 + q] = best
+        memcard[4 + q] = sv
     end
     memcard[0] = SET_MAGIC
 end
@@ -257,7 +266,7 @@ function load_game(s)
     pop_peak = memcard[b + 32]
     if md_waves then
         wv_n = max_i(memcard[b + 38], 1)
-        wv_t = clamp(memcard[b + 39], 60, WV_FIRST)
+        wv_t = clamp(memcard[b + 39], 60, wv_pause(wv_n))
         wv_seed = memcard[b + 40]
         df_core = clamp(memcard[b + 41], 1, DF_CORE)
         df_kills = memcard[b + 42]

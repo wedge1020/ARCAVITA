@@ -103,8 +103,8 @@ MB_H = 15
 MB_DY = 17
 MB_N = 10
 
--- the keys that pick a tool, in the order of the tools: 1-9, 0, -, =, \, [, ], ;
-HOTKEY_LABEL = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "\\", "[", "]", ";" }
+-- the keys that pick a tool, in the order of the tools: 1-9, 0, -, =, \, [, ], ; and for SURVIVE's last three ', /, `
+HOTKEY_LABEL = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "\\", "[", "]", ";", "'", "/", "`" }
 
 dev_last = 0           -- the device used last: 0 gamepad, 1 keyboard, 2 mouse (which hint the bottom bar shows)
 cur_state = 0          -- the cursor tile's colour this frame (cursor_state): 0 red, 1 cool, 2 yellow (upgrade ready)
@@ -247,7 +247,10 @@ function kb_hotkey(code, ctrl)
     elseif code == 92 then k = 13                             -- \
     elseif code == 91 then k = 14                             -- [
     elseif code == 93 then k = 15                             -- ]
-    elseif code == 59 then k = 16 end                         -- ;
+    elseif code == 59 then k = 16                             -- ;
+    elseif code == 39 then k = 17                             -- '
+    elseif code == 47 then k = 18                             -- /
+    elseif code == 96 then k = 19 end                         -- `
     if k > 0 and not ctrl then
         if k > tl_n then return end
         if select_tool(tl_k[k]) and menu == MENU_BUILD then menu_close() end
@@ -566,8 +569,8 @@ function mo_screen(ml, mr, pl, pr_)
                     mode_sel = md
                     snd(snd_click)
                 end
-            elseif mo_x >= 90 and mo_x < 243 and mo_y >= 110 and mo_y < 300 then mv_h[VB_LEFT] = true
-            elseif mo_x >= 397 and mo_x < 550 and mo_y >= 110 and mo_y < 300 then mv_h[VB_RIGHT] = true
+            elseif mo_x >= 90 and mo_x < 243 and mo_y >= 136 and mo_y < 300 then mv_h[VB_LEFT] = true
+            elseif mo_x >= 397 and mo_x < 550 and mo_y >= 136 and mo_y < 300 then mv_h[VB_RIGHT] = true
             else mv_h[VB_A] = true end
         end
         if mr and not pr_ then mv_h[VB_B] = true end

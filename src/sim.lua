@@ -260,6 +260,7 @@ function sim_month()
     -- money
     income_last = pop * tax // 12 + jobs * tax // 15
     upkeep_last = acc_upkeep
+    if md_waves then income_last = income_last * SV_TAX // 100 end             -- (SURVIVE: a siege is bad for business)
     if md_ai then
         -- the colony's books are the governor's business: the player gets a grant
         income_last = df_grant()
@@ -345,6 +346,7 @@ function unlock_wanted()
     if pk >= UNL_POP[3] and type_count[T_REPAIR + 1] > 0 then w = w | U_MISSILE end
     if pk >= UNL_POP[4] and type_count[T_TURRET + 1] > 0 then w = w | U_FLAK end
     if pk >= UNL_POP[5] and type_count[T_PYLON + 1] > 0 then w = w | U_TESLA end
+    if md_waves and pk >= UNL_POP[6] and type_count[T_MISSILE + 1] > 0 then w = w | U_RAIL end          -- (SURVIVE: BUILD has no railgun)
     return w
 end
 

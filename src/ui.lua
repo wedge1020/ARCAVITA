@@ -237,8 +237,15 @@ function say(text, kind)
 end
 
 -- ------------------------------------------------------------ applying tools
+-- Is it defend.lua's to say what tool k does at the cursor? The mines and the beacons, and the bulldozer where it sells: everywhere in
+-- DEFEND, and outside the dome in SURVIVE (a mine, a beacon)
+function tool_outside(k)
+    if k >= TOOL_MINE then return true end
+    return k == TOOL_BULLDOZE and md_waves and (md_ai or not inside(cur_x, cur_y))
+end
+
 function can_apply(k)
-    if (k == 1 and md_ai) or k >= TOOL_MINE then return df_can(k, cur_x, cur_y) end
+    if tool_outside(k) then return df_can(k, cur_x, cur_y) end
     if not inside(cur_x, cur_y) then return false end
     local t = m_type[idx(cur_x, cur_y)]
     if k == 1 then return t ~= T_EMPTY and t ~= T_HUB end
@@ -246,7 +253,7 @@ function can_apply(k)
 end
 
 function apply_tool(loud)
-    if (tool == TOOL_BULLDOZE and md_ai) or tool >= TOOL_MINE then
+    if tool_outside(tool) then
         df_apply(loud)
         return
     end
@@ -292,7 +299,7 @@ function apply_tool(loud)
         end
         return
     end
-    if md_ai and DEF_KIND[nt + 1] > 0 and tur_n >= DF_GUNS then
+    if md_waves and DEF_KIND[nt + 1] > 0 and tur_n >= DF_GUNS then
         if loud then
             say(TXT_D_FULL, 2)
             snd(snd_error)
@@ -818,6 +825,12 @@ function hud_invalidate()
     info_fresh = true
 end
 
+HUD_SX = 494             -- the shield's icon with three bars (74 pixels each)
+-- Where the text beside the tools begins (SURVIVE has three tools more)
+function strip_tx()
+    return max_i(STRIP_TX, 8 + tl_n * STRIP_DX)
+end
+
 function draw_hud()
     hud_strings()
     -- top bar
@@ -830,9 +843,13 @@ function draw_hud()
     draw(R_IC_CREDIT, 96, 4)
     draw(R_IC_POP, 196, 4)
     draw(R_IC_MOOD, 284, 4)
+    -- the bars: power, air (in DEFEND the core), shield; in SURVIVE all four, narrower
+    local bd = 74
+    if md_waves and not md_ai then bd = 54 end
+    local bw = bd - 28
     draw(R_IC_POWER, 346, 4)
-    if not md_waves then draw(R_IC_AIR, 420, 4) end
-    draw(R_IC_SHIELD, 494, 4)
+    if not md_ai then draw(R_IC_AIR, 346 + bd, 4) end
+    draw(R_IC_SHIELD, HUD_SX - bd + 74, 4)
     col(220, 230, 245, 255)
     if md_waves then txt(24, 5, df_s_wave) else txt(24, 5, hs_date) end
     if credits < 0 then col(255, 90, 80, 255) else col(255, 220, 110, 255) end
@@ -842,17 +859,18 @@ function draw_hud()
     txt(214, 5, hs_pop)
     if approval < 35 then col(255, 110, 90, 255) else col(220, 240, 255, 255) end
     txt(302, 5, hs_appr)
-    bar(364, 7, 46, power_sup, power_dem)
+    bar(364, 7, bw, power_sup, power_dem)
     if flare_months > 0 then
         -- the flare's effect lasts months: a warm pulse over the power reading (icon and bar) all the while
         ioports.gpu.blending("add")
         col(255, 130, 30, 50 + (anim // 20 % 2) * 40)
-        box(344, 2, 68, 18)
+        box(344, 2, bw + 22, 18)
         ioports.gpu.blending("alpha")
         col_white()
     end
-    if md_waves then df_draw_top() else bar(438, 7, 46, air_sup, air_dem) end
-    bar(512, 7, 46, shield, shield_max)
+    if not md_ai then bar(364 + bd, 7, bw, air_sup, air_dem) end
+    if md_waves then df_draw_top(HUD_SX - bd * 2 + 74, bw) end
+    bar(HUD_SX - bd + 92, 7, bw, shield, shield_max)
     -- speed / alert
     if event_active and (anim // 15) % 2 == 0 then
         col(255, 70, 60, 255)
@@ -896,6 +914,7 @@ function draw_hud()
         x = x + STRIP_DX
     end
     col(255, 255, 255, 255)
+    local tx = strip_tx()
     local uh = 0
     if pl_n == 1 then uh = upg_hint() end
     if pl_n == 2 then
@@ -904,18 +923,18 @@ function draw_hud()
     elseif mo_on and mo_tool > 0 and mo_tool ~= tool then
         -- pointing at another tool: its name and cost, dim
         col(200, 210, 225, 255)
-        txt(STRIP_TX, PANEL_Y + 4, tool_name(mo_tool))
+        txt(tx, PANEL_Y + 4, tool_name(mo_tool))
         if tool_locked(mo_tool) then col(255, 130, 110, 255) else col(200, 170, 100, 255) end
-        txt(STRIP_TX, PANEL_Y + 16, tool_cost_str(mo_tool))
+        txt(tx, PANEL_Y + 16, tool_cost_str(mo_tool))
     elseif uh > 0 then
         -- the cursor is on a building of the tool's kind: A upgrades it
         if uh == 1 then col(140, 255, 170, 255) else col(255, 150, 120, 255) end
-        txt(STRIP_TX, PANEL_Y + 4, uh_1)
-        txt(STRIP_TX, PANEL_Y + 16, uh_2)
+        txt(tx, PANEL_Y + 4, uh_1)
+        txt(tx, PANEL_Y + 16, uh_2)
     else
-        txt(STRIP_TX, PANEL_Y + 4, tool_name(tool))
+        txt(tx, PANEL_Y + 4, tool_name(tool))
         col(255, 220, 110, 255)
-        txt(STRIP_TX, PANEL_Y + 16, hs_cost)
+        txt(tx, PANEL_Y + 16, hs_cost)
     end
     if not md_ai then draw_demand(598, PANEL_Y + 4) end
     -- message line

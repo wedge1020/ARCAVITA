@@ -66,6 +66,7 @@ function start_play(fresh)
             say(TXT_WELCOME .. BIOME_NAME[biome] .. TXT_D_WELCOME, 1)
         else
             say(TXT_WELCOME .. BIOME_NAME[biome] .. TXT_WELCOME_B, 1)
+            if md_waves then say(TXT_WELCOME .. BIOME_NAME[biome] .. TXT_V_WELCOME, 1) end
         end
     end
     if tl_slot(tool) == 0 then tool = tl_k[2] end                   -- (a loaded game in another mode)
@@ -254,35 +255,35 @@ function biome_update()
     updown(SITE_MX + SITE_MW + 14, SITE_MY + (MODE_N * SITE_MDY - SITE_MDY + SITE_MH) // 2)
     col(255, 255, 255, 255)
     col(190, 210, 230, 255)
-    txtc(320, 102, MODE_DESC[mode_sel + 1])
+    txtc(320, 120, MODE_DESC[mode_sel + 1])
     col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 90)
-    box(110, 119, 420, 1)
+    box(110, 136, 420, 1)
     col(255, 255, 255, 255)
-    txtc(320, 126, TXT_S_CHOOSE)
+    txtc(320, 141, TXT_S_CHOOSE)
     col(GLOW_R[biome], GLOW_G[biome], GLOW_B[biome], 255)
-    if biome ~= hc_site or set_lang ~= hc_site_lang then
-        hc_site = biome
+    if biome * 4 + mode_sel ~= hc_site or set_lang ~= hc_site_lang then
+        hc_site = biome * 4 + mode_sel
         hc_site_lang = set_lang
         hs_site = "< " .. BIOME_NAME[biome] .. " >"
         hs_site_best = ""
-        if df_best[biome] > 0 then hs_site_best = TXT_D_BEST .. df_best[biome] end
+        if wv_best(mode_sel, biome) > 0 then hs_site_best = TXT_D_BEST .. wv_best(mode_sel, biome) end
     end
-    bigtxtc(320, 146, hs_site, 1)
+    bigtxtc(320, 155, hs_site, 1)
     col(255, 255, 255, 255)
-    txtc(320, 174, BIOME_DOME[biome])
+    txtc(320, 178, BIOME_DOME[biome])
     col(190, 210, 230, 255)
-    txtc(320, 194, BIOME_DESC1[biome])
-    txtc(320, 210, BIOME_DESC2[biome])
+    txtc(320, 196, BIOME_DESC1[biome])
+    txtc(320, 211, BIOME_DESC2[biome])
     col(255, 170, 150, 255)
     if mode_sel == MODE_BUILD then txtc(320, 232, BIOME_THREAT[biome]) else txtc(320, 232, DEF_THREAT[biome]) end
-    if mode_sel ~= MODE_BUILD and df_best[biome] > 0 then
+    if mode_sel ~= MODE_BUILD and wv_best(mode_sel, biome) > 0 then
         col(255, 220, 110, 255)
         txtc(320, 260, hs_site_best)
     else
         col_white()
-        draw(POWER_REGION[biome], 270, 254)
-        draw(AIR_REGION[biome], 300, 254)
-        draw(R_HUB, 330, 254)
+        draw(POWER_REGION[biome], 270, 256)
+        draw(AIR_REGION[biome], 300, 256)
+        draw(R_HUB, 330, 256)
     end
     col(150, 170, 200, 255)
     txtc(320, 286, TXT_S_KEYS)
@@ -293,8 +294,8 @@ end
 SITE_MX = 130
 SITE_MW = 380
 SITE_MH = 21
-SITE_MY = 53
-SITE_MDY = 23
+SITE_MY = 50
+SITE_MDY = 22
 mode_sel = MODE_BUILD
 hs_site_best = ""
 function site_mode_at(x, y)
@@ -545,7 +546,7 @@ function lost_update()
     bigtxtc(320, 118, TXT_L_TITLE, 2)
     col(210, 220, 240, 255)
     if md_waves then
-        txtc(320, 166, TXT_D_L_1)
+        if df_core > 0 then txtc(320, 166, TXT_L_1) else txtc(320, 166, TXT_D_L_1) end          -- (SURVIVE can also go broke)
         txtc(320, 182, df_s1)
         txtc(320, 198, df_s3)
     else

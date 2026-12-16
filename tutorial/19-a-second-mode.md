@@ -14,7 +14,7 @@ BUILD is a colony builder with disasters. DEFEND is a tower defence with a colon
 - [The core](#the-core)
 - [Sixty guns and twenty-four attackers](#sixty-guns-and-twenty-four-attackers)
 - [Balancing with a bot](#balancing-with-a-bot)
-- [SURVIVE, not yet](#survive-not-yet)
+- [SURVIVE, the third one](#survive-the-third-one)
 - [What you have now](#what-you-have-now)
 
 ## Switches, not modes
@@ -130,12 +130,31 @@ Two bots are more useful than one. The careless one puts turrets at random and n
 
 A bot is not a player: it does not panic and does not look at the screen. It finds numbers that are wrong, not numbers that are fun.
 
-## SURVIVE, not yet
+## SURVIVE, the third one
 
-The third mode is meant to be the player's own colony under the same waves. In terms of the switches it is `md_waves` without `md_ai`, with all nineteen tools, and `mode_set(MODE_SURVIVE)` already gives exactly that. What keeps it off the site screen is `MODE_N = 2`. What it still needs: its three texts in each language, a tool strip with room for nineteen, prices and unlocks of its own (DEFEND's go by the wave, BUILD's by the population), and the balance.
+The third mode is the player's own colony under the same waves: `md_waves` without `md_ai`. Because the game asks switches, switching it on was one number, `MODE_N = 3`, and it ran: waves came, the core failed, the game was lost. This chapter used to say that it was ready except for its texts. It was not, and the list of what was missing is a lesson about combinations that nobody has run:
+
+- The top bar put the core where the air is. In DEFEND the governor minds the air; here the player does, and could not see it.
+- The railgun could not be unlocked. DEFEND unlocks by the wave, BUILD has no railgun, and so the rule of the third combination did not exist.
+- The limit of sixty guns asked `md_ai`. It is about the waves and not about who runs the town, so it asks `md_waves` now.
+- Nineteen tools ran into the text beside them, and the hotkeys' labels ended at sixteen.
+- A mine could be set and not taken back, because outside the dome only DEFEND's SELL knew what to do.
+
+A switch that is asked in the wrong place does no harm while two switches always move together.
+
+**The money** was the surprise. The fear was that a colony could never pay for its guns. A bot that builds a town as well (`tools/balance.py --survive`: the governor's pattern, with a purse) had 1,800 colonists after four minutes and, by wave 26, 673,000 credits that it could not spend. The waves cost a few thousand each and BUILD's taxes bring a thousand a month. So the taxes were cut, and one number decides the mode:
+
+| `SV_TAX` | The careful bot in the Abyssal Trench, two games each |
+|---|---|
+| 30% | lost in waves 8 and 10 |
+| 40% | lost in waves 11 and 20 |
+| 50% | past wave 20, both |
+| 60% | about wave 20, both, with 70,000 to 125,000 cr unspent |
+
+It is 45%. Over all five sites the careful bot then beats about twenty waves and the careless one, which has a town too but puts turrets anywhere, loses between the fifth and the sixteenth. The bot does one thing a second, quicker than a person who also has to think, so it was run with one thing in two seconds and in three (`--pace 120`, `--pace 200`) too: between 12 and 20 waves on the average of a site. The mode says *beta* on its row until people have said what the bot cannot.
 
 ## What you have now
 
-Two games from one set of rules, with the difference in a handful of switches; an opponent-free AI in about two hundred lines that makes a working town out of an order, a pattern and a need; waves that can be forecast and saved; and a way to play a hundred games over a coffee.
+Three games from one set of rules, with the difference in a handful of switches; an opponent-free AI in about two hundred lines that makes a working town out of an order, a pattern and a need; waves that can be forecast and saved; and a way to play a hundred games over a coffee.
 
 Previous: [18. Translations](18-translations.md). Next: [20. Two players](20-two-players.md). Back to the [README](README.md).

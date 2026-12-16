@@ -71,9 +71,9 @@ function lang_load_fr()
     UNLOCK_NAME = { "AMÉLIORATIONS NIVEAU 2", "AMÉLIORATIONS NIVEAU 3", "BATTERIE MISSILES", "TOUR ANTIAÉRIENNE", "BOBINE TESLA", "CANON ÉLECTRIQUE" }
 
     TOOL_REQ = { "", "", "", "", "", "", "", "", "", "", "", "", "",
-                 "1\194\160000 col. + RÉPARATION", "250 col. + TOURELLE", "3\194\160000 col. + PYLÔNE" }
+                 "1\194\160000 col. + RÉPARATION", "250 col. + TOURELLE", "3\194\160000 col. + PYLÔNE", "2\194\160000 col. + MISSILES" }
     TOOL_REQ_LONG = { "", "", "", "", "", "", "", "", "", "", "", "", "",
-                      "1\194\160000 colons et une BAIE RÉPARATION", "250 colons et une TOURELLE", "3\194\160000 colons et un PYLÔNE BOUCLIER" }
+                      "1\194\160000 colons et une BAIE RÉPARATION", "250 colons et une TOURELLE", "3\194\160000 colons et un PYLÔNE BOUCLIER", "2\194\160000 colons et une BATTERIE MISSILES" }
     TXT_LOCKED_PRE = "Verrouillé\194\160: "
     TXT_LOCKED_IS = " exige "
     LVL_REQ = { "500 col.", "2\194\160000 col. + HÔPITAL" }
@@ -286,10 +286,10 @@ function lang_load_fr()
     TXT_L_PRESS = "Appuyez sur A"
 
     -- -------------------------------------------------------- the modes, and DEFEND (defend.lua)
-    MODE_NAME = { "BÂTIR", "DÉFENDRE" }
-    MODE_DIFF = { "facile", "moyen" }
+    MODE_NAME = { "BÂTIR", "DÉFENDRE", "SURVIVRE" }
+    MODE_DIFF = { "facile", "moyen", "difficile (bêta)" }
     MODE_DESC = { "Fondez une colonie, bâtissez-la et dirigez-la à votre rythme.",
-                  "La colonie se dirige seule. Vous tenez, vague après vague." }
+                  "La colonie se dirige seule. Vous tenez, vague après vague.", "Votre colonie, et les vagues. À elle de payer ses canons." }
     TXT_S_MODE = "MODE DE JEU"
     DEF_THREAT = { "Menaces\194\160: poissons-rasoirs, calmars, crabes et le KRAKEN.",
                    "Menaces\194\160: drones, pirates, météores et le CUIRASSÉ.",
@@ -298,6 +298,7 @@ function lang_load_fr()
                      "Menaces\194\160: mouches-épines, amanites, souches et la MÈRE RACINE." }
     BOSS_NAME = { "Le KRAKEN", "Le CUIRASSÉ", "Le TITAN DE MAGMA", "La REINE MÈRE", "La MÈRE RACINE" }
     TXT_D_WELCOME = ". Placez des TOURELLES au bord, là où pointent les flèches."
+    TXT_V_WELCOME = ". Quatre minutes avant la première vague\194\160: bâtissez vite."
     TXT_D_WAVE = "VAGUE "
     TXT_D_IN = " dans "
     TXT_D_LEFT = "   assaillants\194\160: "
@@ -448,8 +449,8 @@ function lang_load_fr()
     }
 
     -- -------------------------------------------------------- help
-    HELP_TITLE = { "COMMENT JOUER", "LIRE L'ÉCRAN", "L'ARBRE DE CONSTRUCTION", "MODE DÉFENDRE", "MANETTE", "CLAVIER", "SOURIS", "DEUX JOUEURS" }
-    HELP_LH = { 13, 14, 13, 13, 14, 13, 13, 14 }
+    HELP_TITLE = { "COMMENT JOUER", "LIRE L'ÉCRAN", "L'ARBRE DE CONSTRUCTION", "MODE DÉFENDRE", "MODE SURVIVRE", "MANETTE", "CLAVIER", "SOURIS", "DEUX JOUEURS" }
+    HELP_LH = { 13, 14, 13, 13, 13, 14, 13, 13, 14 }
     HELP_PAGE = {
         {
             "Bâtissez une colonie sous le dôme et gardez-la en vie. Tirez des COULOIRS depuis le noyau\194\160: un bâtiment ne fonctionne que s'il touche un couloir relié au noyau.",
@@ -490,6 +491,17 @@ function lang_load_fr()
             "VENDRE|Rend la moitié du prix d'une de vos défenses.",
         },
         {
+            "Votre propre colonie, comme dans BÂTIR, avec ses couloirs, ses taxes et son entretien. Et les vagues de DÉFENDRE viennent l'attaquer.",
+            "#L'HORLOGE",
+            "La première vague arrive après quatre minutes, les suivantes de plus en plus vite. Une colonie prête peut l'appeler plus tôt (Y + A, N, menu START)\194\160: les secondes gagnées sont payées.",
+            "#LA DIFFÉRENCE",
+            "Personne ne bâtit derrière vos canons. Il leur faut des couloirs, de l'énergie et un entretien (60 au plus)\194\160; assiégée, la colonie touche moins de la moitié des taxes. Posez des baies de réparation.",
+            "#LES CANONS",
+            "Ils se débloquent avec les colons, comme dans BÂTIR, et le CANON ÉLECTRIQUE aussi. Mines et balises vont hors du dôme\194\160; DÉMOLIR les reprend à moitié prix.",
+            "#LA FIN",
+            "La colonie est perdue si son noyau lâche ou si elle reste trop longtemps endettée. Vingt vagues repoussées sécurisent le site. Il n'y a pas d'autres catastrophes.",
+        },
+        {
             "CROIX DIR.|Déplace le curseur d'une case\194\160; maintenir pour répéter. En vue ISO, la croix suit les losanges\194\160: DROITE va en bas à droite, BAS en bas à gauche, GAUCHE en haut à gauche, HAUT en haut à droite.",
             "A|Construit avec l'outil ou améliore un bâtiment de son type. Maintenu + déplacement\194\160: trace couloirs et zones.",
             "B|Appui bref\194\160: infos et rapport de la colonie. Maintenu en déplaçant\194\160: 4 cases à la fois. Retour dans les menus.",
@@ -509,7 +521,7 @@ function lang_load_fr()
             "B I|Panneaux d'infos.     O\194\160: calque.     X\194\160: menu de construction.",
             "R F|Zoom avant, zoom arrière (1/2x, 3/4x, 1x, 5/4x, 3/2x).",
             "Q E|Outil précédent et suivant.",
-            "1-9 0 - = \\ [ ] ;|Choisir l'outil 1 à 16 (le menu de construction les liste).",
+            "1-9 0 - = \\ [ ] ;|Choisir l'outil 1 à 16\194\160; ' / ` de 17 à 19 (SURVIVRE).",
             "Z C|Tourner la vue (aussi X + Q E).     V\194\160: ISO / PLAN.",
             "P , .|Pause, plus lent, plus rapide.     CTRL+S\194\160: sauvegarde rapide.",
             "TAB|Avec une souris\194\160: défiler, ou cliquer pour zoomer (voir SOURIS).",

@@ -120,7 +120,7 @@ U_TESLA = 16
 U_RAIL = 32              -- (never in BUILD)
 U_ALL = 63
 TOOL_LOCK = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, U_MISSILE, U_FLAK, U_TESLA, U_RAIL, 0, 0 }   -- index tool; 0: from the start
-UNL_POP = { 500, 2000, 1000, 250, 3000 }      -- colonists (peak) for the bits 1, 2, 4, 8, 16 in order
+UNL_POP = { 500, 2000, 1000, 250, 3000, 2000 }      -- colonists (peak) for the bits 1, 2, 4, 8, 16, 32 in order
 
 -- Zone capacity by level (0 = zoned lot)
 HAB_CAP  = { 0, 10, 25, 50 }

@@ -92,9 +92,9 @@ function lang_load_en()
 
     -- What a locked tool needs: short (the build menu's right column, 26 characters) and long (a message)
     TOOL_REQ = { "", "", "", "", "", "", "", "", "", "", "", "", "",
-                 "1,000 pop + REPAIR BAY", "250 pop + TURRET", "3,000 pop + SHIELD PYLON" }
+                 "1,000 pop + REPAIR BAY", "250 pop + TURRET", "3,000 pop + SHIELD PYLON", "2,000 pop + MISSILES" }
     TOOL_REQ_LONG = { "", "", "", "", "", "", "", "", "", "", "", "", "",
-                      "1,000 colonists and a REPAIR BAY", "250 colonists and a TURRET", "3,000 colonists and a SHIELD PYLON" }
+                      "1,000 colonists and a REPAIR BAY", "250 colonists and a TURRET", "3,000 colonists and a SHIELD PYLON", "2,000 colonists and a MISSILE BATTERY" }
     TXT_LOCKED_PRE = ""                                  -- the locked message is PRE .. tool name .. IS .. what it needs
     TXT_LOCKED_IS = " is locked: needs "
     -- upgrade levels (index = the level to reach)
@@ -319,10 +319,10 @@ function lang_load_en()
 
     -- -------------------------------------------------------- the modes, and DEFEND (defend.lua)
     -- by mode: the name (BIOS font, 14 characters), how hard it is, and a line about it (64 characters)
-    MODE_NAME = { "BUILD", "DEFEND" }
-    MODE_DIFF = { "easy", "medium" }
+    MODE_NAME = { "BUILD", "DEFEND", "SURVIVE" }
+    MODE_DIFF = { "easy", "medium", "hard (beta)" }
     MODE_DESC = { "Found a colony, then build and run it at your own pace.",
-                  "The colony runs itself. You hold the line, wave after wave." }
+                  "The colony runs itself. You hold the line, wave after wave.", "Your own colony, and the waves. It has to earn its guns." }
     TXT_S_MODE = "GAME MODE"
     DEF_THREAT = { "Threats: razor fish, squids, crabs, leviathans, the KRAKEN.",
                    "Threats: drones, pirates, meteors, walkers, the DREADNOUGHT.",
@@ -331,6 +331,7 @@ function lang_load_en()
                      "Threats: thornflies, spitcaps, barkhulks, the ROOT MOTHER." }
     BOSS_NAME = { "The KRAKEN", "The DREADNOUGHT", "The MAGMA TITAN", "The BROOD QUEEN", "The ROOT MOTHER" }
     TXT_D_WELCOME = ". Build TURRETS near the rim, where the arrows point."
+    TXT_V_WELCOME = ". Four minutes to the first wave: build a colony that can pay."
     TXT_D_WAVE = "WAVE "                                 -- and its number
     TXT_D_IN = " in "                                    -- the banner: WAVE 8 in 24 s
     TXT_D_LEFT = "   attackers left: "                   -- ... WAVE 8   attackers left: 12
@@ -490,8 +491,8 @@ function lang_load_en()
     --   ""   a small gap
     --   "label|text"  a table row: the label in the first column, the text wrapped and justified in the second
     --   anything else: a paragraph, wrapped and justified (its last line is left aligned)
-    HELP_TITLE = { "HOW TO PLAY", "READING THE SCREEN", "THE BUILD TREE", "DEFEND MODE", "GAMEPAD", "KEYBOARD", "MOUSE", "TWO PLAYERS" }
-    HELP_LH = { 14, 14, 14, 13, 14, 14, 14, 14 }              -- the height of a line of each page, in pixels (a page that does not fit gets less)
+    HELP_TITLE = { "HOW TO PLAY", "READING THE SCREEN", "THE BUILD TREE", "DEFEND MODE", "SURVIVE MODE", "GAMEPAD", "KEYBOARD", "MOUSE", "TWO PLAYERS" }
+    HELP_LH = { 14, 14, 14, 13, 13, 14, 14, 14, 14 }              -- the height of a line of each page, in pixels (a page that does not fit gets less)
     HELP_PAGE = {
         {
             "Build a colony inside the dome and keep it alive. Lay CORRIDORS out from the hub: a building works only when it touches a corridor that is linked to the hub.",
@@ -532,6 +533,17 @@ function lang_load_en()
             "SELL|Gives back half of what one of your buildings cost.",
         },
         {
+            "Your own colony, as in BUILD: you lay the corridors, zone, set the taxes, pay the upkeep and expand the dome. And the waves of DEFEND come for it.",
+            "#THE CLOCK",
+            "The first wave comes after four minutes, the next ones sooner and sooner after each other. A colony that is ready can call one early (Y + A, N, the START menu): the seconds saved are paid.",
+            "#THE DIFFERENCE",
+            "Nobody builds behind your guns. They need corridors and power like everything else, and each one costs upkeep every month, while a colony under siege earns less than half the taxes of BUILD. There is room for 60. Fires, breaches and shortages are yours to deal with, so build repair bays.",
+            "#THE GUNS",
+            "They unlock with the colonists, as in BUILD, and the RAILGUN does too. Mines and beacons go outside the dome; the bulldozer takes them back for half their price.",
+            "#THE END",
+            "The colony is lost when its core fails, or when it has been in debt for too long. Twenty waves beaten secure the site. There are no other disasters.",
+        },
+        {
             "D-PAD|Moves the cursor one tile; hold to repeat. In the ISO view the pad is turned onto the diamonds: RIGHT goes down-right, DOWN down-left, LEFT up-left, UP up-right.",
             "A|Builds with the tool, or upgrades a building of the tool's kind. Hold A and move to paint corridors and zones.",
             "B|Tap: info panels and colony report. Hold B while moving: 4 tiles at a time. Also back, in menus.",
@@ -551,7 +563,7 @@ function lang_load_en()
             "B I|Info panels.     O: overlay.     X: build menu.",
             "R F|Zoom in, zoom out (1/2x, 3/4x, 1x, 5/4x, 3/2x).",
             "Q E|Previous and next tool.",
-            "1-9 0 - = \\ [ ] ;|Pick tool 1 to 16 (the build menu lists them).",
+            "1-9 0 - = \\ [ ] ;|Pick tool 1 to 16; ' / ` 17 to 19 (SURVIVE).",
             "Z C|Turn the view (X + Q E too).     V: ISO / TOP.",
             "P , .|Pause, slower, faster.     CTRL+S: quick save.",
             "TAB|With a mouse: pan, or click to zoom (see MOUSE).",

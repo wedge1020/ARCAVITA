@@ -12,12 +12,13 @@ original top-down view is one menu item away.
 | <img src="images/defend.png" width="400" alt="Two dreadnoughts at the dome in High Orbit"><br>*DEFEND in High Orbit: wave 20 and its two dreadnoughts* | <img src="images/two-players.png" width="400" alt="Two numbered cursors in a colony on the Ember Moon"><br>*Two players, two cursors, one colony on the Ember Moon* |
 | <img src="images/seaquake.png" width="400" alt="Plumes of bubbles round the dome in the Abyssal Trench"><br>*A seaquake in the Abyssal Trench lets out the gas under the sea floor* | <img src="images/overhead.png" width="400" alt="The Deep Chasm from above with the network overlay"><br>*The overhead view in the Deep Chasm, with the network overlay* |
 
-There are two game modes, one under the other on the site screen: **UP / DOWN** (or a click) choose the mode, **LEFT / RIGHT** the site:
+There are three game modes, one under the other on the site screen: **UP / DOWN** (or a click) choose the mode, **LEFT / RIGHT** the site:
 
 | Mode | | What you do |
 |---|---|---|
 | **BUILD** | easy | found a colony and run it at your own pace; disasters come now and then |
 | **DEFEND** | medium | a tower defence: the colony builds and runs itself, you place its guns, and the attacks come in waves (see *DEFEND* below) |
+| **SURVIVE** | hard (beta) | both: your own colony, its taxes and upkeep, and the waves (see *SURVIVE* below) |
 
 | Site | Dome | Power / air | Threats |
 |---|---|---|---|
@@ -204,8 +205,21 @@ They come from one side at first, from two with wave 6 and from three with wave 
 
 In the code it is `src/defend.lua`: the modes (`mode_set` sets the switches `md_ai` and `md_waves` and the list of tools, and the rest of the game asks those, never the mode),
 the waves (`wv_*`), the new attackers, mines and beacons (`xt_*`), the governor that builds the colony (`gv_*`) and the numbers (`DF_*`, `WV_*`).
-Chapter 19 of the book in `tutorial/` explains it. A third mode, **SURVIVE** (hard: your own colony *and* the waves), is prepared but not
-offered: `mode_set(MODE_SURVIVE)` gives the waves with every tool; it needs its texts, a strip with room for 19 tools and its balance, then `MODE_N = 3`.
+Chapter 19 of the book in `tutorial/` explains it.
+
+## SURVIVE (beta)
+
+Your own colony, as in BUILD, under the waves of DEFEND. It is new: the numbers come from bots, and nobody has played it through yet.
+
+* **The clock:** four minutes to the first wave, then 80 seconds, a little less after each wave, down to 40 (`SV_FIRST`, `SV_PAUSE`, `SV_LESS`, `SV_LEAST`). Calling a wave early pays for the seconds
+  saved, as in DEFEND (not for the first one).
+* **The money:** 20,000 cr at the start, and 45% of the taxes that BUILD's colony would bring (`SV_FUND`, `SV_TAX`), besides the bounties and the reward for a wave. Guns cost upkeep, so the colony has to
+  grow to carry them. Besides the core, the colony can also be lost to debt.
+* **The guns** need corridors and power, like everything in BUILD, and 60 is the most. They unlock with the colonists, as there; the **railgun** takes 2,000 and a missile battery. Mines and beacons go outside the
+  dome, and the bulldozer takes them back for half their price. Keys: `'` `/` and `` ` `` pick the last three tools.
+* **The top bar** has four bars: power, air, core, shield. The best wave of each site is kept apart from DEFEND's. There are no random disasters.
+
+In the code it is `md_waves` without `md_ai`; what only this mode has starts with `SV_` or `sv_` in `src/defend.lua`.
 
 ## Two players
 
@@ -536,6 +550,7 @@ disk: leave it. `bin/` and `obj/` are not in git, but old files there keep their
   | 0 | `SET_MAGIC` 0x41525331 (`ARS1`); a card without it has no settings |
   | 1 | bits 0-3 music volume (0..10), bits 4-7 sound effects volume (0..10), bit 8 mouse click (0 builds, 1 selects), bit 9 the tutorial has been finished (`set_tut`), bits 12-15 **language** (0 = English, 1 = Spanish, 2 = French; the field is `set_lang`; a value this version does not know reads as English), the other bits 0 |
   | 2, 3 | the most waves beaten in DEFEND, 8 bits a site, four sites a word (`df_best`; word 3 has the Verdant Wilds) |
+  | 4, 5 | the same for SURVIVE (`sv_best`) |
   | 4-7 | reserved, 0 |
 
   A new setting takes a few bits of word 1 (or a reserved word) and never a record of its own.
@@ -655,14 +670,14 @@ ARCAVITA speaks English (the default), Spanish and French. Everything the player
   and the big numbers, `bigtxt`) is Windows-1252: `bios_code` maps an accent region to its code there.
 * **Settings**: the language is word 1 bits 12-15 of the settings record (see *Notes on the code*), saved with the
   volumes when no game is being played.
-* **Layout**: the help is eight pages laid out by `help_layout` (`screens.lua`): `HELP_COLS = 77` columns, fully justified
+* **Layout**: the help is nine pages laid out by `help_layout` (`screens.lua`): `HELP_COLS = 77` columns, fully justified
   (the extra pixels go into the gaps), a line height per page and language (`HELP_LH`: 13 or 14 px), so that each page
   ends above the footer. Mouse-strip labels are at most 6 characters. `tools/langcheck.py` checks all of it.
 * **Adding a language**: copy `lang_es.lua` to `lang_xx.lua` and rename the function; translate (keep the table shapes:
   `langcheck.py` compares them with English); add its name to `LANG_NAME` and raise `LANG_N` in `text.lua`; add the
   `--#include` line in `ARCAVITA.lua`; add a branch for it in `lang_set` (and a `LANG_X` entry in `screens.lua` for the title's selector); if it needs glyphs that are not in the atlas, add them to `FONTX_CHARS` in `make_atlas.py` and to
   `font_region` / `bios_code` in `util.lua`, then run `python3 tools/make_atlas.py`. Run `python3 tools/langcheck.py`, then
-  look at the eight help pages and the menus: `tools/langtest.py` and the screenshots (`--gpu-eager`) show what is cut.
+  look at the nine help pages and the menus: `tools/langtest.py` and the screenshots (`--gpu-eager`) show what is cut.
 * **Native readers**: a Spanish playtester has found no issues so far. The texts of the Verdant Wilds and the tutorial's *First choose* line came after
   that, and the French has not been read by a native speaker at all.
 
@@ -682,12 +697,12 @@ ARCAVITA speaks English (the default), Spanish and French. Everything the player
 * `tools/langtest.py` drives v32sim's batch prompt: the title selector, the settings record's bits 12-15 on the card, a
   restart on the same card, the START menu's LANGUAGE row, and a run with no card. `tools/langcheck.py` (no emulator) reads the
   three language functions and checks that they have the same names and shapes, that every string fits its box (tool and
-  message widths, narrow mouse-strip labels, menu rows, info panels) and that each of the eight help pages, laid out like
+  message widths, narrow mouse-strip labels, menu rows, info panels) and that each of the nine help pages, laid out like
   `help_layout` does, fits above its footer (`-v` prints the heights).
 * `tools/defend_test.py [--only pad|site|arrows|pace|save|end|kbd|mouse] [--lang 0|1|2] [--out DIR]` (about 4 minutes) plays DEFEND: the choice of the mode,
   the colony that builds itself, what can and cannot be built, sold and upgraded, mines and beacons, the waves and their unlocks, the attackers of all five sites, the arrows (lit only while somebody is still to come from that side), the 30 pictures a second (same speed, no press lost), the core,
   losing and winning, saving and loading, and that BUILD is as it was afterwards. A screenshot of every step goes to the folder.
-* `tools/balance.py [--bot careful|careless|both] [--site 1..5|all] [--seeds 1,2,3] [--waves]` lets two bots play DEFEND (`tools/balance_bot.lua`) and prints how
+* `tools/balance.py [--survive] [--bot careful|careless|both] [--site 1..5|all] [--seeds 1,2,3] [--waves]` lets two bots play DEFEND (`tools/balance_bot.lua`) and prints how
   far each gets and how low the core fell in each wave: run it after a change of the numbers in `src/defend.lua`. Eight games take about a minute and a half. `--late WAVE FILE.v32` builds
   a cartridge that plays itself into the middle of a wave and is then an ordinary game, for a look or a measurement (`--opt O3` optimizes it, `--rich` gives the bot all the credits it wants, so it has 60 guns by then, and `--keep DIR` keeps the assembly for a profile). Needs the art of a build in `obj/` (run `make` first).
 * `tools/tutorial_test.py [--dev pad|kbd|mouse|menu|all] [--lang 0|1|2] [--out DIR]` (about 3 minutes) plays the whole interactive

@@ -419,29 +419,39 @@ end
 -- The strip's text, a column each: the tool and its price, or the upgrade under the cursor.
 PL_TX = { 337, 473 }
 function pl_strip_text()
+    local long = tl_n > TOOL_COUNT          -- (SURVIVE: there is less room beside its tools, so a line each: the name, then the price)
     for p = 1, 2 do
         pl_set(p)
         local x = PL_TX[p]
+        local y = PANEL_Y + 4
         local k = tool
+        if long then
+            x = strip_tx() + 8
+            y = y + (p - 1) * 12
+        end
         col_white()
-        draw(R_NUM_1 + p - 1, x - 10, PANEL_Y + 3)
+        draw(R_NUM_1 + p - 1, x - 10, y - 1)
         local uh = upg_hint()
         if mo_on and pl_src[p] == PL_KBM and mo_tool > 0 and mo_tool ~= k then
             k = mo_tool                  -- (pointing at another tool)
             uh = 0
         end
-        if uh > 0 and k ~= TOOL_BULLDOZE then
+        local a = tool_name(k)
+        local b = uh_2
+        local bul = k == TOOL_BULLDOZE
+        if uh > 0 and not bul then
+            a = uh_1
             if uh == 1 then col(140, 255, 170, 255) else col(255, 150, 120, 255) end
-            txt(x, PANEL_Y + 4, uh_1)
-            txt(x, PANEL_Y + 16, uh_2)
+            txt(x, y, a)
         else
             pl_col(p)
-            txt(x, PANEL_Y + 4, tool_name(k))
+            txt(x, y, a)
             if tool_locked(k) then col(255, 130, 110, 255) else col(255, 220, 110, 255) end
-            if uh > 0 then txt(x, PANEL_Y + 16, uh_2)
-            elseif md_ai then txt(x, PANEL_Y + 16, tool_cost_str(k))
-            else txt(x, PANEL_Y + 16, tool_cost_part(k, 1)) end
+            if uh <= 0 then
+                if md_ai then b = tool_cost_str(k) else b = tool_cost_part(k, 1) end
+            end
         end
+        if long then txt(x + (glyphs_of(a)[1] + 1) * FONT_W, y, b) else txt(x, y + 12, b) end
     end
     pl_set(1)
     col_white()

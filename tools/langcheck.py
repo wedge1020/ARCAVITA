@@ -129,7 +129,7 @@ for lang, T in L.items():
     for s in flat(g('AIR_DESC')): fit(lang, 'AIR_DESC', s, 53)
     for s in flat(g('UPG_FX')): fit(lang, 'UPG_FX', s, 29)
     for s in flat(g('TOOL_REQ')): fit(lang, 'TOOL_REQ', s, 26)
-    for k, nm in ((13, 'MISSILE'), (14, 'FLAK'), (15, 'TESLA')):
+    for k, nm in ((13, 'MISSILE'), (14, 'FLAK'), (15, 'TESLA'), (16, 'RAIL')):
         n = g('TOOL_NAME')[k]; r = g('TOOL_REQ')[k]
         if ch(n) + ch(r) + 1 > 47: bad(lang, 'build menu locked row %s' % nm, '%d + %d characters' % (ch(n), ch(r)))
         fit(lang, 'locked message', g('TXT_LOCKED_PRE') + n + g('TXT_LOCKED_IS') + g('TOOL_REQ_LONG')[k] + '.', 88)
@@ -222,6 +222,7 @@ for lang, T in L.items():
     for s in [g('TXT_P_TITLE')] + g('TXT_P_DESC') + g('TXT_P_KEYS'): fit(lang, 'players screen', s, 64)
     for s in [g('TXT_P_PRESS')] + g('TXT_P_DEV'): fit(lang, 'players screen: a box', s, 28)
     for k in ('TXT_PL_STOP', 'TXT_PL_MAX', 'TXT_PL_FAR'): fit(lang, k, g(k), 88)
+    for s in g('TOOL_NAME') + [g('TXT_UPG_HINT') + t for t in g('TXT_TIER_SHORT')]: fit(lang, 'tool strip, two players in SURVIVE', s + ' 2.600 cr', 28)
     for s in g('TXT_TIER_SHORT'): fit(lang, 'tool strip, two players', g('TXT_UPG_HINT') + s, 18)
     for s in g('TOOL_NAME') + [g('TXT_D_HALF'), g('TXT_UPG_MAXED'), g('TXT_LOCKED')]: fit(lang, 'tool strip, two players', s, 18)
     for s in g('BIOME_NAME'): fit(lang, 'site name (BIOS font)', s, 40)
@@ -233,7 +234,7 @@ for lang, T in L.items():
     fit(lang, 'lost', g('TXT_L_SURV_A') + '12' + g('TXT_L_SURV_B') + '11' + g('TXT_L_SURV_C'), 48)
     fit(lang, 'lost', g('TXT_L_PEAK') + '12.345.', 48)
     for k in ('HELP_FOOT_FIRST', 'HELP_FOOT_LAST'): fit(lang, k, g(k), 70)
-    for s in g('HELP_TITLE'): fit(lang, 'help title', s + '  8/8', 60)
+    for s in g('HELP_TITLE'): fit(lang, 'help title', s + '  9/9', 60)
 
 # ------------------------------------------------------------------ 2b. the modes and DEFEND (src/defend.lua)
 for lang, T in L.items():
@@ -241,12 +242,13 @@ for lang, T in L.items():
     w, big = g('TXT_D_WAVE'), '9.999 cr.'
     plants = [s for s in g('TYPE_NAME') if s]
     for k in ('MODE_NAME', 'MODE_DIFF', 'MODE_DESC'):
-        if len(g(k)) != 2: bad(lang, k, 'has %d entries, MODE_N is 2' % len(g(k)))
+        if len(g(k)) != 3: bad(lang, k, 'has %d entries, MODE_N is 3' % len(g(k)))
     for s in g('MODE_NAME'): fit(lang, 'mode (BIOS font)', s, 15)
     for s in g('MODE_DIFF'): fit(lang, 'how hard', s, 22)
     for s in g('MODE_DESC') + g('DEF_THREAT'): fit(lang, 'site screen', s, 62)
     fit(lang, 'site screen', g('TXT_S_MODE'), 62); fit(lang, 'best', g('TXT_D_BEST') + '125', 48)
-    for s in g('BIOME_NAME'): fit(lang, 'welcome', g('TXT_WELCOME') + s + g('TXT_D_WELCOME'), 88)
+    for s in g('BIOME_NAME'):
+        for k in ('TXT_D_WELCOME', 'TXT_V_WELCOME'): fit(lang, 'welcome', g('TXT_WELCOME') + s + g(k), 88)
     for s in g('BOSS_NAME'):
         fit(lang, 'commander', w + '125' + g('TXT_D_BOSS') + s + '!', 88); fit(lang, 'commander', s + g('TXT_BOUNTY') + big, 88)
     fit(lang, 'TXT_D_COMES', w + '125' + g('TXT_D_COMES'), 88)

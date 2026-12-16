@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""The DEFEND mode (src/defend.lua), played headless in v32sim with the gamepad, the keyboard and the mouse.
+"""The DEFEND and SURVIVE modes (src/defend.lua), played headless in v32sim with the gamepad, the keyboard and the mouse.
 
     python3 tools/defend_test.py [--rom FILE.v32] [--out DIR] [--only NAME] [--lang 0|1|2]
 
-NAME: pad, site, arrows, pace, save, end, kbd, mouse. What it checks: the choice of the mode, the colony that builds itself, what the player can and
+NAME: pad, site, arrows, pace, save, end, survive, kbd, mouse. What it checks: the choice of the mode, the colony that builds itself, what the player can and
 cannot do (build, upgrade, sell, mines and beacons outside the dome), the waves (the countdown, calling one early, the
 attackers of every site, the commander, the reward, the unlocks, the dome that grows), the core, the end (lost, secured), saving
 and loading, and that BUILD is as it was afterwards. Screenshots go to the output folder. Exit status 0 when all pass."""
@@ -107,7 +107,7 @@ def pad():
     s.tap('a'); s.run(8)
     check('the site screen starts on BUILD', s.g('mode_sel') == 0)
     s.shot('site_build'); s.tap('down'); check('DOWN chooses DEFEND', s.g('mode_sel') == 1)
-    s.tap('down'); check('and again BUILD (SURVIVE is not on offer)', s.g('mode_sel') == 0); s.tap('up'); s.shot('site_defend'); s.tap('a'); s.run(30)
+    s.tap('down'); check('and again SURVIVE', s.g('mode_sel') == 2); s.tap('down'); check('and round to BUILD', s.g('mode_sel') == 0); s.tap('down'); s.shot('site_defend'); s.tap('a'); s.run(30)
     check('DEFEND has begun', s.g('gs') == 4 and s.g('mode') == 1 and s.on('md_ai') and s.on('md_waves'))
     check('wave 1 is on its way, not here', s.g('wv_n') == 1 and not s.on('wv_on') and s.g('wv_t') > 2000)
     check('the turret is in hand, the cursor inside the dome', s.g('tool') == 12)
@@ -270,6 +270,38 @@ def end():
     s = Sim('won2', card); check('also on the card', s.arr('df_best', 2) == 21); s.tap('a'); s.run(6); s.tap('right'); s.tap('down'); s.run(4); s.shot('best'); s.close()
 
 
+def survive():
+    s = Sim('survive'); s.start(3, 2)
+    check('SURVIVE: waves, and the colony is the player\'s', s.g('mode') == 2 and s.on('md_waves') and not s.on('md_ai') and s.g('tl_n') == 19)
+    check('four minutes to the first wave', 14200 < s.g('wv_t') <= 14400, s.g('wv_t')); check('nothing is built', s.count(HAB) == 0)
+    s.poke('credits', 60000); s.combo('x', 'up'); s.go(24, 20); s.tool(2); s.btn('a'); s.run(4)
+    for _ in range(6): s.tap('down', 2)
+    s.btn('a'); s.run(4); s.shot('start')
+    # the railgun: 2,000 colonists and a missile battery
+    s.poke('pop_peak', 2500); s.poke('unlocked', 63 - 32); s.run(200); check('2,500 colonists do not bring the railgun', s.g('unlocked') & 32 == 0)
+    s.go(25, 24); s.tool(14); s.tap('a'); check('a missile battery', s.tile(25, 24) == MISSILE)
+    check('... does', s.wait(lambda: s.g('unlocked') & 32, 600, 20)); s.go(23, 24); s.tool(17); s.tap('a'); check('a railgun', s.tile(23, 24) == RAIL)
+    check('it has its street', s.tile(23, 24, 'm_conn') == s.g('net_gen')); s.go(27, 24); s.tool(12); s.tap('a'); s.run(60)
+    check('a gun without one has no link', s.tile(27, 24) == TURRET and s.tile(27, 24, 'm_conn') != s.g('net_gen'))
+    # outside the dome
+    r = s.g('dome_r'); s.go(24, 18 + r + 2); s.tool(18); c = s.g('credits'); s.tap('a'); check('a mine outside', s.arr('xt_c', 1) == 1 and c - s.g('credits') >= 100)
+    s.tool(1); s.tap('a'); check('the bulldozer takes it back', s.arr('xt_c', 1) == 0); s.go(27, 24); s.tap('a'); check('and clears a gun inside for its 5 cr', s.tile(27, 24) == EMPTY)
+    # the most guns
+    n = s.g('tur_n'); s.poke('tur_n', 60); s.tool(12); s.tap('a'); check('no 61st gun', s.tile(27, 24) == EMPTY); s.poke('tur_n', n)
+    # saved before the first wave, with more time left than DEFEND ever has
+    s.run(30); t = s.g('wv_t'); s.tap('start')
+    for _ in range(5): s.tap('down')
+    s.tap('a'); s.tap('a'); s.run(20); card = s.card
+    s.poke('wv_n', 4); s.poke('wv_t', 1); s.run(30); fresh_wave(s); s.run(6)
+    check('wave 4 is beaten, the next one has a longer pause than in DEFEND', s.g('wv_n') == 5 and 3600 < s.g('wv_t') <= 4200, s.g('wv_t'))
+    check('the best wave is SURVIVE\'s own', s.arr('sv_best', 3) == 4 and s.arr('df_best', 3) == 0)
+    # broke, with the core whole
+    s.poke('credits', -9000); check('a debt ends it too', s.wait(lambda: s.g('gs') == 5, 800, 20)); s.run(10); s.shot('broke'); s.tap('a'); s.run(20); s.close()
+    s = Sim('survive2', card); check('the best wave is on the card', s.arr('sv_best', 3) == 4 and s.arr('df_best', 3) == 0)
+    s.tap('down'); s.tap('a'); s.run(10); s.shot('slots'); s.tap('a'); s.run(20)
+    check('the saved game is SURVIVE, with its time', s.g('mode') == 2 and t - 60 <= s.g('wv_t') <= t, (t, s.g('wv_t'))); check('and its railgun', s.tile(23, 24) == RAIL); s.close()
+
+
 def kbd():
     s = Sim('kbd', None, '--v32kbd=2')
     def key(k): s.cmd('kbd key %s' % k); s.run(8)
@@ -298,7 +330,7 @@ def mouse():
     at(320, 34); s.shot('banner'); click(); check('a click on the banner calls the wave', s.on('wv_on')); s.close()
 
 
-for f in (pad, site, arrows, pace, save, end, kbd, mouse):
+for f in (pad, site, arrows, pace, save, end, survive, kbd, mouse):
     if only in (None, f.__name__):
         print(f.__name__); f()
 print('defend_test: %d failed; screenshots in %s' % (len(fails), out))
