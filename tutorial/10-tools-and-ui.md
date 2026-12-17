@@ -212,7 +212,7 @@ function tool_cost_str(k)
         -- ...
         local up = 0
         if not md_ai and k > 1 and TOOL_TYPE[k] >= 0 then up = UPKEEP[TOOL_TYPE[k] + 1] end
-        if up > 0 then s = s .. "  -" .. up .. TXT_CR_MO end
+        if up > 0 then s = s .. "  -" .. up .. (md_waves and TXT_CR_YR or TXT_CR_MO) end
         TCS[k] = s
     end
     return s

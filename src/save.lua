@@ -1,5 +1,5 @@
 -- Arcavita: saving to and loading from the memory card.
--- Three slots of SAVE_SLOT_WORDS words each, after a small card header.
+-- SAVE_SLOTS slots of SAVE_SLOT_WORDS words each, after a small card header.
 -- Slot: SAVE_HDR header words, then one word per tile:
 --   type | level << 5 | damage << 7 | floor variant << 11
 -- (the level of a zone is its density 0..3, of any other building its upgrade Tier 1 to III as 0..2; the type takes
@@ -14,7 +14,7 @@ slot_mode = {}
 slot_wave = {}
 slot_s = {}              -- the row of each slot in the menus, made by slots_scan (which runs when one of them opens)
 
--- The memory card: words 0 to 31 are the settings record, three slots of SAVE_SLOT_WORDS words follow from word 32.
+-- The memory card: words 0 to 31 are the settings record, SAVE_SLOTS slots of SAVE_SLOT_WORDS words follow from word 32.
 -- Settings record (settings_load / settings_save; one record for everything the player sets, so a new setting takes
 -- a few bits of word 1 and never a word of its own):
 --   word 0: SET_MAGIC ("ARS1"); a card without it has no settings and the defaults stand
@@ -93,13 +93,15 @@ function slots_scan()
 end
 
 function slot_label(k)
-    if not slot_ok[k] then return TXT_SLOT .. k .. TXT_SLOT_EMPTY end
+    local gap = "   "
+    if k > 9 then gap = "  " end
+    if not slot_ok[k] then return TXT_SLOT .. k .. gap .. TXT_SLOT_EMPTY end
     local m = slot_month[k]
     if slot_mode[k] > MODE_BUILD and slot_mode[k] < MODE_N then
-        return TXT_SLOT .. k .. "   " .. BIOME_SHORT[slot_biome[k]] .. "  " .. MODE_NAME[slot_mode[k] + 1] .. "  " ..
+        return TXT_SLOT .. k .. gap .. BIOME_SHORT[slot_biome[k]] .. "  " .. MODE_NAME[slot_mode[k] + 1] .. "  " ..
                TXT_D_WAVE .. slot_wave[k]
     end
-    return TXT_SLOT .. k .. "   " .. BIOME_SHORT[slot_biome[k]] .. "  " .. TXT_YEAR .. (m // 12 + 1) ..
+    return TXT_SLOT .. k .. gap .. BIOME_SHORT[slot_biome[k]] .. "  " .. TXT_YEAR .. (m // 12 + 1) ..
            " " .. TXT_MONTH .. (m % 12 + 1) .. "  " .. TXT_POP .. fmt_num(slot_pop[k])
 end
 

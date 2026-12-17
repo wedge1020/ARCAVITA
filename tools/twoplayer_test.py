@@ -5,7 +5,7 @@
 
   one       one player is as before: gamepad 2 does nothing, no caps
   pads      two gamepads: the players screen, two cursors and two tools, building at the same time, the caps, the shared
-            screen (a cursor stops, zooming in, turning and the other view are refused when they are too far apart), the menu belongs to
+            screen (a cursor stops, zooming in is refused when they are too far apart, turning and the other view keep both in place), the menu belongs to
             the one who opened it (also when that gamepad is pulled out), the info panel, saving and loading
   mouse     a gamepad and the keyboard with the mouse, as player 2 and as player 1: the pointer stays on its tile when the other one
             moves the view, panning stops where the other cursor would leave the screen, the keyboard's keys are its player's
@@ -188,14 +188,22 @@ def pads():
     check('player 2 zooms out', s.g('zm_lv') == lv - 1); s.run(30); s.seen('after it')
     s.hold(1, 'right', 120, 40)
     check('... and can go on', s.cur(2)[0] > c2[0], str(s.cur(2))); s.seen('farther apart')
-    # turning: it fits or it is refused, and then nothing has changed
+    # turning and the other view: both cursors stay where they are from the spire on the screen, however far apart they are
+    def offs():
+        (hx, hy), q = s.px((24, 18)), [s.px(s.cur(p)) for p in (1, 2)]
+        return [(x - hx, y - hy) for x, y in q]
     for k in range(4):
-        rot = s.g('iso_rot'); s.combo(0, 'x', 'r'); s.run(40)
-        s.seen('X + R, rotation %d -> %d' % (rot, s.g('iso_rot')))
-    s.combo(0, 'x', 'up'); s.run(40); s.seen('the overhead view, or what is left of asking for it')
+        was = offs(); rot = s.g('iso_rot'); s.combo(0, 'x', 'r'); s.run(40); now = offs()
+        check('X + R turns the view (%d)' % (rot + 1), s.g('iso_rot') == (rot + 1) % 4)
+        edge = lambda p: s.cur(p)[0] in (0, 47) or s.cur(p)[1] in (0, 35)            # (the map is no square: a place can be off it)
+        check('... round the spire: both cursors are at their places on the screen', all(was[p - 1] == now[p - 1] or edge(p) for p in (1, 2)), '%s %s' % (was, now)); s.seen('then')
+    both = s.cur(1), s.cur(2)
+    was = offs(); s.combo(0, 'x', 'up'); s.run(40); now = offs()
+    check('the overhead view', s.g('view_mode') == 0); s.seen('in it'); s.shot('top')
+    check('... both cursors about where they were', all(abs(a[0] - b[0]) <= 8 and abs(a[1] - b[1]) <= 8 for a, b in zip(was, now)), '%s %s' % (was, now))
+    s.combo(1, 'x', 'down'); s.run(40); check('and back: on the same tiles', (s.cur(1), s.cur(2)) == both, '%s %s' % (both, (s.cur(1), s.cur(2))))
     while s.cur(2)[0] > s.cur(1)[0] + 4: s.hold(1, 'left', 10)
-    if s.g('view_mode') == 1: s.combo(0, 'x', 'up'); s.run(40)
-    check('close together the overhead view is there', s.g('view_mode') == 0); s.seen('in it'); s.shot('top')
+    s.combo(0, 'x', 'up'); s.run(40)
     for d in ('right', 'down', 'left', 'up'):
         s.hold(1, d, 260, 40); s.seen('overhead, cursor 2 all the way ' + d)
         s.hold(0, d, 260, 40); s.seen('overhead, cursor 1 after it')

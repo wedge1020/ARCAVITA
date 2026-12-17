@@ -28,12 +28,12 @@ Three facts shape the design:
 
 ## The layout
 
-The game's slots are three, each of 2,048 words, starting at position 32 (positions 0 to 7 hold the settings record, below; 8 to 31 are free):
+The game has twelve slots, each of 2,048 words, starting at position 32 (positions 0 to 7 hold the settings record, below; 8 to 31 are free):
 
 ```lua
 -- src/const.lua
 SAVE_MAGIC = 0x41525631        -- "ARV1"
-SAVE_SLOTS = 3
+SAVE_SLOTS = 12                -- (the card has room for 127; a menu has room for these)
 SAVE_SLOT_WORDS = 2048
 SAVE_HDR = 64
 ```
@@ -45,7 +45,7 @@ function slot_base(s)
 end
 ```
 
-A slot is a **header** of 64 words (only 35 are used, which leaves room to add fields without moving the tiles) and then **one word per tile**: 64 + 1,728 = 1,792 words of 2,048. The three slots end at word 6,176, so the game uses about 2% of the card.
+A slot is a **header** of 64 words (only 35 are used, which leaves room to add fields without moving the tiles) and then **one word per tile**: 64 + 1,728 = 1,792 words of 2,048. The twelve slots end at word 24,608, so the game uses about 9% of the card. It had three slots at first. Because a slot's place is `32 + s * 2048` and nothing follows the last one, more slots were one number and a taller menu, and every old save stayed where it was.
 
 The header's word 0 is the magic number. The other fields, in the order the code writes them: biome, month, credits, population, dome radius, tax, shield, approval, cursor x and y, speed, months in debt, a checksum (word 13), event cooldown, milestones, flare months, workers, jobs, supply and demand of power and air, three zone demands, income and upkeep, shield maximum, pylon count, disaster penalty, peak population, the view (word 33), the rotation (word 34) and the build tree's unlock mask (word 35).
 

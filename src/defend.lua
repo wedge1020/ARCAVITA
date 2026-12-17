@@ -4,8 +4,9 @@
 --   md_ai      the colony is run by the computer (the governor, gv_*): the player cannot zone, tax or expand
 --   md_waves   the attacks come in waves (wv_*) that grow without end, and the colony has a core (df_core) that fails
 --   tl_*       the tools of the strip and of the build menu
--- BUILD (easy) has neither, DEFEND (medium) has both. SURVIVE (hard) is md_waves without md_ai: the player's own colony, with its
--- taxes, upkeep, corridors and shortages, under the waves, and every tool in its list. What only it has starts with SV_.
+-- BUILD (easy) has neither, DEFEND (medium) has both. SURVIVE (hard) is md_waves without md_ai, and its rules are the two that the player
+-- knows already: the town goes by BUILD's (corridors, taxes, upkeep, shortages), the guns, pylons and repair bays by DEFEND's
+-- (no corridor, no upkeep, its prices). What only it has starts with SV_.
 --
 -- Every global here starts with MODE_ / md_ / tl_ / DF_ / df_ / WV_ / wv_ / GV_ / gv_ / XT_ / xt_.
 
@@ -38,6 +39,9 @@ function mode_set(m)
     for k = 1, #DF_DEAR do
         local t = DF_DEAR[k] + 1
         if md_waves then BUILD_COST[t] = DF_COST[k] else BUILD_COST[t] = DF_COST_B[k] end
+    end
+    for t = 1, #UPKEEP do
+        if md_waves and DF_OWN[t] == 1 then UPKEEP[t] = 0 else UPKEEP[t] = UPKEEP_B[t] end
     end
     for k = 1, TOOL_ALL do TOOL_COST[k] = tool_cost(k) end
     TCS = {}                                  -- (the prices' texts: no upkeep in DEFEND)
@@ -92,13 +96,14 @@ WV_FIRST = 2700            -- frames before the first wave, between two waves, a
 WV_PAUSE = 1500
 WV_LONG = 3600
 WV_GROUPS = 4
--- SURVIVE: a colony has to stand before the first wave and to earn its guns between two of them
-SV_FIRST = 14400           -- four minutes
+-- SURVIVE: a colony has to stand before the first wave and to be mended between two of them
+SV_FIRST = 10800           -- three minutes
 SV_PAUSE = 4800            -- after wave 1, SV_LESS less after each one more, down to SV_LEAST
 SV_LESS = 200
 SV_LEAST = 2400
-SV_TAX = 45                -- percent of the taxes that come in
 SV_FUND = 20000            -- credits at the start
+SV_BOOKS = 12              -- months between two settlements of taxes and upkeep
+SV_HP = 100                -- percent of DEFEND's hit points that the attackers have
 wv_n = 0                   -- the wave that is coming or being fought (1 ...)
 wv_on = false              -- it is being fought
 wv_t = 0                   -- counting down to it: frames left; being fought: frames since the last one arrived
@@ -276,6 +281,7 @@ function wv_begin()
         if wv_sl[k] > 0 then wv_sa[k] = WV_ARROW end
     end
     event_active = true
+    ev_called = false
     if wg_k[1] == EK_BOSS then
         say(TXT_D_WAVE .. wv_n .. TXT_D_BOSS .. BOSS_NAME[biome] .. "!", 3)
         snd(snd_roar)
@@ -293,7 +299,7 @@ function wv_call()
         return
     end
     local pay = wv_t // 60 * 8
-    if wv_n == 1 then pay = 0 end                           -- (there is nothing to gain from a first wave that comes at once)
+    if wv_n == 1 and md_ai then pay = 0 end                 -- (DEFEND: there is nothing to gain from a first wave that comes at once)
     credits = credits + pay
     wv_begin()
     if pay > 0 then say(TXT_D_WAVE .. wv_n .. TXT_D_EARLY .. fmt_cr(pay) .. ".", 4) end
@@ -306,6 +312,7 @@ function wv_spawn()
     while wg_l[g] <= 0 do g = g % wg_c + 1 end
     local kind = wg_k[g]
     local hp = WV_HP[kind] * (14 + wv_n * 7 // 8 + wv_n * wv_n // 16) // 15
+    if not md_ai then hp = max_i(hp * SV_HP // 100, 1) end
     if wv_falls(kind) then
         if spawn_rain(kind) == 0 then return false end
         wg_l[g] = wg_l[g] - 1
@@ -382,8 +389,10 @@ function wv_update()
         end
         if wv_t > WV_LONG then wv_end(false) end           -- (nobody has arrived for a minute: too many are here and hold out)
     else
-        if event_active and enemy_n <= 0 then event_active = false end
+        if event_active and enemy_n <= 0 and not ev_called then event_active = false end
+        local was = wv_t
         wv_t = wv_t - speed
+        if wv_n == 1 and not md_ai and tur_n == 0 and was > 1800 and wv_t <= 1800 then say(TXT_V_NOGUNS, 3) end
         if wv_t <= 0 then wv_begin() end
     end
 end

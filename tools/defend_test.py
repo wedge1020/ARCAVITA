@@ -261,6 +261,13 @@ def end():
     check('the core fails: the game is lost', s.wait(lambda: s.g('gs') == 5 or (s.poke('shield', 0) or False), 3000, 20), s.g('gs')); s.run(10); s.shot('lost')
     s.tap('a'); s.run(10); check('A: the title', s.g('gs') == 0)
     s.poke('title_sel', 1); s.tap('a'); s.run(10); s.shot('site_after'); s.close()
+    # a lava bomb that misses its place by some pixels still comes down (it flew on for ever once, and the wave never ended)
+    s = Sim('fall'); s.start(3, 0)
+    for k in range(3):
+        s.tap('start')
+        for _ in range(4): s.tap('down')
+        s.tap('a'); s.tap('a'); check('eruption %d ends' % (k + 1), s.wait(lambda: not s.on('event_active'), 2000, 40) and s.g('enemy_n') == 0, s.g('enemy_n'))
+    s.close()
     s = Sim('won'); s.start(2); s.wait(lambda: s.g('gv_left') == 0, 2400, 30)
     s.poke('wv_n', 20); s.poke('wv_t', 1); s.run(30); fresh_wave(s); s.run(6)
     check('twenty waves: the site is secured', s.g('gs') == 6, s.g('gs')); s.run(10); s.shot('won')
@@ -273,7 +280,7 @@ def end():
 def survive():
     s = Sim('survive'); s.start(3, 2)
     check('SURVIVE: waves, and the colony is the player\'s', s.g('mode') == 2 and s.on('md_waves') and not s.on('md_ai') and s.g('tl_n') == 19)
-    check('four minutes to the first wave', 14200 < s.g('wv_t') <= 14400, s.g('wv_t')); check('nothing is built', s.count(HAB) == 0)
+    check('three minutes to the first wave', 10600 < s.g('wv_t') <= 10800, s.g('wv_t')); check('nothing is built', s.count(HAB) == 0)
     s.poke('credits', 60000); s.combo('x', 'up'); s.go(24, 20); s.tool(2); s.btn('a'); s.run(4)
     for _ in range(6): s.tap('down', 2)
     s.btn('a'); s.run(4); s.shot('start')
@@ -281,8 +288,10 @@ def survive():
     s.poke('pop_peak', 2500); s.poke('unlocked', 63 - 32); s.run(200); check('2,500 colonists do not bring the railgun', s.g('unlocked') & 32 == 0)
     s.go(25, 24); s.tool(14); s.tap('a'); check('a missile battery', s.tile(25, 24) == MISSILE)
     check('... does', s.wait(lambda: s.g('unlocked') & 32, 600, 20)); s.go(23, 24); s.tool(17); s.tap('a'); check('a railgun', s.tile(23, 24) == RAIL)
-    check('it has its street', s.tile(23, 24, 'm_conn') == s.g('net_gen')); s.go(27, 24); s.tool(12); s.tap('a'); s.run(60)
-    check('a gun without one has no link', s.tile(27, 24) == TURRET and s.tile(27, 24, 'm_conn') != s.g('net_gen'))
+    s.go(27, 24); s.tool(12); s.tap('a'); s.run(60)
+    check('a gun needs no street', s.tile(27, 24) == TURRET and s.tile(27, 24, 'm_conn') == s.g('net_gen'))
+    s.go(27, 22); s.tool(8); s.tap('a'); s.run(60); check('a clinic does', s.tile(27, 22) == 7 and s.tile(27, 22, 'm_conn') != s.g('net_gen'))
+    check('guns cost no upkeep, a clinic does', s.arr('UPKEEP', TURRET + 1) == 0 and s.arr('UPKEEP', 8) == 12)
     # outside the dome
     r = s.g('dome_r'); s.go(24, 18 + r + 2); s.tool(18); c = s.g('credits'); s.tap('a'); check('a mine outside', s.arr('xt_c', 1) == 1 and c - s.g('credits') >= 100)
     s.tool(1); s.tap('a'); check('the bulldozer takes it back', s.arr('xt_c', 1) == 0); s.go(27, 24); s.tap('a'); check('and clears a gun inside for its 5 cr', s.tile(27, 24) == EMPTY)
@@ -290,13 +299,24 @@ def survive():
     n = s.g('tur_n'); s.poke('tur_n', 60); s.tool(12); s.tap('a'); check('no 61st gun', s.tile(27, 24) == EMPTY); s.poke('tur_n', n)
     # saved before the first wave, with more time left than DEFEND ever has
     s.run(30); t = s.g('wv_t'); s.tap('start')
-    for _ in range(5): s.tap('down')
+    for _ in range(6): s.tap('down')
     s.tap('a'); s.tap('a'); s.run(20); card = s.card
     s.poke('wv_n', 4); s.poke('wv_t', 1); s.run(30); fresh_wave(s); s.run(6)
     check('wave 4 is beaten, the next one has a longer pause than in DEFEND', s.g('wv_n') == 5 and 3600 < s.g('wv_t') <= 4200, s.g('wv_t'))
     check('the best wave is SURVIVE\'s own', s.arr('sv_best', 3) == 4 and s.arr('df_best', 3) == 0)
-    # broke, with the core whole
-    s.poke('credits', -9000); check('a debt ends it too', s.wait(lambda: s.g('gs') == 5, 800, 20)); s.run(10); s.shot('broke'); s.tap('a'); s.run(20); s.close()
+    # broke
+    s.quiet(); s.poke('tax', 0); s.poke('credits', 5); n = 0
+    s.run(1500); check('broke, and it goes on: nothing is owed', s.g('gs') == 4 and 0 <= s.g('credits') <= 400, s.g('credits'))
+    # the disasters of the options menu, on call
+    for k in range(2, 6):
+        s.quiet(); s.poke('credits', 5000); c = s.g('def_kills'); s.tap('start')
+        for _ in range(5): s.tap('down')
+        s.tap('a'); check('the disasters menu', s.g('menu') == 3, s.g('menu'))
+        if k == 2: s.shot('disasters')
+        for _ in range(k - 2): s.tap('down')
+        s.tap('a'); s.run(5); check('disaster %d of the Ember Moon comes' % (k - 1), s.g('menu') == 0 and s.g('event_kind') > 0); s.run(60); s.shot('dis%d' % (k - 1))
+        check('... and ends', s.wait(lambda: s.quiet() or not s.on('event_active'), 6000, 60)); check('the wave is still to come', not s.on('wv_on'))
+    s.close()
     s = Sim('survive2', card); check('the best wave is on the card', s.arr('sv_best', 3) == 4 and s.arr('df_best', 3) == 0)
     s.tap('down'); s.tap('a'); s.run(10); s.shot('slots'); s.tap('a'); s.run(20)
     check('the saved game is SURVIVE, with its time', s.g('mode') == 2 and t - 60 <= s.g('wv_t') <= t, (t, s.g('wv_t'))); check('and its railgun', s.tile(23, 24) == RAIL); s.close()

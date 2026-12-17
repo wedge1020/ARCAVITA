@@ -9,6 +9,7 @@ function lang_load_fr()
     NUM_SEP = "\194\160"
     TXT_DEC = ","
     TXT_CR_MO = " cr/mois"
+    TXT_CR_YR = " cr/an"                                     -- (in SURVIVE, where the books are settled once a year)
 
     -- -------------------------------------------------------- tools and buildings
     TOOL_NAME = { "DÉMOLIR", "COULOIR", "ZONE HABITAT", "ZONE ATELIERS", "ZONE MARCHÉ",
@@ -226,7 +227,7 @@ function lang_load_fr()
     TXT_M_SAVET = "SAUVEGARDE SUR CARTE MÉMOIRE"
     TXT_M_LOADT = "CHARGEMENT DEPUIS CARTE MÉMOIRE"
     TXT_SLOT = "EMPL. "
-    TXT_SLOT_EMPTY = "   - vide -"
+    TXT_SLOT_EMPTY = "- vide -"
     TXT_POP = "hab. "
 
     EV_NAME = { "LÉVIATHAN", "SÉISME", "PLUIE DE MÉTÉORES", "RAID PIRATE",
@@ -289,7 +290,7 @@ function lang_load_fr()
     MODE_NAME = { "BÂTIR", "DÉFENDRE", "SURVIVRE" }
     MODE_DIFF = { "facile", "moyen", "difficile (bêta)" }
     MODE_DESC = { "Fondez une colonie, bâtissez-la et dirigez-la à votre rythme.",
-                  "La colonie se dirige seule. Vous tenez, vague après vague.", "Votre colonie, et les vagues. À elle de payer ses canons." }
+                  "La colonie se dirige seule. Vous tenez, vague après vague.", "Votre propre colonie, sous les vagues de DÉFENDRE." }
     TXT_S_MODE = "MODE DE JEU"
     DEF_THREAT = { "Menaces\194\160: poissons-rasoirs, calmars, crabes et le KRAKEN.",
                    "Menaces\194\160: drones, pirates, météores et le CUIRASSÉ.",
@@ -298,7 +299,9 @@ function lang_load_fr()
                      "Menaces\194\160: mouches-épines, amanites, souches et la MÈRE RACINE." }
     BOSS_NAME = { "Le KRAKEN", "Le CUIRASSÉ", "Le TITAN DE MAGMA", "La REINE MÈRE", "La MÈRE RACINE" }
     TXT_D_WELCOME = ". Placez des TOURELLES au bord, là où pointent les flèches."
-    TXT_V_WELCOME = ". Quatre minutes avant la première vague\194\160: bâtissez vite."
+    TXT_V_WELCOME = ". Trois minutes avant la première vague\194\160: bâtissez vite."
+    TXT_V_BROKE = "Les caisses sont vides, l'entretien reste impayé. Augmentez les taxes ou coupez."
+    TXT_V_NOGUNS = "Aucun canon\194\160! La première vague arrive dans une demi-minute."
     TXT_D_WAVE = "VAGUE "
     TXT_D_IN = " dans "
     TXT_D_LEFT = "   assaillants\194\160: "
@@ -491,15 +494,15 @@ function lang_load_fr()
             "VENDRE|Rend la moitié du prix d'une de vos défenses.",
         },
         {
-            "Votre propre colonie, comme dans BÂTIR, avec ses couloirs, ses taxes et son entretien. Et les vagues de DÉFENDRE viennent l'attaquer.",
+            "Votre propre colonie sous les vagues de DÉFENDRE. Ses règles, vous les connaissez\194\160: ce sont celles des deux autres modes.",
+            "#LA VILLE\194\160: COMME DANS BÂTIR",
+            "Vous posez les couloirs, zonez, fixez les taxes, payez les services et agrandissez le dôme. Taxes et entretien sont ceux de BÂTIR, mais une fois par an, pas chaque mois. Incendies, brèches et pénuries sont votre affaire.",
+            "#LES CANONS\194\160: COMME DANS DÉFENDRE",
+            "Canons, pylônes et baies de réparation n'ont ni entretien ni besoin de couloir, seulement d'énergie. 60 canons au plus, débloqués avec les colons. Mines et balises vont hors du dôme\194\160; DÉMOLIR les reprend à moitié prix.",
             "#L'HORLOGE",
-            "La première vague arrive après quatre minutes, les suivantes de plus en plus vite. Une colonie prête peut l'appeler plus tôt (Y + A, N, menu START)\194\160: les secondes gagnées sont payées.",
-            "#LA DIFFÉRENCE",
-            "Personne ne bâtit derrière vos canons. Il leur faut des couloirs, de l'énergie et un entretien (60 au plus)\194\160; assiégée, la colonie touche moins de la moitié des taxes. Posez des baies de réparation.",
-            "#LES CANONS",
-            "Ils se débloquent avec les colons, comme dans BÂTIR, et le CANON ÉLECTRIQUE aussi. Mines et balises vont hors du dôme\194\160; DÉMOLIR les reprend à moitié prix.",
+            "La première vague arrive après trois minutes, les suivantes de plus en plus vite. Vous pouvez l'appeler plus tôt (Y + A, N, menu START)\194\160: les secondes gagnées sont payées.",
             "#LA FIN",
-            "La colonie est perdue si son noyau lâche ou si elle reste trop longtemps endettée. Vingt vagues repoussées sécurisent le site. Il n'y a pas d'autres catastrophes.",
+            "La colonie est perdue si son noyau lâche, jamais pour dettes. Vingt vagues repoussées sécurisent le site. Les catastrophes ne viennent que si vous les appelez (menu START).",
         },
         {
             "CROIX DIR.|Déplace le curseur d'une case\194\160; maintenir pour répéter. En vue ISO, la croix suit les losanges\194\160: DROITE va en bas à droite, BAS en bas à gauche, GAUCHE en haut à gauche, HAUT en haut à droite.",
@@ -546,7 +549,7 @@ function lang_load_fr()
             "#EN COMMUN",
             "Les crédits, la vue, les calques et les panneaux d'infos, qui montrent la case du dernier à les demander. Celui qui ouvre un menu s'en sert seul, et la colonie attend pendant ce temps.",
             "#L'ÉCRAN",
-            "Les deux curseurs y restent toujours. La vue les suit\194\160; quand ils sont trop éloignés, ils s'arrêtent\194\160: dézoomez (Y + BAS, F, ZOOM -) pour continuer. Zoomer, tourner ou changer de vue est refusé si les deux n'y tiennent pas.",
+            "Les deux curseurs y restent toujours. La vue les suit\194\160; quand ils sont trop éloignés, ils s'arrêtent\194\160: dézoomez (Y + BAS, F, ZOOM -) pour continuer. Zoomer est refusé si les deux n'y tiennent pas.",
             "Le tutoriel est pour un joueur. Une colonie sauvegardée se joue seul ou à deux.",
         },
     }

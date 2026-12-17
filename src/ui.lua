@@ -481,10 +481,11 @@ end
 -- The options menu's rows: 1 resume, 2 speed, 3 tax, 4 expand the dome, 5 disasters, 6 save, 7 load, 8 view, 9 music,
 -- 10 sound effects, 11 mouse click, 12 keyboard / mouse, 13 language, 14 quit (15, in the tutorial only: TUTORIAL...). The adjustable ones take LEFT / RIGHT (a
 -- click on the left or the right half of the row, with the mouse) and A.
--- In a mode with waves a row 16, "call the next wave", takes the disasters' place, and in DEFEND the tax and the dome, which are the
+-- In a mode with waves there is a row 16, "call the next wave"; in DEFEND the tax, the dome and the disasters, which are the
 -- governor's, are left out: the rows on the screen are pr_k[1 .. pause_rows()], and the code goes by the numbers above.
 PAUSE_ROWS = 14
 PR_BUILD = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 }
+PR_SURVIVE = { 1, 2, 3, 4, 16, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 }
 PR_DEFEND = { 1, 2, 16, 6, 7, 8, 9, 10, 11, 12, 13, 14 }
 PAUSE_X = 180                         -- the panel: 280 pixels wide, rows of 272 (38 characters)
 PAUSE_W = 280
@@ -497,7 +498,7 @@ end
 
 function pause_row(n)
     if md_ai then return PR_DEFEND[n] end
-    if md_waves and n == 5 then return 16 end
+    if md_waves then return PR_SURVIVE[n] end
     return PR_BUILD[n]
 end
 
@@ -516,6 +517,7 @@ end
 
 function pause_rows()
     if md_ai then return #PR_DEFEND end
+    if md_waves then return #PR_SURVIVE end
     if tu_on then return PAUSE_ROWS + 1 end
     return PAUSE_ROWS
 end
@@ -616,12 +618,13 @@ function menu_input()
         if a then
             if menu_sel > BIOME_EV_N[biome] then
                 menu = MENU_PAUSE
-                menu_sel = 5
+                menu_sel = pause_place(5)
             elseif event_active then
                 say(TXT_THREAT_FIRST, 2)
                 snd(snd_error)
             else
                 event_start(biome_event(biome, menu_sel))
+                ev_called = md_waves and event_active
                 menu = MENU_NONE
             end
         end
@@ -653,12 +656,9 @@ function menu_input()
 end
 
 function toggle_view()
-    if pl_refuse(VM_ISO + VM_TOP - view_mode, iso_rot, zm_q) then return end
+    vk_take()
     view_mode = VM_ISO + VM_TOP - view_mode
-    cam_free = false
-    pl_let_go()
-    iso_hint_t = 120
-    camera_update(true)
+    vk_give(true)
     snd(snd_click)
 end
 
@@ -1023,7 +1023,7 @@ function tool_cost_str(k)
         if k == 1 and md_ai then s = TXT_D_HALF end
         local up = 0
         if not md_ai and k > 1 and TOOL_TYPE[k] >= 0 then up = UPKEEP[TOOL_TYPE[k] + 1] end
-        if up > 0 then s = s .. "  -" .. up .. TXT_CR_MO end
+        if up > 0 then s = s .. "  -" .. up .. (md_waves and TXT_CR_YR or TXT_CR_MO) end
         TCS[k] = s
     end
     return s
@@ -1035,7 +1035,7 @@ function tool_cost_part(k, part)
     local key = k * 2 + part
     local s = TCP[key]
     if s == nil then
-        if part == 1 then s = fmt_cr(tool_cost(k)) else s = "-" .. UPKEEP[TOOL_TYPE[k] + 1] .. TXT_CR_MO end
+        if part == 1 then s = fmt_cr(tool_cost(k)) else s = "-" .. UPKEEP[TOOL_TYPE[k] + 1] .. (md_waves and TXT_CR_YR or TXT_CR_MO) end
         TCP[key] = s
     end
     return s
@@ -1526,7 +1526,7 @@ function draw_menu()
         menu_item(174, 152, 292, 2, TXT_TU_END)
         menu_item(174, 168, 292, 3, TXT_M_BACK)
     else
-        draw_slots_menu(150, 90, menu == MENU_SAVE)
+        draw_slots_menu(150, SLOTS_Y, menu == MENU_SAVE)
     end
     col_white()
 end
@@ -1549,13 +1549,14 @@ function draw_volume_bar(x, y, k, level)
     txt(x + 6 + 13 * FONT_W + 80 + 3, y, ">")
 end
 
+SLOTS_Y = 40
 function draw_slots_menu(x, y, saving)
-    panel(x, y, 340, 112)
+    panel(x, y, 340, 48 + (SAVE_SLOTS + 1) * 16)
     col(255, 255, 255, 255)
     if saving then txtc(320, y + 6, TXT_M_SAVET) else txtc(320, y + 6, TXT_M_LOADT) end
     if not card_ok() then
         col(255, 110, 90, 255)
-        txtc(320, y + 92, TXT_NO_CARD_MENU)
+        txtc(320, y + 28 + (SAVE_SLOTS + 1) * 16, TXT_NO_CARD_MENU)
     end
     for k = 1, SAVE_SLOTS do
         menu_item(x + 4, y + 26 + (k - 1) * 16, 332, k, slot_s[k])

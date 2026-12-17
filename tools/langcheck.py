@@ -212,12 +212,13 @@ for lang, T in L.items():
     fit(lang, 'save title', g('TXT_M_SAVET'), 46); fit(lang, 'load title', g('TXT_M_LOADT'), 46)
     fit(lang, 'no card', g('TXT_NO_CARD_MENU'), 46)
     for s in g('BIOME_SHORT'):
-        fit(lang, 'slot row', g('TXT_SLOT') + '3   ' + s + '  ' + g('TXT_YEAR') + '12 ' + g('TXT_MONTH') + '12  ' + g('TXT_POP') + '12.345', 46)
-    fit(lang, 'slot row', g('TXT_SLOT') + '3' + g('TXT_SLOT_EMPTY'), 46)
+        fit(lang, 'slot row', g('TXT_SLOT') + '12  ' + s + '  ' + g('TXT_YEAR') + '12 ' + g('TXT_MONTH') + '12  ' + g('TXT_POP') + '12.345', 46)
+    fit(lang, 'slot row', g('TXT_SLOT') + '12  ' + g('TXT_SLOT_EMPTY'), 46)
     # screens
     fit(lang, 'tagline', g('TXT_TAGLINE'), 60)
     for s in g('TXT_T_ITEMS'): fit(lang, 'title item (BIOS font)', s, 20)
     # one or two players: the players screen (a box is 206 px: 28), its messages, and the tool strip's two columns (the upgrade and the names: 18)
+    for k in ('TXT_V_BROKE', 'TXT_V_NOGUNS'): fit(lang, k, g(k), 88)
     for s in g('TXT_T_PL'): fit(lang, 'title item (BIOS font)', s, 20)
     for s in [g('TXT_P_TITLE')] + g('TXT_P_DESC') + g('TXT_P_KEYS'): fit(lang, 'players screen', s, 64)
     for s in [g('TXT_P_PRESS')] + g('TXT_P_DEV'): fit(lang, 'players screen: a box', s, 28)

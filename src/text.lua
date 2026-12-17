@@ -25,6 +25,7 @@ function lang_load_en()
     NUM_SEP = ","                              -- thousands: 12,345
     TXT_DEC = "."                              -- decimals: 1.9
     TXT_CR_MO = " cr/mo"
+    TXT_CR_YR = " cr/yr"                                     -- (in SURVIVE, where the books are settled once a year)
 
     -- -------------------------------------------------------- tools and buildings
     TOOL_NAME = { "BULLDOZE", "CORRIDOR", "HABITAT ZONE", "WORKSHOP ZONE", "MARKET ZONE",
@@ -256,7 +257,7 @@ function lang_load_en()
     TXT_M_SAVET = "SAVE TO MEMORY CARD"
     TXT_M_LOADT = "LOAD FROM MEMORY CARD"
     TXT_SLOT = "SLOT "                              -- "SLOT 1   ABYSS  Y1 M5  pop 1,234"
-    TXT_SLOT_EMPTY = "   - empty -"
+    TXT_SLOT_EMPTY = "- empty -"
     TXT_POP = "pop "
 
     -- EV_NAME: the names of the disasters, in the order of the EV_* constants
@@ -322,7 +323,7 @@ function lang_load_en()
     MODE_NAME = { "BUILD", "DEFEND", "SURVIVE" }
     MODE_DIFF = { "easy", "medium", "hard (beta)" }
     MODE_DESC = { "Found a colony, then build and run it at your own pace.",
-                  "The colony runs itself. You hold the line, wave after wave.", "Your own colony, and the waves. It has to earn its guns." }
+                  "The colony runs itself. You hold the line, wave after wave.", "Your own colony, as in BUILD, under the waves of DEFEND." }
     TXT_S_MODE = "GAME MODE"
     DEF_THREAT = { "Threats: razor fish, squids, crabs, leviathans, the KRAKEN.",
                    "Threats: drones, pirates, meteors, walkers, the DREADNOUGHT.",
@@ -331,7 +332,9 @@ function lang_load_en()
                      "Threats: thornflies, spitcaps, barkhulks, the ROOT MOTHER." }
     BOSS_NAME = { "The KRAKEN", "The DREADNOUGHT", "The MAGMA TITAN", "The BROOD QUEEN", "The ROOT MOTHER" }
     TXT_D_WELCOME = ". Build TURRETS near the rim, where the arrows point."
-    TXT_V_WELCOME = ". Four minutes to the first wave: build a colony that can pay."
+    TXT_V_WELCOME = ". Three minutes to the first wave: build a colony and its guns."
+    TXT_V_BROKE = "The treasury is empty and bills go unpaid. Raise taxes or cut costs."
+    TXT_V_NOGUNS = "No guns yet! The first wave comes in half a minute."
     TXT_D_WAVE = "WAVE "                                 -- and its number
     TXT_D_IN = " in "                                    -- the banner: WAVE 8 in 24 s
     TXT_D_LEFT = "   attackers left: "                   -- ... WAVE 8   attackers left: 12
@@ -533,15 +536,15 @@ function lang_load_en()
             "SELL|Gives back half of what one of your buildings cost.",
         },
         {
-            "Your own colony, as in BUILD: you lay the corridors, zone, set the taxes, pay the upkeep and expand the dome. And the waves of DEFEND come for it.",
+            "Your own colony under the waves of DEFEND, with the rules of both.",
+            "#THE TOWN: AS IN BUILD",
+            "You lay the corridors, zone, set the taxes, pay the services' upkeep and expand the dome. Taxes and upkeep are BUILD's, but they come once a year and not every month. Fires, breaches and shortages are yours to deal with.",
+            "#THE GUNS: AS IN DEFEND",
+            "Guns, shield pylons and repair bays cost no upkeep and need no corridor, only power. There is room for 60 guns. They unlock with the colonists, the RAILGUN too. Mines and beacons go outside the dome; the bulldozer takes them back for half their price.",
             "#THE CLOCK",
-            "The first wave comes after four minutes, the next ones sooner and sooner after each other. A colony that is ready can call one early (Y + A, N, the START menu): the seconds saved are paid.",
-            "#THE DIFFERENCE",
-            "Nobody builds behind your guns. They need corridors and power like everything else, and each one costs upkeep every month, while a colony under siege earns less than half the taxes of BUILD. There is room for 60. Fires, breaches and shortages are yours to deal with, so build repair bays.",
-            "#THE GUNS",
-            "They unlock with the colonists, as in BUILD, and the RAILGUN does too. Mines and beacons go outside the dome; the bulldozer takes them back for half their price.",
+            "The first wave comes after three minutes, the next ones sooner and sooner after each other. You can call one early (Y + A, N, the START menu): the seconds saved are paid.",
             "#THE END",
-            "The colony is lost when its core fails, or when it has been in debt for too long. Twenty waves beaten secure the site. There are no other disasters.",
+            "The colony is lost when its core fails, never for debt. Twenty waves beaten secure the site. Disasters come only when you call them (START menu), and pay nothing.",
         },
         {
             "D-PAD|Moves the cursor one tile; hold to repeat. In the ISO view the pad is turned onto the diamonds: RIGHT goes down-right, DOWN down-left, LEFT up-left, UP up-right.",
@@ -588,7 +591,7 @@ function lang_load_en()
             "#SHARED",
             "The credits, the view, the overlay and the info panels, which show the tile of the one who asked last. Whoever opens a menu works it, and the colony waits meanwhile.",
             "#THE SCREEN",
-            "Both cursors stay on it. The view follows them; when they are as far apart as it can show, they stop: zoom out (Y + DOWN, F, ZOOM -) to go on. Zooming in, turning and the other view are refused while the two would not fit.",
+            "Both cursors stay on it. The view follows them; when they are as far apart as it can show, they stop: zoom out (Y + DOWN, F, ZOOM -) to go on. Zooming in is refused while the two would not fit.",
             "The tutorial is for one player. A saved colony can be played by one or by two.",
         },
     }

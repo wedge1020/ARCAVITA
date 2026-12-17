@@ -74,6 +74,7 @@ TYPE_TOOL = { 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0, 0, 14, 15, 16, 17 } 
 -- Build cost, monthly upkeep and power use, indexed by tile type + 1 (credits)
 BUILD_COST = { 0, 10, 30, 30, 30, 400, 350, 500, 450, 400, 100, 600, 900, 0, 0, 1800, 700, 1500, 2600 }
 UPKEEP     = { 0, 0, 0, 0, 0, 8, 6, 12, 10, 8, 1, 12, 15, 0, 0, 25, 10, 20, 30 }
+UPKEEP_B   = { 0, 0, 0, 0, 0, 8, 6, 12, 10, 8, 1, 12, 15, 0, 0, 25, 10, 20, 30 }       -- (the same: mode_set takes the guns' away in a mode with waves)
 POWER_USE  = { 0, 0, 1, 2, 1, 0, 3, 4, 3, 3, 0, 6, 10, 2, 0, 12, 5, 14, 18 }
 BULLDOZE_COST = 5
 
@@ -203,7 +204,7 @@ SPEED_FRAMES = { 0, 4, 2, 1 }
 
 -- Memory card layout
 SAVE_MAGIC = 0x41525631        -- "ARV1"
-SAVE_SLOTS = 3
+SAVE_SLOTS = 12                -- (the card has room for 127; a menu has room for these)
 SAVE_SLOT_WORDS = 2048
 SAVE_HDR = 64
 SAVE_XT = SAVE_HDR + MAP_N      -- after the tiles: DEFEND's mines and beacons, a word each

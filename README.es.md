@@ -22,7 +22,7 @@ cenital está a un elemento del menú.
 que uses (mando, teclado o ratón) y casillas verdes que marcan dónde; una flecha amarilla señala lo que toca ahora (la herramienta o la casilla). START > **TUTORIAL...** salta una lección o lo termina; la
 colonia es tuya al acabar.
 
-Basta el mando; también se pueden usar teclado y ratón. El progreso se guarda en la tarjeta de memoria (3 ranuras).
+Basta el mando; también se pueden usar teclado y ratón. El progreso se guarda en la tarjeta de memoria (12 ranuras).
 
 * **Cruceta**: mueve el cursor una casilla. **A**: construye con la herramienta, o mejora un edificio de su tipo.
   **B**: información (toque) e informe de la colonia. **L / R**: herramienta anterior / siguiente. **X**: menú de construcción;
@@ -31,8 +31,8 @@ Basta el mando; también se pueden usar teclado y ratón. El progreso se guarda 
   vista, volumen, clic del ratón, teclado/ratón, **idioma**, salir).
 * Teclado: flechas o WASD, Intro/Espacio construye, **U** mejora, **M** abre las opciones, **Retroceso** vuelve, **Ctrl+S** guarda.
 * Ratón: la barra de botones a la derecha (MENÚ, OBRAS, INFO, CAPAS, VISTA, PAUSA, GIRO, ZOOM), clic izquierdo para construir.
-* **SOBREVIVIR** (beta): tu propia colonia, como en CONSTRUIR, bajo las oleadas de DEFENDER. Cuatro minutos hasta la primera; los cañones necesitan pasillos, energía y
-  dinero cada mes, y una colonia sitiada ingresa menos de la mitad de impuestos.
+* **SOBREVIVIR** (beta): tu propia colonia, como en CONSTRUIR, bajo las oleadas de DEFENDER. La ciudad sigue las reglas de CONSTRUIR y los cañones
+  las de DEFENDER (sin gasto mensual ni pasillo). Tres minutos hasta la primera oleada; las cuentas se saldan una vez al año y solo se pierde si falla el núcleo.
 * **Dos jugadores**: la tercera fila del título. Cada uno pulsa un botón en lo que vaya a usar (mando 1, mando 2, o teclado y ratón juntos) y tiene su cursor
   numerado y su herramienta; la vista es común y el zoom, manual. Los dos cursores no salen de la pantalla: para separarse más, aleja la vista.
 * Los **pasillos** llevan todo desde el **núcleo**; los **edificios** solo funcionan si tocan un pasillo enlazado con él.

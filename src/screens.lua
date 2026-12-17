@@ -334,7 +334,7 @@ function slots_update()
     end
     backdrop(title_biome)
     biome = title_biome
-    draw_slots_menu(150, 120, false)
+    draw_slots_menu(150, SLOTS_Y + 8, false)
     col_white()
 end
 
@@ -546,7 +546,7 @@ function lost_update()
     bigtxtc(320, 118, TXT_L_TITLE, 2)
     col(210, 220, 240, 255)
     if md_waves then
-        if df_core > 0 then txtc(320, 166, TXT_L_1) else txtc(320, 166, TXT_D_L_1) end          -- (SURVIVE can also go broke)
+        txtc(320, 166, TXT_D_L_1)
         txtc(320, 182, df_s1)
         txtc(320, 198, df_s3)
     else

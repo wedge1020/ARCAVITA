@@ -175,16 +175,132 @@ function iso_set_rot(r, quick)
     iso_corr_rebuild()
 end
 
--- X + L / R: turn the view one step (-1 left, 1 right), keeping the cursor's tile where the camera looks.
+-- X + L / R: turn the view one step (-1 left, 1 right), round the spire (vk_give).
 function iso_turn(d)
-    if pl_refuse(VM_ISO, iso_rot + d + 4, zm_q) then return end
-    pl_let_go()
+    vk_take()
     iso_set_rot(iso_rot + d)
-    iso_hint_t = 120
-    cam_free = false
-    cur_by_mouse = false
-    camera_update(true)
+    vk_give(false)
     snd(snd_select)
+end
+
+-- ------------------------------------------------------------ turning and changing the view without losing the cursor
+-- The colony turns round its spire (the hub), so after a turn or a change of view the spire is in the middle of the screen, and the cursor
+-- is as far from it, and in the same direction *on the screen*, as it was before: on another tile, but where the eye looks for it.
+-- vk_take notes where the cursors are before the change, vk_give puts them there after it.
+-- The unit is the zoom's quarter pixel (zm_q): a step on the diamonds is 4 to the side and 2 down, a tile from above is 5.
+vk_sx = { 0, 0 }         -- per player: the cursor's offset from the spire on the screen
+vk_sy = { 0, 0 }
+vk_fx = { 0, 0 }         -- ... its tile before the last change between the two views, and after it: changing back
+vk_fy = { 0, 0 }         --     without having moved leads to the same tile again (the two grids do not match exactly)
+vk_tx = { -1, -1 }
+vk_ty = { -1, -1 }
+
+function vk_take()
+    for p = 1, pl_n do
+        local x = cur_x - CENTER_X
+        local y = cur_y - CENTER_Y
+        if p ~= pl then
+            x = ps_x[p] - CENTER_X
+            y = ps_y[p] - CENTER_Y
+        end
+        if view_mode == VM_ISO then
+            iso_uv(CENTER_X, CENTER_Y)
+            local hu = iso_u
+            local hv = iso_v
+            iso_uv(x + CENTER_X, y + CENTER_Y)
+            x = iso_u - hu
+            y = iso_v - hv
+            vk_sx[p] = (x - y) * 4
+            vk_sy[p] = (x + y) * 2
+        else
+            vk_sx[p] = x * 5
+            vk_sy[p] = y * 5
+        end
+    end
+end
+
+-- n / d to the nearest whole number, for any sign
+function vk_div(n, d)
+    return (n + d // 2 + 1000 * d) // d - 1000
+end
+
+-- other: it was a change between the two views (else a turn)
+function vk_give(other)
+    for p = 1, pl_n do
+        local x = cur_x
+        local y = cur_y
+        if p ~= pl then
+            x = ps_x[p]
+            y = ps_y[p]
+        end
+        local sx = vk_sx[p]
+        local sy = vk_sy[p]
+        local nx = 0
+        local ny = 0
+        if view_mode == VM_ISO then
+            iso_uv(CENTER_X, CENTER_Y)
+            iso_xy(iso_u + vk_div(sx + 2 * sy, 8), iso_v + vk_div(2 * sy - sx, 8))
+            nx = iso_x
+            ny = iso_y
+        else
+            nx = CENTER_X + vk_div(sx, 5)
+            ny = CENTER_Y + vk_div(sy, 5)
+        end
+        if other and x == vk_tx[p] and y == vk_ty[p] then
+            nx = vk_fx[p]
+            ny = vk_fy[p]
+        end
+        nx = clamp(nx, 0, MAP_W - 1)
+        ny = clamp(ny, 0, MAP_H - 1)
+        if other then
+            vk_fx[p] = x
+            vk_fy[p] = y
+            vk_tx[p] = nx
+            vk_ty[p] = ny
+        else
+            vk_tx[p] = -1
+        end
+        if p == pl then
+            cur_x = nx
+            cur_y = ny
+        else
+            ps_x[p] = nx
+            ps_y[p] = ny
+        end
+    end
+    iso_hint_t = 120
+    view_center()
+end
+
+-- The camera on the spire, moved from there only as far as it takes to have the cursor (both cursors) on the screen. It stays until a
+-- cursor is moved. A pointer that held its cursor goes along with it, and lets go of it until the mouse moves.
+function view_center()
+    pl_point(CENTER_X, CENTER_Y)
+    cam_x = pl_px - SCREEN_W // 2
+    cam_y = pl_py - VIEW_H // 2
+    pl_x0 = -100000
+    pl_x1 = 100000
+    pl_y0 = -100000
+    pl_y1 = 100000
+    for p = 1, pl_n do pl_room(p, false) end
+    cam_x = cam_limit(cam_x, pl_x0, pl_x1)
+    cam_y = cam_limit(cam_y, pl_y0, pl_y1)
+    cam_clamp()
+    cam_free = not tu_on                         -- (the tutorial's panel wants its room: camera_update)
+    pl_follow = 0
+    for p = 1, pl_n do
+        local held = cur_by_mouse
+        if p ~= pl then held = ps_bm[p] end
+        if held then
+            if mo_on and mo_btn == 0 and mo_y >= VIEW_Y0 and mo_y < PANEL_Y then
+                if p == pl then pl_point(cur_x, cur_y) else pl_point(ps_x[p], ps_y[p]) end
+                mo_x = clamp(pl_px - cam_x, 4, SCREEN_W - 5)
+                mo_y = clamp(pl_py - cam_y + VIEW_Y0, VIEW_Y0 + 2, PANEL_Y - 3)
+                mouse.position(mo_x, mo_y)
+            end
+            if p == pl then cur_by_mouse = false else ps_bm[p] = false end
+        end
+    end
 end
 
 -- (iso_define, which defines the regions of the four textures, is generated: iso_atlas.lua)

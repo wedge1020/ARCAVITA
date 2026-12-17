@@ -32,7 +32,7 @@ There are three game modes, one under the other on the site screen: **UP / DOWN*
 
 Gamepad is all you need; a keyboard and a mouse can be used as well, together
 with it or instead of it (see *Keyboard and mouse* below). Progress is saved on
-the memory card (3 slots).
+the memory card (12 slots).
 
 | Action | Gamepad | Keyboard | Mouse |
 |---|---|---|---|
@@ -209,17 +209,20 @@ Chapter 19 of the book in `tutorial/` explains it.
 
 ## SURVIVE (beta)
 
-Your own colony, as in BUILD, under the waves of DEFEND. It is new: the numbers come from bots, and nobody has played it through yet.
+Your own colony under the waves, with the rules you know from the two other modes: **the town is BUILD's, the guns are DEFEND's**. (The first beta cut the taxes instead. A playtester found that it ran
+every colony into a deficit, and that it was "annoying" more than hard.)
 
-* **The clock:** four minutes to the first wave, then 80 seconds, a little less after each wave, down to 40 (`SV_FIRST`, `SV_PAUSE`, `SV_LESS`, `SV_LEAST`). Calling a wave early pays for the seconds
-  saved, as in DEFEND (not for the first one).
-* **The money:** 20,000 cr at the start, and 45% of the taxes that BUILD's colony would bring (`SV_FUND`, `SV_TAX`), besides the bounties and the reward for a wave. Guns cost upkeep, so the colony has to
-  grow to carry them. Besides the core, the colony can also be lost to debt.
-* **The guns** need corridors and power, like everything in BUILD, and 60 is the most. They unlock with the colonists, as there; the **railgun** takes 2,000 and a missile battery. Mines and beacons go outside the
-  dome, and the bulldozer takes them back for half their price. Keys: `'` `/` and `` ` `` pick the last three tools.
-* **The top bar** has four bars: power, air, core, shield. The best wave of each site is kept apart from DEFEND's. There are no random disasters.
+* **The town:** corridors, zones, taxes, services and their upkeep, shortages, expanding the dome: all as in BUILD, with the same amounts. Only the *books are settled once a year* instead of every
+  month (`SV_BOOKS`), so a mistake costs a twelfth of what it costs there, and a boom brings a twelfth. 20,000 cr at the start (`SV_FUND`).
+* **The guns,** shield pylons and repair bays: DEFEND's prices, no upkeep, no corridor, only power. 60 guns is the most. They unlock with the colonists, as in BUILD; the **railgun** takes 2,000 and a
+  missile battery. Mines and beacons go outside the dome, and the bulldozer takes them back for half their price. Keys: `'` `/` and `` ` `` pick the last three tools.
+* **The clock:** three minutes to the first wave (a warning comes half a minute before it when there is no gun), then 80 seconds, a little less after each wave, down to 40 (`SV_FIRST`, `SV_PAUSE`, `SV_LESS`,
+  `SV_LEAST`). Calling a wave early pays for the seconds saved, the first one too.
+* **The end:** the core, and nothing else. There are no debts: what cannot be paid is not paid, and a message says so.
+* **Disasters** come only when you call them: START menu, *Disasters*, as in BUILD, between two waves. Their attackers pay no bounty.
+* **The top bar** has four bars: power, air, core, shield. The best wave of each site is kept apart from DEFEND's.
 
-In the code it is `md_waves` without `md_ai`; what only this mode has starts with `SV_` or `sv_` in `src/defend.lua`.
+In the code it is `md_waves` without `md_ai`; what only this mode has starts with `SV_` or `sv_` in `src/defend.lua` (`SV_HP` makes the attackers tougher or weaker than DEFEND's).
 
 ## Two players
 
@@ -232,7 +235,7 @@ so any colony can be played by one or by two. With one player everything is as b
 * **Shared:** credits, speed, overlay, messages, camera and zoom, and the info panels: B brings them over to the one who pressed it, B again closes them. Whoever opens a menu
   works it (its corner has the number), and the colony waits meanwhile. If that gamepad is unplugged, the other player takes over.
 * **The screen:** both cursors stay on it. The camera follows them, and where it cannot have both, the cursor that moves stops, and a message says to zoom out.
-  Zooming is by hand, for both, by either player. Zooming in, turning the view and changing it are refused while the two would not fit. At 1/2x even the largest dome fits the isometric view
+  Zooming is by hand, for both, by either player. Zooming in is refused while the two would not fit; turning and changing the view keep both cursors at their places on the screen. At 1/2x even the largest dome fits the isometric view
   from side to side; in the overhead view it is a little too high, and the cursors stop before both edges.
 * **The mouse's pointer** stays on its tile when the other player moves the view or zooms; panning stops where the other cursor would leave the screen.
 * The **tutorial** is for one player.
@@ -326,8 +329,9 @@ straight line on the screen:
 * **X** alone (tap, opens the build menu on release). Hold **X** and press
   **L / R** to turn the view by 90 degrees (all four orientations are saved with
   the colony, in header word 34), or **UP / DOWN** to switch to the overhead
-  view and back. The cursor does not move and the tool does not change
-  while X is held. The overhead view cannot be turned.
+  view and back. The D-pad does not move the cursor and the tool does not change
+  while X is held. The colony turns round its **spire**: after a turn or a change of view the spire is in the middle of the screen, and the cursor is as far
+  from it and in the same direction *on the screen* as before (so over another tile). Changing the view and back leads to the same tile (`vk_take`, `vk_give` in `src/iso.lua`). The overhead view cannot be turned.
 * **Y** alone (a tap, acted on at the release) cycles the overlay. Hold **Y** and press **UP / DOWN** to zoom in / out (the
   d-pad does not move the cursor while Y is held, as with X); the level is saved with the colony (header word 36).
 * The tile under the cursor has a soft glow in both views (and a light column
@@ -569,7 +573,7 @@ disk: leave it. `bin/` and `obj/` are not in git, but old files there keep their
   over texts. No menu makes garbage, and the colony makes 1 to 4 words a frame, so the collector runs once in many minutes of play.
   Keep it so: a `..` in a drawing function runs 60 times a second, and a few of them are a collection (a pause of 2 to 3 frames)
   every few seconds. A language change empties these caches through `hud_invalidate`.
-* Save format (memory card): slots of 2,048 words from word 32; a 64-word
+* Save format (memory card): 12 slots of 2,048 words from word 32 (`SAVE_SLOTS`; the card has room for 127, the menu for these; the first three are where they always were, so old saves load); a 64-word
   header (magic `ARV1`, the colony's numbers, a checksum of the tiles, and in
   header word 33 the view: 1 top-down, 2 isometric; 0 in older saves, which open
   in ISO; in word 34 the isometric orientation 0..3, 0 in older saves; in word 35 the unlocked build-tree items,

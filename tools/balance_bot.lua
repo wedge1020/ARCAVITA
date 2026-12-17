@@ -4,10 +4,11 @@
 --   BOT_KIND 0, careless: turrets, anywhere, never an upgrade
 --   BOT_KIND 1, careful: guards the sides the next wave comes from, buys every kind of gun (BT_SHOP) and upgrades
 -- In SURVIVE both run a town as well, the governor's kind of town (gv_ord, gv_street, gv_suits) but paid for: bt_town. The careful one
--- keeps money back for guns and stops buying them when the colony no longer earns them; the careless one does neither.
+-- keeps money back for guns and raises the taxes when the colony lives beyond its means; the careless one does neither.
+--   BOT_KIND 2, builder (SURVIVE only): plays it as if it were BUILD: the town first, always, and guns from what is left over
 BOT_TICKS = 30
 BOT_EVERY = 40             -- frames between two things it does
-BT_CARD = 20000            -- the first word of the records on the card
+BT_CARD = 30000            -- the first word of the records on the card
 BT_END = 9999              -- starts the last record: the game was lost
 BT_SHOP = { 12, 12, 15, 13, 12, 14, 12, 16, 10, 17, 15, 14 }      -- the careful one's shopping list, by tool
 bt_n = 0                   -- things bought
@@ -139,7 +140,7 @@ function bt_raise(t)
     return false
 end
 
--- Gun t on the linked free tile of the outer rings that lies farthest out in direction a; streets are led out to the rim on the way
+-- Gun t on the free tile of the outer rings that lies farthest out in direction a (it needs no street)
 function bt_gun(t, a)
     local best = 0
     local bv = -1000000
@@ -149,17 +150,11 @@ function bt_gun(t, a)
         for x = CENTER_X - dome_r, CENTER_X + dome_r do
             local i = y * MAP_W + x + 1
             local ty = m_type[i]
-            if (ty == T_EMPTY or ty == T_RUBBLE) and m_d2[i] <= dome_r2 and m_d2[i] >= (dome_r - 4) * (dome_r - 4) and gv_linked(i) then
-                local dx = x - CENTER_X
-                local dy = y - CENTER_Y
-                if gv_street(dx, dy) and m_d2[i] < (dome_r - 1) * (dome_r - 1) then
-                    bt_do(i, 2)
-                else
-                    local v = dx * cx + dy * cy
-                    if v > bv then
-                        bv = v
-                        best = i
-                    end
+            if (ty == T_EMPTY or ty == T_RUBBLE) and m_d2[i] <= dome_r2 and m_d2[i] >= (dome_r - 3) * (dome_r - 3) then
+                local v = (x - CENTER_X) * cx + (y - CENTER_Y) * cy
+                if v > bv then
+                    bv = v
+                    best = i
                 end
             end
         end
@@ -179,10 +174,15 @@ function bt_survive()
     local close = wv_n > 1 or wv_t < 5400            -- (the first minutes are the town's)
     local keep = 300
     if careful and close then keep = 1200 end
-    if close and tur_n < min_i(want, DF_GUNS) and (not careful or net > -60 or credits > 6000) then
+    if BOT_KIND == 2 then
+        if credits > 100 and bt_town() then return end
+        close = true
+        want = 8 + wv_n * 2
+    end
+    if close and tur_n < min_i(want, DF_GUNS) then
         local g = 12
         local a = math.random(0, 255)
-        if careful then
+        if BOT_KIND > 0 then
             g = BT_SHOP[bt_n % #BT_SHOP + 1]
             if tool_locked(g) then g = 12 end
             a = wv_dir[math.random(1, wv_dn)] + math.random(-20, 20)

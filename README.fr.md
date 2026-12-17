@@ -22,7 +22,7 @@ de dessus est à un élément de menu.
 utilisé (manette, clavier ou souris) et des cases vertes qui montrent où ; une flèche jaune désigne ce qu'il faut faire maintenant (l'outil ou la case). START > **TUTORIEL...** passe une leçon ou y met fin ; la
 colonie est à vous ensuite.
 
-La manette suffit ; clavier et souris sont possibles. La progression est sauvegardée sur la carte mémoire (3 emplacements).
+La manette suffit ; clavier et souris sont possibles. La progression est sauvegardée sur la carte mémoire (12 emplacements).
 
 * **Croix directionnelle** : déplace le curseur d'une case. **A** : construit avec l'outil ou améliore un bâtiment de son type.
   **B** : infos (appui bref) et rapport de la colonie. **L / R** : outil précédent / suivant. **X** : menu de construction ;
@@ -31,8 +31,8 @@ La manette suffit ; clavier et souris sont possibles. La progression est sauvega
   clic souris, clavier/souris, **langue**, quitter).
 * Clavier : flèches ou WASD, Entrée/Espace construit, **U** améliore, **M** ouvre les options, **Retour arrière** revient, **Ctrl+S** sauvegarde.
 * Souris : la barre de boutons à droite (MENU, BÂTIR, INFOS, CALQUE, VUE, PAUSE, ROT., ZOOM), clic gauche pour construire.
-* **SURVIVRE** (bêta) : votre colonie, comme dans BÂTIR, sous les vagues de DÉFENDRE. Quatre minutes avant la première ; les canons ont besoin de couloirs, d'énergie et
-  d'entretien, et une colonie assiégée touche moins de la moitié des taxes.
+* **SURVIVRE** (bêta) : votre colonie, comme dans BÂTIR, sous les vagues de DÉFENDRE. La ville suit les règles de BÂTIR, les canons celles de DÉFENDRE
+  (ni entretien ni couloir). Trois minutes avant la première vague ; les comptes se règlent une fois par an, et seul le noyau peut faire perdre la colonie.
 * **Deux joueurs** : la troisième ligne du titre. Chacun appuie sur ce qu'il va utiliser (manette 1, manette 2, ou clavier et souris ensemble) et a son curseur
   numéroté et son outil ; la vue est commune et le zoom manuel. Les deux curseurs restent à l'écran : pour s'éloigner plus, dézoomez.
 * Les **couloirs** portent tout depuis le **noyau** ; un **bâtiment** ne fonctionne que s'il touche un couloir relié au noyau.

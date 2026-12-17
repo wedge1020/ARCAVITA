@@ -77,7 +77,7 @@ How far apart is too far is a matter of pixels, and it is worked out without the
         h = iabs(dx + dy)
 ```
 
-In the isometric view the distance across the screen is the *difference* of the two grid distances and the distance down is the *sum*, whatever the rotation, and a quarter turn swaps them. So the same few lines answer for the view as it is, and for a view that somebody asks for: zooming in, turning and the overhead view are refused, with a message, when the two would not fit.
+In the isometric view the distance across the screen is the *difference* of the two grid distances and the distance down is the *sum*, whatever the rotation, and a quarter turn swaps them. So the same few lines answer for the view as it is, and for a zoom that somebody asks for: zooming in is refused, with a message, when the two would not fit. (Turning and the overhead view were refused as well, until they began to keep the cursors at their places on the screen, chapter 15: what fitted before fits after.)
 
 A cursor that would go too far is put back a tile at a time until both fit, **or until they are no farther apart than before**. Without the second half, two players who somehow are too far apart could not move at all, not even toward each other.
 

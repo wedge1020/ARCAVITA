@@ -70,7 +70,7 @@ for rot in range(4):
         n = moves_after(70)
         gx, gy = grid_step(rot, du, dv)
         check('hold %-5s rot %d (%d tiles along one axis)' % (d, rot, n), ev, t + 4 + 70 + 6,
-              dict(cur_x=24 + gx * n, cur_y=20 + gy * n, iso_rot=rot, view_mode=1, menu=0))
+              dict(cur_x=24 + VX[rot] * 2 + gx * n, cur_y=18 + VY[rot] * 2 + gy * n, iso_rot=rot, view_mode=1, menu=0))
 # taps: 1 to 19 frames move one tile, 20 frames two
 for hold, tiles in [(1, 1), (2, 1), (3, 1), (10, 1), (19, 1), (20, 2), (26, 2), (27, 3)]:
     ev = ['RIGHT@%d-%d' % (START + 10, START + 9 + hold)]
@@ -85,16 +85,20 @@ check('B + RIGHT tap moves 4 tiles', ['B@%d-%d' % (START + 8, START + 20), 'RIGH
 check('X tap opens the build menu', ['X@%d-%d' % (START + 10, START + 14)], START + 30, dict(menu=2, iso_rot=0, view_mode=1))
 check('X held long, nothing else: menu on release', ['X@%d-%d' % (START + 10, START + 80)], START + 100, dict(menu=2))
 check('X + R turns right, no menu', ['X@%d-%d' % (START + 10, START + 20), 'R@%d-%d' % (START + 12, START + 12)], START + 40, dict(menu=0, iso_rot=1))
+def turned(r): return dict(menu=0, iso_rot=r, cur_x=24 + VX[r] * 2, cur_y=18 + VY[r] * 2)
+check('X + R twice: the cursor keeps its place on the screen, round the spire', ['X@%d-%d' % (START + 10, START + 30), 'R@%d-%d' % (START + 12, START + 13),
+      'R@%d-%d' % (START + 20, START + 21)], START + 50, turned(2))
 check('X + L turns left (3)', ['X@%d-%d' % (START + 10, START + 20), 'L@%d-%d' % (START + 12, START + 12)], START + 40, dict(menu=0, iso_rot=3))
-check('X + UP: overhead view, no menu, no cursor move', ['X@%d-%d' % (START + 10, START + 30), 'UP@%d-%d' % (START + 12, START + 16)], START + 50,
-      dict(menu=0, view_mode=0, cur_x=24, cur_y=20))
-check('X + UP then X + DOWN: back to iso', ['X@%d-%d' % (START + 10, START + 30), 'UP@%d-%d' % (START + 12, START + 16),
+# (the cursor is 2 tiles "down" from the spire, 32 pixels to the left and 16 down on the screen: from above that is 2 tiles left, 1 down)
+check('X + UP: overhead view, no menu, the cursor at its place on the screen', ['X@%d-%d' % (START + 10, START + 30), 'UP@%d-%d' % (START + 12, START + 16)], START + 50,
+      dict(menu=0, view_mode=0, cur_x=22, cur_y=19))
+check('X + UP then X + DOWN: back to iso, on the same tile', ['X@%d-%d' % (START + 10, START + 30), 'UP@%d-%d' % (START + 12, START + 16),
       'X@%d-%d' % (START + 40, START + 60), 'DOWN@%d-%d' % (START + 42, START + 46)], START + 80, dict(menu=0, view_mode=1, cur_x=24, cur_y=20))
 check('L alone is still the previous tool, R the next (no rotation)', ['R@%d-%d' % (START + 10, START + 11)], START + 30, dict(iso_rot=0, menu=0))
 check('top view: d-pad is the plain grid (RIGHT = x+1, DOWN = y+1)', ['X@%d-%d' % (START + 10, START + 30), 'UP@%d-%d' % (START + 12, START + 13),
-      'RIGHT@%d-%d' % (START + 40, START + 41), 'DOWN@%d-%d' % (START + 50, START + 51)], START + 70, dict(view_mode=0, cur_x=25, cur_y=21))
+      'RIGHT@%d-%d' % (START + 40, START + 41), 'DOWN@%d-%d' % (START + 50, START + 51)], START + 70, dict(view_mode=0, cur_x=23, cur_y=20))
 check('top view: hold RIGHT 70 frames', ['X@%d-%d' % (START + 10, START + 30), 'UP@%d-%d' % (START + 12, START + 13),
-      'RIGHT@%d-%d' % (START + 40, START + 109)], START + 120, dict(view_mode=0, cur_x=24 + moves_after(70) - 0, cur_y=20))
+      'RIGHT@%d-%d' % (START + 40, START + 109)], START + 120, dict(view_mode=0, cur_x=22 + moves_after(70) - 0, cur_y=19))
 
 # Y: a tap (released with no combo) cycles the overlay; held with UP / DOWN it zooms (level 3 is 1x, 1 is 1/2x, 4 is 5/4x, 5 is 3/2x)
 def y_combo(t, dirs):

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Bots play the DEFEND mode (or SURVIVE), to see what a change of its numbers (src/defend.lua) does.
 
-    python3 tools/balance.py [--survive] [--bot careful|careless|both] [--site 1..5|all] [--seeds 1,2,3] [--frames N] [--waves] [--jobs N]
+    python3 tools/balance.py [--survive] [--bot careful|careless|builder|both] [--site 1..5|all] [--seeds 1,2,3] [--frames N] [--waves] [--jobs N]
     python3 tools/balance.py --late WAVE FILE.v32 [--site N] [--bot careful] [--opt O1|O3] [--rich] [--keep DIR]
 
 The careful bot guards the sides the next wave comes from, buys every kind of gun and upgrades; the careless one puts turrets
 anywhere and never upgrades (tools/balance_bot.lua). A line a game: the wave it was lost in, or how far it got, and the
-core's lowest in each wave (percent). --survive: SURVIVE, where the bots run a town as well. --pace N: frames between two things they do there
+core's lowest in each wave (percent). --survive: SURVIVE, where the bots run a town as well, and where
+there is a third, the builder, who plays it as if it were BUILD. --pace N: frames between two things they do there
 (default 60; a person is slower). --set NAME=VALUE: try another value for a number
 of src/defend.lua (may be repeated). --waves: a table a game. --frames: how long a game may run (a frame is 30 of the game's; default 6000).
 
@@ -21,8 +22,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIELDS = ('wave', 'core', 'lowest', 'credits', 'guns', 'people', 'secs', 'kills', 'shield', 'dome', 'net', 'power', 'air')      # as in balance_bot.lua
-BT_CARD, BT_END = 20000, 9999
-BOTS = {'careless': 0, 'careful': 1}
+BT_CARD, BT_END = 30000, 9999
+BOTS = {'careless': 0, 'careful': 1, 'builder': 2}
 MUSIC = ('abyss', 'orbit', 'ember', 'title', 'chasm')
 
 bots, sites, seeds, frames, waves, jobs, late, opt = ['careful', 'careless'], [1, 2, 3, 4, 5], [1], 6000, False, os.cpu_count() or 1, None, None
@@ -31,7 +32,7 @@ args = sys.argv[1:]
 try:
     while args:
         a = args.pop(0)
-        if a == '--bot': v = args.pop(0); bots = list(BOTS)[::-1] if v == 'both' else [v]; BOTS[bots[0]]
+        if a == '--bot': v = args.pop(0); bots = ['careful', 'careless'] if v == 'both' else [v]; BOTS[bots[0]]
         elif a == '--site': v = args.pop(0); sites = [1, 2, 3, 4, 5] if v == 'all' else [int(v)]
         elif a == '--seeds': seeds = [int(v) for v in args.pop(0).split(',')]
         elif a == '--frames': frames = int(args.pop(0))

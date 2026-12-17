@@ -198,7 +198,7 @@ Income is a tax on residents and on jobs; upkeep is the sum of every building's 
     -- money
     income_last = pop * tax // 12 + jobs * tax // 15
     upkeep_last = acc_upkeep
-    credits = credits + income_last - upkeep_last
+    if md_ai or not md_waves or (month_total + 1) % SV_BOOKS == 0 then credits = credits + income_last - upkeep_last end
 ```
 
 **Approval** is a mood from 0 to 100 that drifts toward a target by a third of the gap each month (`approval + (target - approval) // 3`), so it never jumps. The target starts at 45, rises with the number of services that reach the homes, and falls with tax, with outages, with unemployment and with the penalty a recent disaster leaves (`disaster_penalty`, which decays by 2 a month). Low approval, in turn, lowers demand for homes: below 30 it costs 40 points.

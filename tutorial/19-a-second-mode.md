@@ -142,16 +142,17 @@ The third mode is the player's own colony under the same waves: `md_waves` witho
 
 A switch that is asked in the wrong place does no harm while two switches always move together.
 
-**The money** was the surprise. The fear was that a colony could never pay for its guns. A bot that builds a town as well (`tools/balance.py --survive`: the governor's pattern, with a purse) had 1,800 colonists after four minutes and, by wave 26, 673,000 credits that it could not spend. The waves cost a few thousand each and BUILD's taxes bring a thousand a month. So the taxes were cut, and one number decides the mode:
+**The money** took three tries.
 
-| `SV_TAX` | The careful bot in the Abyssal Trench, two games each |
-|---|---|
-| 30% | lost in waves 8 and 10 |
-| 40% | lost in waves 11 and 20 |
-| 50% | past wave 20, both |
-| 60% | about wave 20, both, with 70,000 to 125,000 cr unspent |
+1. *BUILD's taxes, guns with upkeep.* The fear was that a colony could never pay for its guns. A bot that builds a town as well (`tools/balance.py --survive`: the governor's pattern, with a purse) had 1,800 colonists after four minutes and, by wave 26, 673,000 credits that it could not spend.
+2. *Less than half of the taxes.* Tuned with the bot until it lost where it should, and even over the five sites. Then a person played it, went bankrupt before the first wave came, and called the mode "not so much hard as annoying". The bot had hidden the fault: it raises the taxes the moment the balance is red and never builds a clinic too many. Cutting the income alone turns every town that is healthy in BUILD into one that loses money.
+3. *BUILD's amounts, settled once a year.* Both sides of the balance are cut by the same factor, so a healthy town stays healthy, a mistake is cheap, and a boom does not drown the game. The guns follow DEFEND's rules (no upkeep, no corridor), the debts are gone, and the attackers alone decide.
 
-It is 45%. Over all five sites the careful bot then beats about twenty waves and the careless one, which has a town too but puts turrets anywhere, loses between the fifth and the sixteenth. The bot does one thing a second, quicker than a person who also has to think, so it was run with one thing in two seconds and in three (`--pace 120`, `--pace 200`) too: between 12 and 20 waves on the average of a site. The mode says *beta* on its row until people have said what the bot cannot.
+The lesson of the second try is worth more than the numbers: **a player brings the habits of the other modes along.** A rule that looks the same and works differently is not difficulty, it is a trap. So the mode says its rules in one line now: the town is BUILD's, the guns are DEFEND's.
+
+There is also a third bot, the *builder*, who plays SURVIVE as if it were BUILD: the town first, always, and guns from what is left. It should not win, and it must not be punished for its habits: it gets past a dozen waves on every site, and its credits never fall below zero. Doing one thing in more than three seconds (`--pace 200`) it sometimes has no gun when the first wave comes, and loses; a warning half a minute before was the answer to that. The careful bot gets to about wave 18 to 20, where DEFEND's gets a little farther. The mode says *beta* on its row until more people have said what bots cannot.
+
+**A bomb that never landed.** The test that calls every disaster in this mode found a bug as old as the first chapter about disasters: a falling rock flies at a speed in whole sixteenths of a pixel, can miss its place by more than the four pixels of the test, and then flew on for ever. The threat never ended, so BUILD had no more disasters, and a wave waited for an attacker far off the map. It has landed, now, when it is near the place *or has passed it*.
 
 ## What you have now
 

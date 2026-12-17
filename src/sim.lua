@@ -260,13 +260,15 @@ function sim_month()
     -- money
     income_last = pop * tax // 12 + jobs * tax // 15
     upkeep_last = acc_upkeep
-    if md_waves then income_last = income_last * SV_TAX // 100 end             -- (SURVIVE: a siege is bad for business)
     if md_ai then
         -- the colony's books are the governor's business: the player gets a grant
         income_last = df_grant()
         upkeep_last = 0
     end
-    credits = credits + income_last - upkeep_last
+    -- SURVIVE settles the books once a year, with the same amounts: a wave is a year or more, a month is a second, and BUILD's monthly
+    -- balance would decide everything, whichever way it goes. What cannot be paid is not paid: only the core can lose the colony.
+    if md_ai or not md_waves or (month_total + 1) % SV_BOOKS == 0 then credits = credits + income_last - upkeep_last end
+    if md_waves and credits < 0 then credits = 0 end
 
     -- approval drifts toward a target
     local target = 45
@@ -306,6 +308,7 @@ function sim_warnings()
     if air_ratio < 100 and pop > 0 then say(TXT_AIR_SHORT .. AIR_NAME[biome] .. ".", 3)
     elseif power_ratio < 100 then say(TXT_BROWNOUT, 2)
     elseif credits < 0 then say(TXT_IN_DEBT, 3)
+    elseif md_waves and credits == 0 and income_last < upkeep_last then say(TXT_V_BROKE, 3)
     elseif dem_hab > 40 and type_count[T_HAB + 1] < 4 then say(TXT_WAIT_HAB, 1)
     elseif dem_work > 40 then say(TXT_WAIT_WORK, 1)
     elseif dem_mkt > 40 then say(TXT_WAIT_MKT, 1)

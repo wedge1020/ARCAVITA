@@ -12,7 +12,8 @@
 -- (title, the third row) by pressing a button on it. With one player all but gamepad 2 play together, as ever.
 --
 -- The camera keeps both cursors on the screen, and the zoom is the players' own business: a cursor that would leave the
--- other one behind stops (pl_hold), and a zoom or a view in which the two would not fit is refused (pl_refuse).
+-- other one behind stops (pl_hold), and a zoom in which the two would not fit is refused (pl_refuse).
+-- (Turning and changing the view keep both at their places on the screen: vk_give in iso.lua.)
 -- Every global here starts with pl_ / ps_ / PL_.
 
 PL_PAD1 = 1
@@ -228,13 +229,6 @@ function pl_pointer(p)
     return ps_bm[p]
 end
 
--- The view turned or changed: the cursor lets go of the pointer until it moves.
-function pl_let_go()
-    if pl_n == 1 then return end
-    cur_by_mouse = false
-    ps_bm[3 - pl] = false
-end
-
 -- The middle of tile (x, y) on the zoomed plane, as the cameras reckon it: pl_px, pl_py
 pl_px = 0
 pl_py = 0
@@ -403,7 +397,7 @@ end
 function pl_mark_menu()
     if menu == MENU_NONE then return end
     local x = 156
-    local y = 95
+    local y = SLOTS_Y + 5
     if menu == MENU_PAUSE then
         x = PAUSE_X + 6
         y = 34
@@ -412,6 +406,7 @@ function pl_mark_menu()
         y = 11 + (TOOL_COUNT - min_i(tl_n, TOOL_COUNT)) * 8
     elseif menu == MENU_DISASTER then
         x = 226
+        y = 95
     end
     draw(R_NUM_1 + pl - 1, x, y)
 end

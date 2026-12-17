@@ -7,6 +7,7 @@ function lang_load_es()
     NUM_SEP = "."
     TXT_DEC = ","
     TXT_CR_MO = " cr/mes"
+    TXT_CR_YR = " cr/año"                                     -- (in SURVIVE, where the books are settled once a year)
 
     -- -------------------------------------------------------- tools and buildings
     TOOL_NAME = { "DEMOLER", "PASILLO", "ZONA HÁBITAT", "ZONA TALLERES", "ZONA MERCADO",
@@ -224,7 +225,7 @@ function lang_load_es()
     TXT_M_SAVET = "GUARDAR EN TARJETA DE MEMORIA"
     TXT_M_LOADT = "CARGAR DE TARJETA DE MEMORIA"
     TXT_SLOT = "RANURA "
-    TXT_SLOT_EMPTY = "   - vacía -"
+    TXT_SLOT_EMPTY = "- vacía -"
     TXT_POP = "pob. "
 
     EV_NAME = { "LEVIATÁN", "TERREMOTO", "LLUVIA DE METEOROS", "ASALTO PIRATA",
@@ -287,7 +288,7 @@ function lang_load_es()
     MODE_NAME = { "CONSTRUIR", "DEFENDER", "SOBREVIVIR" }
     MODE_DIFF = { "fácil", "medio", "difícil (beta)" }
     MODE_DESC = { "Funda una colonia, constrúyela y dirígela a tu ritmo.",
-                  "La colonia se dirige sola. Tú resistes, oleada tras oleada.", "Tu propia colonia, y las oleadas. Debe pagar sus cañones." }
+                  "La colonia se dirige sola. Tú resistes, oleada tras oleada.", "Tu propia colonia, bajo las oleadas de DEFENDER." }
     TXT_S_MODE = "MODO DE JUEGO"
     DEF_THREAT = { "Amenazas: peces navaja, calamares, cangrejos y el KRAKEN.",
                    "Amenazas: drones, piratas, meteoros y el ACORAZADO.",
@@ -296,7 +297,9 @@ function lang_load_es()
                      "Amenazas: moscas espina, setas, tocones y la MADRE RAÍZ." }
     BOSS_NAME = { "El KRAKEN", "El ACORAZADO", "El TITÁN DE MAGMA", "La REINA DE LA CRÍA", "La MADRE RAÍZ" }
     TXT_D_WELCOME = ". Pon TORRETAS junto al borde, donde señalan las flechas."
-    TXT_V_WELCOME = ". Cuatro minutos hasta la primera oleada: levanta la colonia."
+    TXT_V_WELCOME = ". Tres minutos hasta la primera oleada: levanta la colonia."
+    TXT_V_BROKE = "La caja está vacía y hay gastos sin pagar. Sube impuestos o recorta gastos."
+    TXT_V_NOGUNS = "¡Aún no hay cañones! La primera oleada llega en medio minuto."
     TXT_D_WAVE = "OLEADA "
     TXT_D_IN = " en "
     TXT_D_LEFT = "   quedan "
@@ -489,15 +492,15 @@ function lang_load_es()
             "VENDER|Devuelve la mitad de lo que costó algo tuyo.",
         },
         {
-            "Tu propia colonia, como en CONSTRUIR: tiendes los pasillos, zonificas, fijas los impuestos, pagas los gastos y amplías la cúpula. Y las oleadas de DEFENDER vienen a por ella.",
+            "Tu propia colonia bajo las oleadas de DEFENDER, con las reglas de ambos.",
+            "#LA CIUDAD: COMO EN CONSTRUIR",
+            "Tiendes los pasillos, zonificas, fijas los impuestos, pagas los servicios y amplías la cúpula. Impuestos y gastos son los de CONSTRUIR, pero una vez al año, no cada mes. Incendios, brechas y escasez son cosa tuya.",
+            "#LOS CAÑONES: COMO EN DEFENDER",
+            "Cañones, pilares de escudo y bases de reparación no tienen gasto mensual ni necesitan pasillo, solo energía. Caben 60 cañones. Se desbloquean con los colonos. Minas y balizas van fuera de la cúpula; DEMOLER las recupera a mitad de precio.",
             "#EL RELOJ",
-            "La primera oleada llega a los cuatro minutos; las siguientes, cada vez más seguidas. Si la colonia está lista puedes llamarla antes (Y + A, N, menú START): los segundos ahorrados se pagan.",
-            "#LA DIFERENCIA",
-            "Nadie construye detrás de tus cañones. Necesitan pasillos y energía como todo lo demás, cada uno tiene un gasto mensual y una colonia sitiada ingresa menos de la mitad de impuestos. Caben 60. Construye bases de reparación.",
-            "#LOS CAÑONES",
-            "Se desbloquean con los colonos, como en CONSTRUIR, también el CAÑÓN DE RIEL. Minas y balizas van fuera de la cúpula; DEMOLER las recupera por la mitad de su precio.",
+            "La primera oleada llega a los tres minutos; las siguientes, cada vez más seguidas. Puedes llamarla antes (Y + A, N, menú START): los segundos ahorrados se pagan.",
             "#EL FINAL",
-            "La colonia se pierde si falla el núcleo o si pasa demasiado tiempo en deuda. Veinte oleadas superadas aseguran el lugar. No hay otros desastres.",
+            "La colonia se pierde si falla el núcleo, nunca por deudas. Veinte oleadas superadas aseguran el lugar. Los desastres solo llegan si los llamas (menú START).",
         },
         {
             "CRUCETA|Mueve el cursor una casilla; mantén para repetir. En la vista ISO la cruceta gira sobre los rombos: DERECHA va abajo-derecha, ABAJO abajo-izquierda, IZQUIERDA arriba-izquierda, ARRIBA arriba-derecha.",
@@ -544,7 +547,7 @@ function lang_load_es()
             "#DE LOS DOS",
             "Los créditos, la vista, las capas y los paneles de información, que muestran la casilla de quien los pidió. Quien abre un menú lo maneja, y la colonia espera mientras tanto.",
             "#LA PANTALLA",
-            "Los dos cursores siguen siempre en ella. La vista los acompaña; cuando no pueden separarse más, se detienen: aleja la vista (Y + ABAJO, F, ZOOM -) para continuar. Acercar, girar o cambiar la vista no es posible si los dos no caben.",
+            "Los dos cursores siguen siempre en ella. La vista los acompaña; cuando no pueden separarse más, se detienen: aleja la vista (Y + ABAJO, F, ZOOM -) para continuar. Acercar la vista no es posible si los dos no caben.",
             "El tutorial es para un jugador. Una colonia guardada sirve para uno o para dos.",
         },
     }

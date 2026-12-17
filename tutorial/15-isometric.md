@@ -381,6 +381,15 @@ IADD R7, R0
 
 The dome needed nothing: it is a circle, its centre goes through `w2s`, and a hit's position on the glass is computed on the screen. (`zm_q` is the zoom in quarters, 4 at 1x, so `zm_q // 5` is the 4 // 5 of an unzoomed view; see "Zooming".) Mouse picking (chapter 10) inverts the formulas and then calls `iso_xy`, the inverse of `iso_uv`. Enemies, effects, beams, the threat arrows and the cursor all go through the same functions, so none of them knows the view is turned. The camera is snapped to the cursor tile when the view turns, so the player keeps looking at the same place. The mapping of the D-pad does not change on the screen (it is by screen direction); what changes is the grid axis behind each button, and with it the answer of `iso_step`, which is why the player keeps the compass.
 
+**Where is the cursor now?** The first version kept the cursor on its *tile* and moved the camera to it. That is right on the grid and wrong for the eye: the tile went to another corner of the colony, the camera jumped after it, and a playtester lost the cursor at every turn. Now the colony turns round its spire, the one landmark that looks the same from all sides. `vk_take` notes how far the cursor is from the spire *on the screen*, the view changes, the camera puts the spire in the middle, and `vk_give` puts the cursor on the tile that is at that place now:
+
+```lua
+-- src/iso.lua
+            iso_xy(iso_u + vk_div(sx + 2 * sy, 8), iso_v + vk_div(2 * sy - sx, 8))
+```
+
+(The offset is in steps of 4 to the side and 2 down a tile; the line is the inverse of that.) A quarter turn is exact. Between the two views it is not, because the two grids do not match, and changing back and forth would let the cursor creep; so the tile from before is remembered, and changing back without a move leads to it.
+
 **The controls.** On the gamepad the combos are on X: held, it is a modifier of the camera, with L and R turning the view left and right and UP and DOWN switching to the overhead and back to the isometric view. A tap of X still opens the build menu. That is the same tap-versus-hold problem as B (chapter 4), and it is solved the same way, deciding on the release:
 
 ```lua

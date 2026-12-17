@@ -245,6 +245,7 @@ function events_reset()
     spawn_left = 0
     spawn_timer = 0
     shake_t = 0
+    ev_called = false
     fl_reset()
     gb_t = 0
 end
@@ -326,6 +327,7 @@ function enemy_kill(k, by_turret)
             elseif kind == EK_CRAWL then bounty = 15 end
             if md_waves then
                 bounty = WV_BOUNTY[kind]
+                if ev_called then bounty = 0 end              -- (who calls a disaster is not paid for it)
                 df_kills = df_kills + 1
                 if kind == EK_BOSS then
                     snd(snd_boom)
@@ -473,6 +475,7 @@ function spawn_ring_point(dist)
     return a
 end
 
+ev_called = false          -- SURVIVE: the player has called a disaster (the options menu), and its attackers are still about
 function event_start(ev)
     event_kind = ev
     event_active = true
@@ -670,7 +673,11 @@ function update_enemy(k)
         end
         local dx = px - e_tx[k]
         local dy = py - e_ty[k]
-        if dx * dx + dy * dy <= 16 then
+        -- it is there, or it has just gone past (its speed is whole sixteenths of a pixel, so it can miss the place by more than the 4
+        -- pixels: without the second test it flew on for ever, and the threat, or the wave, never ended)
+        if dx * dx + dy * dy <= 16 or dx * e_vx[k] + dy * e_vy[k] >= 0 then
+            px = e_tx[k]
+            py = e_ty[k]
             fx_spawn(FX_EXPL, px, py, 0, 0)
             damage_tile_at(px, py, 1)
             damage_tile_at(px + math.random(-20, 20), py + math.random(-20, 20), 0)
@@ -731,7 +738,7 @@ function update_enemy(k)
             e_x[k] = nx
             e_y[k] = ny
             if (t + k * 37) % 110 == 0 then enemy_bolt(k) end
-            if t > 1500 and not md_waves then e_ph[k] = 2 end
+            if t > 1500 and (ev_called or not md_waves) then e_ph[k] = 2 end
         else
             local px = e_x[k] // 16
             local py = e_y[k] // 16
@@ -764,7 +771,7 @@ function update_enemy(k)
                     df_breach(kind)
                 end
             end
-            if t > 1500 and not md_waves then e_ph[k] = 2 end
+            if t > 1500 and (ev_called or not md_waves) then e_ph[k] = 2 end
         else
             local px = e_x[k] // 16
             local py = e_y[k] // 16
@@ -813,7 +820,7 @@ function update_enemy(k)
                 end
             end
             -- (the raiders of a wave never give up)
-            if not md_waves and ((kind == EK_LEVI and t > 1800) or (kind == EK_WORM and t > 1600)) then e_ph[k] = 2 end
+            if (ev_called or not md_waves) and ((kind == EK_LEVI and t > 1800) or (kind == EK_WORM and t > 1600)) then e_ph[k] = 2 end
         else
             local px = e_x[k] // 16
             local py = e_y[k] // 16
@@ -1032,8 +1039,9 @@ function events_update()
         end
     end
     if tur_n > 0 then turrets_update() end
-    if event_active and enemy_n <= 0 and spawn_left <= 0 and not md_waves then
+    if event_active and enemy_n <= 0 and spawn_left <= 0 and (ev_called or not md_waves) then
         event_active = false
+        ev_called = false
         say(MSG_THREAT_OVER, 1)
     end
     -- shield regeneration

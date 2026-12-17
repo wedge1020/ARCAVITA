@@ -105,7 +105,7 @@ The walk is only needed when something can be *cut off*, and only a corridor can
 function net_link(i, t)
     m_conn[i] = 0
     if t == T_EMPTY or t == T_RUBBLE or m_d2[i] > dome_r2 then return end
-    if (md_ai and t >= T_REPAIR and DF_OWN[t + 1] == 1) or gv_linked(i) then
+    if (md_waves and t >= T_REPAIR and DF_OWN[t + 1] == 1) or gv_linked(i) then
         m_conn[i] = net_gen
         if t == T_CORR then
             net_queue[1] = i
