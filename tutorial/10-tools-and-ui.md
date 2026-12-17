@@ -485,9 +485,9 @@ TU_TYPE = { 0, 0, T_CORR, T_POWER, T_AIR, T_HAB, T_WORK, T_MKT, 0, 0,
 TU_NEED = { 0, 1, 5, 1, 1, 5, 4, 2, 2, 60,
 ```
 
-Lesson 6 is "five connected tiles of type habitat". Twelve kinds of goal cover the twenty lessons, and eight of them are one kind. The words are in the language files, one string for the gamepad, one for the keyboard and one for the mouse, and the panel picks by `dev_last`, the variable the hint on the bottom bar already used.
+Lesson 6 is "five connected tiles of type habitat". Thirteen kinds of goal cover the twenty-one lessons, and eight of them are one kind. The words are in the language files, one string for the gamepad, one for the keyboard and one for the mouse, and the panel picks by `dev_last`, the variable the hint on the bottom bar already used.
 
-**It reads the game and does not replace it.** `tu_check` looks at the map, the speed, the overlay, the tax rate: the variables that the game has anyway. No tool knows that a tutorial exists, so it cannot get out of step with the rules, and a player who does things another way, or ahead of time, is right too. The marked tiles are only a suggestion.
+**It reads the game and does not replace it.** `tu_check` looks at the map, the speed, the overlay, the tax rate: the variables that the game has anyway. No tool knows that a tutorial exists, so it cannot get out of step with the rules, and a player who does things another way, or ahead of time, is right too. The marked tiles are only a suggestion. The lesson about the two views is the smallest example: it remembers `view_mode`, counts the changes, and wants two, so that everybody has been above *and knows the way back* (the lessons after it were drawn for the isometric view).
 
 **One press must not do two things.** In a lesson that only explains, A goes on. The same A would build a corridor, so `tu_input` runs before `play_input` and takes the press away, and keeps taking it until the button is up, because a held A paints:
 

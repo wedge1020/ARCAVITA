@@ -263,7 +263,7 @@ function lang_load_fr()
                      "Aspire le bon air et laisse les spores dehors." }
 
     -- -------------------------------------------------------- title, site and game over screens
-    TXT_TAGLINE = "UNE COLONIE SOUS VERRE"
+    TXT_TAGLINE = "UNE COLONIE SOUS LE DÔME"
     TXT_T_ITEMS = { "NOUVELLE COLONIE", "CONTINUER", "TUTORIEL", "COMMENT JOUER" }
     TXT_S_CHOOSE = "CHOISISSEZ UN SITE"
     -- one or two players (players.lua): the title's third row and the screen it opens (the boxes are 206 pixels wide)
@@ -288,7 +288,7 @@ function lang_load_fr()
 
     -- -------------------------------------------------------- the modes, and DEFEND (defend.lua)
     MODE_NAME = { "BÂTIR", "DÉFENDRE", "SURVIVRE" }
-    MODE_DIFF = { "facile", "moyen", "difficile (bêta)" }
+    MODE_DIFF = { "facile", "moyen", "difficile" }
     MODE_DESC = { "Fondez une colonie, bâtissez-la et dirigez-la à votre rythme.",
                   "La colonie se dirige seule. Vous tenez, vague après vague.", "Votre propre colonie, sous les vagues de DÉFENDRE." }
     TXT_S_MODE = "MODE DE JEU"
@@ -360,14 +360,14 @@ function lang_load_fr()
                    "Cliquez la moitié droite ou gauche de la ligne encadrée. Un clic droit ferme le menu." }
     TU_TITLE = { "BIENVENUE", "LE CURSEUR", "COULOIRS", "ÉNERGIE", "AIR",
                  "LOGEMENTS", "TRAVAIL", "COMMERCES", "LE TEMPS", "CROISSANCE",
-                 "INFORMATIONS", "LES CALQUES", "LA VUE", "LES SERVICES", "AMÉLIORATIONS",
+                 "INFORMATIONS", "LES CALQUES", "TOURNER ET ZOOMER", "LES DEUX VUES", "LES SERVICES", "AMÉLIORATIONS",
                  "L'ARGENT", "LA DÉFENSE", "L'ATTAQUE", "LE NETTOYAGE", "BRAVO" }
     TU_GOAL  = { "", "Sur la case verte", "Couloirs neufs", "Centrales reliées", "Champs reliés",
                  "Lots reliés", "Lots reliés", "Lots reliés", "Vitesse NORMAL", "Colons",
-                 "Ouverts et fermés", "Calques vus", "Tournée et zoomée", "Cliniques reliées", "Champs améliorés",
+                 "Ouverts et fermés", "Calques vus", "Tournée et zoomée", "Dessus et retour", "Cliniques reliées", "Champs améliorés",
                  "Taxes changées", "Tourelles reliées", "Menace écartée", "Gravats enlevés", "" }
     TU_TEXT = {
-        "Voici votre colonie\194\160: un noyau sous un dôme de verre au fond de la mer. La barre encadrée en haut montre date, crédits, colons, moral, énergie, air et bouclier du dôme.",
+        "Voici votre colonie\194\160: un noyau sous une bulle au fond de la mer. La barre encadrée en haut montre date, crédits, colons, moral, énergie, air et bouclier du dôme.",
         "Tout se passe sur la case sous le curseur lumineux. Les directions suivent les losanges\194\160: la boussole, en bas à gauche, indique où va chacune.",
         "Les couloirs portent énergie, air et gens depuis le noyau. Un bâtiment ne marche que s'il touche un couloir relié au noyau. Prolongez la rue sur les cases vertes.",
         "Presque tout demande de l'énergie, et une PRISE THERMIQUE en donne beaucoup. Posez-la sur la case verte ou sur une case libre qui touche un couloir relié.",
@@ -379,7 +379,8 @@ function lang_load_fr()
         "Regardez les lots se remplir. Les barres encadrées montrent la demande en habitat, ateliers et marchés\194\160: en haut il en faut, en bas il y en a trop.",
         "Les panneaux d'infos décrivent la case du curseur (reliée\194\160? quelle valeur\194\160?) et font le rapport de la colonie\194\160: emplois, énergie, air, revenus, demande.",
         "Les calques colorent la carte\194\160: le réseau (ce qui est relié au noyau), services, pollution, valeur du terrain et défense (la portée de vos armes).",
-        "Les hauts bâtiments cachent ce qui est derrière\194\160: tournez la vue. Reculez pour voir toute la colonie, approchez pour le détail. Il y a aussi une vue de dessus.",
+        "Les hauts bâtiments cachent ce qui est derrière\194\160: tournez la vue. La colonie tourne autour de sa flèche centrale, et le curseur garde sa place à l'écran. Reculez pour tout voir.",
+        "De dessus, aucun bâtiment n'en cache un autre et chaque case est un carré\194\160: idéal pour tracer des rues. Le curseur garde sa place près de la flèche, et au retour vous êtes sur la même case.",
         "Cliniques, postes de garde et jardins font monter valeur du terrain et moral\194\160; seul un bon terrain porte de hauts bâtiments. Chacun coûte un entretien.",
         "Plus de colons, plus d'air\194\160! Presque tout bâtiment a trois niveaux, avec plus de production ou de portée\194\160: le 2 donne 50% d'air en plus. Il vient à 500 colons\194\160; ici, vous l'avez déjà.",
         "Les taxes paient l'entretien. La fine ligne sous les crédits est le bilan du mois\194\160: verte à droite, un gain\194\160; rouge à gauche, une perte. Trop de taxes font fuir les gens.",
@@ -425,9 +426,12 @@ function lang_load_fr()
         { "Appuyez sur Y pour les voir tous, jusqu'à la carte normale.",
           "Appuyez sur O pour les voir tous, jusqu'à la carte normale.",
           "Cliquez CALQUE, à droite, pour les voir tous, jusqu'à la carte normale." },
-        { "Maintenez X et appuyez sur L / R pour tourner (HAUT\194\160: dessus, BAS\194\160: retour). Maintenez Y et HAUT / BAS pour zoomer.",
-          "Z / C tournent, R / F zooment, et V passe à la vue de dessus et revient.",
-          "ROT. < >, ZOOM + - et VUE sont à droite. Glissez avec le bouton droit pour faire défiler la carte." },
+        { "Maintenez X et appuyez sur L / R pour tourner. Maintenez Y et HAUT / BAS pour zoomer.",
+          "Z / C tournent la vue, R / F zooment.",
+          "ROT. < > et ZOOM + - sont à droite. Glissez avec le bouton droit pour faire défiler la carte." },
+        { "Maintenez X et appuyez sur HAUT pour la vue de dessus, puis X et BAS pour revenir.",
+          "Appuyez sur V pour la vue de dessus, et encore V pour revenir.",
+          "Cliquez VUE, à droite, pour la vue de dessus, et encore une fois pour revenir." },
         { "Posez une CLINIQUE près des logements (L / R ou X).",
           "Posez une CLINIQUE près des logements (touche 8).",
           "Posez une CLINIQUE près des logements." },

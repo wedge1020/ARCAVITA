@@ -13,7 +13,7 @@
 -- the options menu has a 15th row, TUTORIAL... (skip a lesson, end the tutorial). It ends with its last lesson, from
 -- that menu, when the player quits to the title or loads a colony. Every global here starts with tu_ / TU_ / TK_.
 
-TU_N = 20
+TU_N = 21
 
 -- Kinds of lesson: what its goal is
 TK_INFO = 0              -- nothing to do: A goes on
@@ -28,24 +28,25 @@ TK_UPGRADE = 8           -- a building of type TU_TYPE at Tier 2
 TK_TAX = 9               -- another tax rate
 TK_DRILL = 10            -- A lets a weak leviathan come; then the threat is over
 TK_RUBBLE = 11           -- no rubble left
+TK_VIEW = 12             -- TU_NEED changes between the two views
 
 --            1 welcome, cursor, corridors, power, air,  6 homes, work, shops, time, growth
---            11 info, layers, view, services, upgrade,  16 money, defense, attack, cleaning, the end
+--            11 info, layers, turning, two views, services,  16 upgrade, money, defense, attack, cleaning,  21 the end
 TU_KIND = { TK_INFO, TK_MOVE, TK_BUILD, TK_BUILD, TK_BUILD, TK_BUILD, TK_BUILD, TK_BUILD, TK_SPEED, TK_POP,
-            TK_INFOS, TK_LAYERS, TK_CAMERA, TK_BUILD, TK_UPGRADE, TK_TAX, TK_BUILD, TK_DRILL, TK_RUBBLE, TK_INFO }
+            TK_INFOS, TK_LAYERS, TK_CAMERA, TK_VIEW, TK_BUILD, TK_UPGRADE, TK_TAX, TK_BUILD, TK_DRILL, TK_RUBBLE, TK_INFO }
 TU_TYPE = { 0, 0, T_CORR, T_POWER, T_AIR, T_HAB, T_WORK, T_MKT, 0, 0,
-            0, 0, 0, T_CLINIC, T_AIR, 0, T_TURRET, 0, 0, 0 }
+            0, 0, 0, 0, T_CLINIC, T_AIR, 0, T_TURRET, 0, 0, 0 }
 TU_NEED = { 0, 1, 5, 1, 1, 5, 4, 2, 2, 60,
-            2, OV_COUNT, 2, 1, 1, 1, 1, 1, 1, 0 }
+            2, OV_COUNT, 2, 2, 1, 1, 1, 1, 1, 1, 0 }
 -- The tool the lesson needs (0: none): framed in the tool strip and in the build menu
 TU_TOOL = { 0, 0, 2, 6, 7, 3, 4, 5, 0, 0,
-            0, 0, 0, 8, 7, 0, 12, 0, TOOL_BULLDOZE, 0 }
+            0, 0, 0, 0, 8, 7, 0, 12, 0, TOOL_BULLDOZE, 0 }
 -- The row of the options menu it needs (0: none)
 TU_ROW = { 0, 0, 0, 0, 0, 0, 0, 0, 2, 0,
-           0, 0, 0, 0, 0, 3, 0, 0, 0, 0 }
+           0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0 }
 -- What the text talks about on the HUD, framed: x, y, width, height (0: nothing)
 TU_SPOT = { { 2, 1, 636, 20 }, 0, 0, { 344, 1, 70, 20 }, { 418, 1, 70, 20 }, 0, 0, 0, { 590, 1, 48, 20 }, { 595, 320, 41, 26 },
-            0, 0, 0, 0, 0, { 94, 1, 98, 20 }, 0, { 492, 1, 70, 20 }, 0, 0 }
+            0, 0, 0, 0, 0, 0, { 94, 1, 98, 20 }, 0, { 492, 1, 70, 20 }, 0, 0 }
 -- The marked tiles: x, y, x, y ... One street through the hub (24, 18), homes to the east, workshops to the west where
 -- their pollution (2 tiles) does not reach the homes.
 TU_MARK = { 0, { 20, 18 },
@@ -54,7 +55,7 @@ TU_MARK = { 0, { 20, 18 },
             { 25, 19, 26, 19, 27, 19, 28, 19, 29, 19 },
             { 20, 17, 21, 17, 20, 19, 21, 19 },
             { 28, 17, 29, 17 }, 0, 0,
-            0, 0, 0, { 27, 17 }, 0, 0, { 23, 19 }, 0, 0, 0 }
+            0, 0, 0, 0, { 27, 17 }, 0, 0, { 23, 19 }, 0, 0, 0 }
 
 TU_CORR0 = 8             -- a new colony has this many corridors round its hub (map_new): they do not count
 TU_CLOCK = 5             -- the months begin with this lesson (sim_step): before there is a power plant every one is a brownout,
@@ -76,7 +77,7 @@ TU_MARGIN = 124          -- the camera's lower margin while the panel is up (pix
 TU_LIFT = 24             -- the panel stands this much higher in the lessons with a tool: room for the arrow over the tool strip
 -- The button at the side of the map that a mouse needs for the lesson (0: none), for its arrow; the view's are two, turn and zoom
 TU_BTN = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-           3, 4, 7, 0, 0, 1, 0, 0, 0, 0 }
+           3, 4, 7, 5, 0, 0, 1, 0, 0, 0, 0 }
 
 tu_on = false
 tu_step = 1
@@ -165,6 +166,8 @@ function tu_begin(k)
         tu_prev = iso_rot * 8 + zm_lv
         tu_turned = 0
         tu_zoomed = 0
+    elseif kind == TK_VIEW then
+        tu_prev = view_mode
     elseif kind == TK_TAX then
         tu_prev = tax
     elseif kind == TK_UPGRADE then
@@ -292,6 +295,11 @@ function tu_check()
         if iso_rot ~= tu_prev // 8 then tu_turned = 1 end
         if zm_lv ~= tu_prev % 8 then tu_zoomed = 1 end
         tu_cur = tu_turned + tu_zoomed
+    elseif kind == TK_VIEW then
+        if view_mode ~= tu_prev then
+            tu_prev = view_mode
+            tu_cur = tu_cur + 1
+        end
     elseif kind == TK_TAX then
         if tax ~= tu_prev then tu_cur = 1 end
     elseif kind == TK_DRILL then

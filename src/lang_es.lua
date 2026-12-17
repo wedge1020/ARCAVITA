@@ -261,7 +261,7 @@ function lang_load_es()
                      "Toma el aire bueno y deja fuera las esporas." }
 
     -- -------------------------------------------------------- title, site and game over screens
-    TXT_TAGLINE = "UNA COLONIA BAJO EL CRISTAL"
+    TXT_TAGLINE = "UNA COLONIA BAJO LA CÚPULA"
     TXT_T_ITEMS = { "NUEVA COLONIA", "CONTINUAR", "TUTORIAL", "CÓMO JUGAR" }
     TXT_S_CHOOSE = "ELIGE UN LUGAR"
     -- one or two players (players.lua): the title's third row and the screen it opens (the boxes are 206 pixels wide)
@@ -286,7 +286,7 @@ function lang_load_es()
 
     -- -------------------------------------------------------- the modes, and DEFEND (defend.lua)
     MODE_NAME = { "CONSTRUIR", "DEFENDER", "SOBREVIVIR" }
-    MODE_DIFF = { "fácil", "medio", "difícil (beta)" }
+    MODE_DIFF = { "fácil", "medio", "difícil" }
     MODE_DESC = { "Funda una colonia, constrúyela y dirígela a tu ritmo.",
                   "La colonia se dirige sola. Tú resistes, oleada tras oleada.", "Tu propia colonia, bajo las oleadas de DEFENDER." }
     TXT_S_MODE = "MODO DE JUEGO"
@@ -358,11 +358,11 @@ function lang_load_es()
                    "Clic en la mitad derecha o izquierda de la fila marcada. Un clic derecho cierra el menú." }
     TU_TITLE = { "BIENVENIDA", "EL CURSOR", "PASILLOS", "ENERGÍA", "AIRE",
                  "VIVIENDAS", "TRABAJO", "COMERCIO", "TIEMPO", "CRECIMIENTO",
-                 "INFORMACIÓN", "CAPAS", "LA VISTA", "SERVICIOS", "MEJORAS",
+                 "INFORMACIÓN", "CAPAS", "GIRO Y ZOOM", "LAS DOS VISTAS", "SERVICIOS", "MEJORAS",
                  "DINERO", "DEFENSA", "BAJO ATAQUE", "LIMPIEZA", "¡BIEN HECHO!" }
     TU_GOAL  = { "", "En la casilla verde", "Pasillos nuevos", "Plantas de energía", "Plantas de aire",
                  "Parcelas enlazadas", "Parcelas enlazadas", "Parcelas enlazadas", "Velocidad NORMAL", "Colonos",
-                 "Abiertos y cerrados", "Capas vistas", "Girada y ampliada", "Clínicas enlazadas", "Plantas mejoradas",
+                 "Abiertos y cerrados", "Capas vistas", "Girada y ampliada", "Cenital y de vuelta", "Clínicas enlazadas", "Plantas mejoradas",
                  "Impuestos cambiados", "Torretas enlazadas", "Amenaza superada", "Escombros quitados", "" }
     TU_TEXT = {
         "Esta es tu colonia: un núcleo bajo una cúpula en el fondo del mar. La barra marcada arriba muestra fecha, créditos, colonos, ánimo, energía, aire y el escudo de la cúpula.",
@@ -377,7 +377,8 @@ function lang_load_es()
         "Mira cómo se llenan las parcelas. Las barras marcadas son la demanda de hábitat, talleres y mercados: arriba falta, abajo sobra. Zonifica lo que esté alto.",
         "Los paneles de info explican la casilla del cursor (¿está enlazada?, ¿cuánto vale el suelo?) y dan el informe de la colonia: empleo, energía, aire, ingresos.",
         "Las capas colorean el mapa: la red (lo enlazado al núcleo), servicios, contaminación, valor del suelo y defensa (el alcance de tus armas).",
-        "Los edificios altos tapan lo que hay detrás: gira la vista. Aléjate para ver toda la colonia y acércate para ver el detalle. También hay una vista cenital.",
+        "Los edificios altos tapan lo que hay detrás: gira la vista. La colonia gira alrededor de su torre central y el cursor conserva su lugar en la pantalla. Aléjate para verla entera.",
+        "Desde arriba ningún edificio tapa a otro y cada casilla es un cuadrado: ideal para trazar calles. El cursor conserva su lugar junto a la torre central, y al volver estás en la misma casilla.",
         "Clínicas, puestos de guardia y jardines suben el valor del suelo y el ánimo cercanos, y solo el buen suelo da edificios altos. Cuestan mantenimiento.",
         "Más colonos necesitan más aire. Casi todo edificio tiene tres niveles, con más producción o alcance: el 2 da un 50% más de aire. Llega con 500 colonos; aquí ya lo tienes.",
         "Los impuestos pagan el mantenimiento. La línea fina bajo los créditos es el balance del mes: verde a la derecha, ganas; roja a la izquierda, pierdes. Muchos impuestos ahuyentan.",
@@ -423,9 +424,12 @@ function lang_load_es()
         { "Toca Y para recorrerlas todas hasta volver al mapa normal.",
           "Pulsa O para recorrerlas todas hasta volver al mapa normal.",
           "Haz clic en CAPAS, a la derecha, para recorrerlas todas hasta volver al mapa normal." },
-        { "Mantén X y pulsa L / R para girar (ARRIBA: cenital, ABAJO: volver). Mantén Y y pulsa ARRIBA / ABAJO para el zoom.",
-          "Z / C giran, R / F acercan y alejan, y V cambia a la vista cenital y vuelve.",
-          "GIRO < >, ZOOM + - y VISTA están a la derecha. Arrastra con el botón derecho para desplazar el mapa." },
+        { "Mantén X y pulsa L / R para girar. Mantén Y y pulsa ARRIBA / ABAJO para el zoom.",
+          "Z / C giran la vista, R / F acercan y alejan.",
+          "GIRO < > y ZOOM + - están a la derecha. Arrastra con el botón derecho para desplazar el mapa." },
+        { "Mantén X y pulsa ARRIBA para la vista cenital; luego mantén X y pulsa ABAJO para volver.",
+          "Pulsa V para la vista cenital y otra vez V para volver.",
+          "Haz clic en VISTA, a la derecha, para la vista cenital, y otra vez para volver." },
         { "Construye una CLÍNICA cerca de las viviendas (L / R o X).",
           "Construye una CLÍNICA cerca de las viviendas (tecla 8).",
           "Construye una CLÍNICA cerca de las viviendas." },

@@ -3,7 +3,7 @@
 
     python3 tools/tutorial_test.py [--rom bin/ARCAVITAOpt.v32] [--out DIR] [--dev pad|kbd|mouse|menu|all] [--lang 0|1|2]
 
-  pad, kbd, mouse   the twenty lessons with that device alone, from the title to the colony that is kept: every lesson
+  pad, kbd, mouse   the twenty-one lessons with that device alone, from the title to the colony that is kept: every lesson
                     ends by itself when its goal is reached (and not before), the A that goes on builds nothing, the panel
                     names the device's own buttons, the settings record on the card gets bit 9;
   menu              the TUTORIAL... row of the options menu (skip, end), goals reached before they are asked for, the
@@ -127,6 +127,8 @@ class Pad(Sim):
     def layer(self): self.tap('y')
     def camera(self): self.combo('x', 'r'); self.run(5); self.half = self.g('tu_cur'); self.combo('y', 'up')
     def uncamera(self): self.combo('x', 'l'); self.combo('y', 'down')
+    def view(self): self.combo('x', 'up')
+    def back(self): self.combo('x', 'down')
     def upgrade(self, x, y): self.choose(7); self.build(x, y)
 
 
@@ -147,6 +149,8 @@ class Kbd(Pad):
     def layer(self): self.tap('o')
     def camera(self): self.tap('c'); self.half = self.g('tu_cur'); self.tap('r')
     def uncamera(self): self.tap('z'); self.tap('f')
+    def view(self): self.tap('v')
+    def back(self): self.tap('v')
     def upgrade(self, x, y): self.move(x, y); self.tap('u')
 
 
@@ -184,10 +188,12 @@ class Mouse(Sim):
     def layer(self): self.strip(3)
     def camera(self): self.strip(7); self.half = self.g('tu_cur'); self.strip(8)
     def uncamera(self): self.strip(6); self.strip(9)
+    def view(self): self.strip(4)
+    def back(self): self.strip(4)
     def upgrade(self, x, y): self.choose(7); self.build(x, y)
 
 
-ROWN = ['', 'WELCOME', 'CURSOR', 'CORRIDORS', 'POWER', 'AIR', 'HOMES', 'WORK', 'SHOPS', 'TIME', 'GROWTH', 'INFORMATION', 'LAYERS', 'VIEW',
+ROWN = ['', 'WELCOME', 'CURSOR', 'CORRIDORS', 'POWER', 'AIR', 'HOMES', 'WORK', 'SHOPS', 'TIME', 'GROWTH', 'INFORMATION', 'LAYERS', 'TURN AND ZOOM', 'TWO VIEWS',
         'SERVICES', 'UPGRADES', 'MONEY', 'DEFENSE', 'ATTACK', 'CLEANING', 'END']
 
 
@@ -252,36 +258,41 @@ def play(cls, tag):
         lesson(13, s.camera)
         check('turning alone was half of lesson 13', s.half == 1, '%d' % s.half)
         s.uncamera()
-        lesson(14, lambda: (s.choose(8), s.build(27, 17)))
-        lesson(15, lambda: s.upgrade(25, 17))
+        # the overhead view: a change there is half of the lesson; the way back leads to the same tile
+        was = (s.g('cur_x'), s.g('cur_y'))
+        lesson(14, lambda: (s.view(), s.run(10), s.shot('14_above'), setattr(s, 'half', (s.g('view_mode'), s.g('tu_cur'))), s.back()))
+        check('one change of view was half of lesson 14, the second led back', s.half == (0, 1) and s.g('view_mode') == 1, '%s' % (s.half,))
+        if cls is not Mouse: check('... to the same tile', (s.g('cur_x'), s.g('cur_y')) == was)
+        lesson(15, lambda: (s.choose(8), s.build(27, 17)))
+        lesson(16, lambda: s.upgrade(25, 17))
         check('the air plant is at Tier 2', s.tile(25, 17, 'm_lvl') == 1)
-        lesson(16, s.tax)
+        lesson(17, s.tax)
         check('the tax rate is 8%, no menu is open', s.g('tax') == 8 and s.g('menu') == 0)
-        lesson(17, lambda: (s.choose(12), s.build(23, 19)))
+        lesson(18, lambda: (s.choose(12), s.build(23, 19)))
         s.run(60)
-        check('lesson 18 waits: nothing attacks yet', s.g('tu_step') == 18 and s.on('tu_wait') and s.g('enemy_n') == 0)
-        s.shot('18')
+        check('lesson 19 waits: nothing attacks yet', s.g('tu_step') == 19 and s.on('tu_wait') and s.g('enemy_n') == 0)
+        s.shot('19')
         kills, n = s.g('def_kills'), s.tiles()
         s.ok(); s.run(200)
-        check('a press lets the leviathan come', s.g('enemy_n') == 1 and s.g('tu_step') == 18 and s.tiles() == n)
-        s.shot('18_attack')
+        check('a press lets the leviathan come', s.g('enemy_n') == 1 and s.g('tu_step') == 19 and s.tiles() == n)
+        s.shot('19_attack')
         t, muzzle = 0, None
-        while s.g('tu_step') == 18 and t < 3000:
+        while s.g('tu_step') == 19 and t < 3000:
             s.run(20); t += 20
-            if t == 320: s.shot('18_fight')
+            if t == 320: s.shot('19_fight')
             if s.g('gm_x') != 0 and muzzle is None and s.g('enemy_n') == 1:
                 # where the last shot left, against the turret's tile (23, 19) on the screen: the head is 6 pixels above its
                 # middle, the barrel 12 long (GUN_H, GUN_LEN; the dome shakes by 3 when it is hit)
                 zq, rot = s.g('zm_q'), s.g('iso_rot')
                 if rot == 0 and zq == 4: muzzle = (s.g('gm_x') - ((23 - 19) * 16 + 576 - s.g('cam_x')), s.g('gm_y') - ((23 + 19) * 8 + 8 - s.g('cam_y') + 24 - 6))
         if muzzle: check('the beam leaves the tip of the barrel', 8 <= (muzzle[0] ** 2 + muzzle[1] ** 2) ** .5 <= 17, '%d,%d from the head' % muzzle)
-        check('the turret fells it', s.g('def_kills') == kills + 1 and s.g('tu_step') == 19, '(%d frames, shield %d)' % (t + 200, s.g('shield')))
+        check('the turret fells it', s.g('def_kills') == kills + 1 and s.g('tu_step') == 20, '(%d frames, shield %d)' % (t + 200, s.g('shield')))
         s.run(8)
         rub = [(x, y) for y in range(11, 26) for x in range(17, 32) if s.tile(x, y) == RUBBLE]
         check('it left rubble', len(rub) >= 1, '%s' % rub)
-        lesson(19, lambda: (s.choose(1), [s.build(*r) for r in rub]))
-        s.run(10); s.shot('20')
-        check('the last lesson waits', s.g('tu_step') == 20 and s.on('tu_on'))
+        lesson(20, lambda: (s.choose(1), [s.build(*r) for r in rub]))
+        s.run(10); s.shot('21')
+        check('the last lesson waits', s.g('tu_step') == 21 and s.on('tu_on'))
         s.ok(); s.run(20)
         check('... and a press ends the tutorial: the colony goes on', s.g('gs') == 4 and not s.on('tu_on') and s.g('pop') > 0)
         s.shot('after')

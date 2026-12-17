@@ -295,7 +295,7 @@ function lang_load_en()
                      "Draws in good air and keeps the spores out." }
 
     -- -------------------------------------------------------- title, site and game over screens
-    TXT_TAGLINE = "A COLONY UNDER GLASS"
+    TXT_TAGLINE = "A COLONY UNDER THE DOME"
     TXT_T_ITEMS = { "NEW COLONY", "CONTINUE", "TUTORIAL", "HOW TO PLAY" }            -- the title menu (BIOS font: 20 characters)
     TXT_S_CHOOSE = "CHOOSE A SITE"
     -- one or two players (players.lua): the title's third row and the screen it opens (the boxes are 206 pixels wide)
@@ -321,7 +321,7 @@ function lang_load_en()
     -- -------------------------------------------------------- the modes, and DEFEND (defend.lua)
     -- by mode: the name (BIOS font, 14 characters), how hard it is, and a line about it (64 characters)
     MODE_NAME = { "BUILD", "DEFEND", "SURVIVE" }
-    MODE_DIFF = { "easy", "medium", "hard (beta)" }
+    MODE_DIFF = { "easy", "medium", "hard" }
     MODE_DESC = { "Found a colony, then build and run it at your own pace.",
                   "The colony runs itself. You hold the line, wave after wave.", "Your own colony, as in BUILD, under the waves of DEFEND." }
     TXT_S_MODE = "GAME MODE"
@@ -397,14 +397,14 @@ function lang_load_en()
                    "Click the right or left half of the framed row. A right click closes the menu." }
     TU_TITLE = { "WELCOME", "THE CURSOR", "CORRIDORS", "POWER", "AIR",
                  "HOMES", "WORK", "SHOPS", "TIME", "GROWTH",
-                 "INFORMATION", "LAYERS", "THE VIEW", "SERVICES", "UPGRADES",
+                 "INFORMATION", "LAYERS", "TURN AND ZOOM", "THE TWO VIEWS", "SERVICES", "UPGRADES",
                  "MONEY", "DEFENSE", "UNDER ATTACK", "CLEANING UP", "WELL DONE" }
     TU_GOAL  = { "", "On the green tile", "New corridors", "Linked power plants", "Linked air plants",
                  "Linked habitat lots", "Linked workshop lots", "Linked market lots", "Speed NORMAL", "Colonists",
-                 "Opened and closed", "Layers seen", "Turned and zoomed", "Linked clinics", "Upgraded air plants",
+                 "Opened and closed", "Layers seen", "Turned and zoomed", "From above and back", "Linked clinics", "Upgraded air plants",
                  "Tax rate changed", "Linked turrets", "Threat over", "Rubble cleared", "" }
     TU_TEXT = {
-        "This is your colony: a hub under a glass dome on the sea floor. The framed bar at the top shows the date, credits, colonists, mood, power, air and the dome's shield.",
+        "This is your colony: a hub inside a bubble dome on the sea floor. The framed bar at the top shows the date, credits, colonists, mood, power, air and the dome's shield.",
         "Everything happens on the tile under the glowing cursor. The directions follow the diamonds: the compass at the lower left shows where each one goes.",
         "Corridors carry power, air and people from the hub. A building works only when it touches a corridor that is linked to the hub. Make the street longer, on the green tiles.",
         "Almost everything needs power, and a THERMAL TAP makes plenty. Build it on the green tile, or on any free tile that touches a linked corridor.",
@@ -416,7 +416,8 @@ function lang_load_en()
         "Now watch the lots fill up. The framed bars show the demand for homes, work and markets: up is wanted, down is too many. Zone more of what stands high.",
         "The info panels explain the tile under the cursor (is it linked? what is the land worth?) and report on the whole colony: jobs, power, air, income, demand.",
         "Layers colour the map: the network (what is linked to the hub), services, pollution, land value and defense (the range of your guns).",
-        "Tall buildings hide what stands behind them, so turn the view. Zoom out to see the whole colony and in to see the detail. There is an overhead view too.",
+        "Tall buildings hide what stands behind them, so turn the view. The colony turns round its spire, and the cursor keeps its place on the screen. Zoom out to see it all, in for the detail.",
+        "From straight above no building hides another, and every tile is a square: good for laying out streets. The cursor keeps its place beside the spire, and going back leads to the same tile.",
         "Clinics, guard posts and gardens raise the land value and the mood around them, and only good land grows tall buildings. Each costs upkeep every month.",
         "More colonists need more air. Most buildings have three tiers with more output or reach: Tier 2 makes 50% more air. It comes with 500 colonists, but here you have it now.",
         "Taxes pay for the upkeep. The thin line under the credits is last month's balance: green to the right is a gain, red to the left a loss. High taxes drive people away.",
@@ -462,9 +463,12 @@ function lang_load_en()
         { "Tap Y to go through all of them, back to the plain map.",
           "Press O to go through all of them, back to the plain map.",
           "Click LAYER at the right to go through all of them, back to the plain map." },
-        { "Hold X and press L / R to turn (UP: overhead, DOWN: back). Hold Y and press UP / DOWN to zoom.",
-          "Z / C turn, R / F zoom, and V switches to the overhead view and back.",
-          "TURN < >, ZOOM + - and VIEW are at the right. Drag with the right button to scroll the map." },
+        { "Hold X and press L / R to turn. Hold Y and press UP / DOWN to zoom.",
+          "Z / C turn the view, R / F zoom in and out.",
+          "TURN < > and ZOOM + - are at the right. Drag with the right button to scroll the map." },
+        { "Hold X and press UP for the overhead view, then hold X and press DOWN to come back.",
+          "Press V for the overhead view, and V again to come back.",
+          "Click VIEW at the right for the overhead view, and again to come back." },
         { "Build a CLINIC near the homes (L / R or X to choose it).",
           "Build a CLINIC near the homes (key 8).",
           "Build a CLINIC near the homes." },

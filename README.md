@@ -18,7 +18,7 @@ There are three game modes, one under the other on the site screen: **UP / DOWN*
 |---|---|---|
 | **BUILD** | easy | found a colony and run it at your own pace; disasters come now and then |
 | **DEFEND** | medium | a tower defence: the colony builds and runs itself, you place its guns, and the attacks come in waves (see *DEFEND* below) |
-| **SURVIVE** | hard (beta) | both: your own colony, its taxes and upkeep, and the waves (see *SURVIVE* below) |
+| **SURVIVE** | hard | both: your own colony, its taxes and upkeep, and the waves (see *SURVIVE* below) |
 
 | Site | Dome | Power / air | Threats |
 |---|---|---|---|
@@ -62,7 +62,7 @@ goes back.
 
 ### The tutorial
 
-**TUTORIAL** on the title is the place to start: twenty short lessons in a real colony on the Abyssal Trench (about ten
+**TUTORIAL** on the title is the place to start: twenty-one short lessons in a real colony on the Abyssal Trench (about ten
 minutes). A panel at the foot of the map says what a thing is for and which button does it, *for the device used last* (gamepad,
 keyboard or mouse, switching as you do), **green tiles** and **green frames** show where, and the next lesson comes when it is done. A **yellow arrow**
 points at the one thing to look at or press next: in a lesson with a tool first at that tool in the strip (while another one is in
@@ -72,8 +72,9 @@ use, the panel also says *First choose: ...* with its name), and once it is in u
 |---|---|
 | 1 to 5 | the HUD, the cursor, corridors, power, air (the tool strip, the build menu, painting) |
 | 6 to 10 | homes, workshops, markets, the speed, the demand bars |
-| 11 to 16 | the info panels, the layers, turning and zooming, services, upgrades, taxes |
-| 17 to 20 | a turret, a leviathan to try it on, clearing rubble, what next |
+| 11 to 14 | the info panels, the layers, turning and zooming, the overhead view and back |
+| 15 to 17 | services, upgrades, taxes |
+| 18 to 21 | a turret, a leviathan to try it on, clearing rubble, what next |
 
 * Nothing is scripted: anywhere will do as long as the goal is met (the marks are a suggestion), and building ahead is fine.
 * START > **TUTORIAL...** skips a lesson, or ends the tutorial and keeps the colony. Quitting or loading leaves it as well.
@@ -207,9 +208,9 @@ In the code it is `src/defend.lua`: the modes (`mode_set` sets the switches `md_
 the waves (`wv_*`), the new attackers, mines and beacons (`xt_*`), the governor that builds the colony (`gv_*`) and the numbers (`DF_*`, `WV_*`).
 Chapter 19 of the book in `tutorial/` explains it.
 
-## SURVIVE (beta)
+## SURVIVE
 
-Your own colony under the waves, with the rules you know from the two other modes: **the town is BUILD's, the guns are DEFEND's**. (The first beta cut the taxes instead. A playtester found that it ran
+Your own colony under the waves, with the rules you know from the two other modes: **the town is BUILD's, the guns are DEFEND's**. (The first version cut the taxes instead. A playtester found that it ran
 every colony into a deficit, and that it was "annoying" more than hard.)
 
 * **The town:** corridors, zones, taxes, services and their upkeep, shortages, expanding the dome: all as in BUILD, with the same amounts. Only the *books are settled once a year* instead of every
