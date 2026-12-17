@@ -93,7 +93,9 @@ function lang_load_fr()
     -- -------------------------------------------------------- messages
     TXT_BOUNTY = " détruit\194\160! Prime "
     BOUNTY_NAME = { "", "", "Vaisseau pirate", "Léviathan", "Ver de magma", "", "", "" }
-    TXT_OUTSIDE = "C'est hors du dôme. Agrandissez-le depuis le menu START."
+    TXT_OUTSIDE = { "C'est hors du dôme. Agrandissez-le depuis le menu START.",
+                    "C'est hors du dôme. Agrandissez-le depuis les options, M.",
+                    "C'est hors du dôme. Agrandissez-le depuis le bouton MENU." }
     TXT_NO_CREDITS = "Crédits insuffisants."
     TXT_NO_CREDITS_FOR = "Crédits insuffisants pour "
     TXT_DOME_COST = "Agrandir le dôme coûte "
@@ -104,7 +106,9 @@ function lang_load_fr()
     TXT_NO_CARD_LOAD = "Pas de carte mémoire\194\160: insérez-en une pour charger."
     TXT_NO_CARD_TITLE = "Pas de carte mémoire\194\160: progression non sauvegardable."
     TXT_NO_CARD_MENU = "Aucune carte mémoire insérée\194\160!"
-    TXT_NEED_ISO = "Passez en vue isométrique (X + BAS) pour pivoter."
+    TXT_NEED_ISO = { "Passez en vue isométrique (X + BAS) pour pivoter.",
+                     "Passez en vue isométrique (V) pour pivoter.",
+                     "Passez en vue isométrique (VUE) pour pivoter." }
     TXT_THREAT_FIRST = "Réglez d'abord la menace en cours."
     TXT_EXPAND = "AGRANDIR LE DÔME  "
     TXT_EXPAND_MAX = "AGRANDIR LE DÔME  (maximum)"
@@ -187,9 +191,11 @@ function lang_load_fr()
     HINT_MOUSE = "Clic bâtit  Maj+clic améliore  Tab+bouger défile  Clic droit infos"
     HINT_UPG = { "A améliore ce bâtiment", "Entrée ou U améliore ce bâtiment", "Clic améliore ce bâtiment" }
     HINT_UPG_ANY = { "Prenez son outil, puis A, pour l'améliorer", "U améliore ce bâtiment", "Maj+clic améliore ce bâtiment" }
-    HINT_OUTSIDE = "Hors du dôme\194\160: agrandissez-le depuis le menu START"
+    HINT_OUTSIDE = { "Hors du dôme\194\160: agrandissez-le depuis le menu START",
+                     "Hors du dôme\194\160: agrandissez-le depuis les options, M",
+                     "Hors du dôme\194\160: agrandissez-le depuis le bouton MENU" }
     HINT_BUSY = "Occupé\194\160: démolissez-le d'abord (outil 1)"
-    HINT_SELECT = "Ctrl+clic construit   (START > CLIC SOURIS\194\160: CONSTRUIT)"
+    HINT_SELECT = "Ctrl+clic construit   (MENU > CLIC SOURIS\194\160: CONSTRUIT)"
 
     BTN_LABEL = { "MENU", "BÂTIR", "INFOS", "CALQUE", "VUE", "PAUSE", "ROT. <", "ROT. >", "ZOOM +", "ZOOM -" }
 
@@ -273,18 +279,30 @@ function lang_load_fr()
                    "Deux curseurs, une colonie, un écran." }
     TXT_P_PRESS = "A, Entrée ou un clic"
     TXT_P_DEV = { "MANETTE 1", "MANETTE 2", "CLAVIER + SOURIS" }
-    TXT_P_KEYS = { "A choisir   B retour   HAUT/BAS joueurs", "Chaque joueur\194\160: appuyez sur votre appareil   B recommencer", "A terminé   B recommencer" }
+    TXT_P_KEYS = { { "A choisir   B retour   HAUT/BAS joueurs",
+                     "Entrée choisir   Retour arrière retour   HAUT/BAS joueurs",
+                     "Clic choisir   Clic droit retour" },
+                   { "Chaque joueur\194\160: appuyez sur votre appareil   B recommencer",
+                     "Chaque joueur\194\160: un bouton de votre appareil   Ret. arr. refaire",
+                     "Chaque joueur\194\160: un bouton de votre appareil   Clic droit refaire" },
+                   { "A terminé   B recommencer",
+                     "Entrée terminé   Retour arrière recommencer",
+                     "Clic terminé   Clic droit recommencer" } }
     TXT_PL_STOP = "Impossible de vous éloigner plus à ce zoom\194\160: dézoomez d'abord."
     TXT_PL_MAX = "Impossible de vous éloigner plus\194\160: l'autre curseur sortirait de l'écran."
     TXT_PL_FAR = "Vous êtes trop éloignés pour cela\194\160: rapprochez-vous d'abord."
-    TXT_S_KEYS = "A démarrer   B retour   GAUCHE/DROITE site   HAUT/BAS mode"
+    TXT_S_KEYS = { "A démarrer   B retour   GAUCHE/DROITE site   HAUT/BAS mode",
+                   "Entrée démarrer  Ret. arrière retour  G/D site  HAUT/BAS mode",
+                   "Clic\194\160: démarrer  Un mode  Côtés\194\160: site  Clic droit\194\160: retour" }
     TXT_L_TITLE = "COLONIE PERDUE"
     TXT_L_1 = "La colonie a fait faillite et a été abandonnée."
     TXT_L_SURV_A = "A survécu "
     TXT_L_SURV_B = " ans, "
     TXT_L_SURV_C = " mois."
     TXT_L_PEAK = "Population maximale "
-    TXT_L_PRESS = "Appuyez sur A"
+    TXT_L_PRESS = { "A\194\160: titre",
+                    "Entrée\194\160: titre",
+                    "Clic\194\160: titre" }
 
     -- -------------------------------------------------------- the modes, and DEFEND (defend.lua)
     MODE_NAME = { "BÂTIR", "DÉFENDRE", "SURVIVRE" }
@@ -335,7 +353,9 @@ function lang_load_fr()
     TXT_D_E_KILLS = "   Détruits "
     TXT_D_W_TITLE = "SITE SÉCURISÉ"
     TXT_D_W_1 = "Vingt vagues repoussées\194\160: la colonie est sauvée."
-    TXT_D_W_KEYS = "A continuer sans fin   B titre"
+    TXT_D_W_KEYS = { "A\194\160: jouer sans fin   B\194\160: titre",
+                     "Entrée\194\160: jouer sans fin   Retour arrière\194\160: titre",
+                     "Clic\194\160: jouer sans fin   Clic droit\194\160: titre" }
     TXT_D_ENDLESS = "Les vagues continuent, toujours plus fortes. Tiendrez-vous\194\160?"
     HINT_D = { "A bâtir   X défenses   Y+A vague suivante   START options",
                "Entrée bâtir   U améliorer   X défenses   N vague   M options",
@@ -557,6 +577,10 @@ function lang_load_fr()
             "Le tutoriel est pour un joueur. Une colonie sauvegardée se joue seul ou à deux.",
         },
     }
-    HELP_FOOT_FIRST = "A page suivante   B retour   GAUCHE DROITE pages"
-    HELP_FOOT_LAST = "A ou B retour   GAUCHE page précédente"
+    HELP_FOOT_FIRST = { "A page suivante   B retour   GAUCHE DROITE pages",
+                        "Entrée page suivante   Retour arrière retour   GAUCHE DROITE pages",
+                        "Clic page suivante   Clic droit retour" }
+    HELP_FOOT_LAST = { "A ou B retour   GAUCHE page précédente",
+                       "Entrée ou Retour arrière retour   GAUCHE page précédente",
+                       "Clic retour" }
 end

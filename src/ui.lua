@@ -260,7 +260,7 @@ function apply_tool(loud)
     local i = idx(cur_x, cur_y)
     if not inside(cur_x, cur_y) then
         if loud then
-            if md_ai then say(TXT_D_INSIDE, 2) else say(TXT_OUTSIDE, 2) end
+            if md_ai then say(TXT_D_INSIDE, 2) else say(TXT_OUTSIDE[dev_shown()], 2) end
             snd(snd_error)
         end
         return
@@ -457,7 +457,7 @@ function cam_turn(d)
     if view_mode == VM_ISO then
         iso_turn(d)
     else
-        say(TXT_NEED_ISO, 2)
+        say(TXT_NEED_ISO[dev_shown()], 2)
         snd(snd_error)
     end
 end

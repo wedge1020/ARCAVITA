@@ -220,7 +220,7 @@ for lang, T in L.items():
     # one or two players: the players screen (a box is 206 px: 28), its messages, and the tool strip's two columns (the upgrade and the names: 18)
     for k in ('TXT_V_BROKE', 'TXT_V_NOGUNS'): fit(lang, k, g(k), 88)
     for s in g('TXT_T_PL'): fit(lang, 'title item (BIOS font)', s, 20)
-    for s in [g('TXT_P_TITLE')] + g('TXT_P_DESC') + g('TXT_P_KEYS'): fit(lang, 'players screen', s, 64)
+    for s in [g('TXT_P_TITLE')] + g('TXT_P_DESC') + list(flat(g('TXT_P_KEYS'))): fit(lang, 'players screen', s, 64)
     for s in [g('TXT_P_PRESS')] + g('TXT_P_DEV'): fit(lang, 'players screen: a box', s, 28)
     for k in ('TXT_PL_STOP', 'TXT_PL_MAX', 'TXT_PL_FAR'): fit(lang, k, g(k), 88)
     for s in g('TOOL_NAME') + [g('TXT_UPG_HINT') + t for t in g('TXT_TIER_SHORT')]: fit(lang, 'tool strip, two players in SURVIVE', s + ' 2.600 cr', 28)
@@ -229,12 +229,14 @@ for lang, T in L.items():
     for s in g('BIOME_NAME'): fit(lang, 'site name (BIOS font)', s, 40)
     for k in ('BIOME_DOME', 'BIOME_DESC1', 'BIOME_DESC2', 'BIOME_THREAT'):
         for s in g(k): fit(lang, k, s, 62)
-    fit(lang, 'site keys', g('TXT_S_KEYS'), 62); fit(lang, 'site title', g('TXT_S_CHOOSE'), 62)
+    for s in g('TXT_S_KEYS'): fit(lang, 'site keys', s, 62)
+    fit(lang, 'site title', g('TXT_S_CHOOSE'), 62)
     fit(lang, 'lost title (BIOS 20 px)', g('TXT_L_TITLE'), 17)
     fit(lang, 'lost', g('TXT_L_1'), 48)
     fit(lang, 'lost', g('TXT_L_SURV_A') + '12' + g('TXT_L_SURV_B') + '11' + g('TXT_L_SURV_C'), 48)
     fit(lang, 'lost', g('TXT_L_PEAK') + '12.345.', 48)
-    for k in ('HELP_FOOT_FIRST', 'HELP_FOOT_LAST'): fit(lang, k, g(k), 70)
+    for k in ('HELP_FOOT_FIRST', 'HELP_FOOT_LAST'):
+        for s in g(k): fit(lang, k, s, 70)
     for s in g('HELP_TITLE'): fit(lang, 'help title', s + '  9/9', 60)
 
 # ------------------------------------------------------------------ 2b. the modes and DEFEND (src/defend.lua)
@@ -266,7 +268,8 @@ for lang, T in L.items():
     fit(lang, 'report grant', g('TXT_D_GRANT') + '999 cr' + g('TXT_D_PER_MONTH'), 34)
     fit(lang, 'report core', g('TXT_D_CORE') + '100%' + g('TXT_D_I_KILLS') + '99.999', 34)
     fit(lang, 'report wave', g('TXT_D_I_GUNS') + '60 / 60' + g('TXT_I_DOME2') + '14', 34)
-    for k in ('TXT_D_L_1', 'TXT_D_W_1', 'TXT_D_W_KEYS'): fit(lang, k, g(k), 50)
+    for k in ('TXT_D_L_1', 'TXT_D_W_1', 'TXT_D_W_KEYS', 'TXT_L_PRESS'):
+        for s in flat([g(k)]): fit(lang, k, s, 50)
     fit(lang, 'end', g('TXT_D_E_WAVES') + '125' + g('TXT_D_E_KILLS') + '99.999', 50)
     fit(lang, 'won title (BIOS 20 px)', g('TXT_D_W_TITLE'), 17)
 

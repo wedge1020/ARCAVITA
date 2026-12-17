@@ -1102,18 +1102,21 @@ function df_end_strings()
     df_s3 = TXT_D_BEST .. wv_best(mode, biome)
 end
 
+DF_WON_T = 45             -- frames before the screen takes a press: somebody may be in the middle of building when the last attacker falls
+df_won_t = 0
 function df_win()
     gs = GS_WON
+    df_won_t = DF_WON_T
     df_end_strings()
     snd(snd_select)
 end
 
 function won_update()
-    if pr(IN_B) then
+    if df_won_t > 0 then df_won_t = df_won_t - 1
+    elseif pr(IN_B) then
         go_title()
         return
-    end
-    if pr(IN_A) or pr(IN_START) then
+    elseif pr(IN_A) or pr(IN_START) then
         gs = GS_PLAY
         snd(snd_select)
         say(TXT_D_ENDLESS, 4)
@@ -1130,6 +1133,6 @@ function won_update()
     col(255, 220, 110, 255)
     txtc(320, 208, df_s3)
     col(150, 170, 200, 255)
-    txtc(320, 230, TXT_D_W_KEYS)
+    if df_won_t == 0 then txtc(320, 230, TXT_D_W_KEYS[dev_shown()]) end
     col_white()
 end

@@ -109,12 +109,17 @@ HOTKEY_LABEL = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "\\
 dev_last = 0           -- the device used last: 0 gamepad, 1 keyboard, 2 mouse (which hint the bottom bar shows)
 cur_state = 0          -- the cursor tile's colour this frame (cursor_state): 0 red, 1 cool, 2 yellow (upgrade ready)
 
+-- The device whose buttons a screen names, an index into its three texts: 1 gamepad, 2 keyboard, 3 mouse
+function dev_shown()
+    if dev_last == 1 and kb_on then return 2 end
+    if dev_last == 2 and mo_on then return 3 end
+    return 1
+end
+
 -- The one short hint on the bottom bar when there is no message (the texts are in text.lua): for the device used last,
 -- and for the tile under the cursor when that matters (an upgrade is ready, outside the dome, an occupied tile).
 function dev_hint()
-    local d = dev_last
-    if d == 1 and not kb_on then d = 0 end
-    if d == 2 and not mo_on then d = 0 end
+    local d = dev_shown() - 1
     if pl_n == 2 then
         if not pl_kbm() then d = 0 elseif d == 0 then d = mo_on and 2 or 1 end
     end
@@ -133,7 +138,7 @@ function dev_hint()
         end
         if cur_state == 0 and t ~= T_EMPTY and t ~= T_RUBBLE then return HINT_BUSY end
     else
-        return HINT_OUTSIDE
+        return HINT_OUTSIDE[d + 1]
     end
     if d == 2 then
         if set_click == 1 then return HINT_SELECT end
@@ -586,6 +591,7 @@ function mo_screen(ml, mr, pl, pr_)
         if mr and not pr_ then mv_h[VB_B] = true end
     else
         if ml and not pl then mv_h[VB_A] = true end
+        if mr and not pr_ then mv_h[VB_B] = true end               -- (DEFEND's goal reached: the title)
     end
 end
 

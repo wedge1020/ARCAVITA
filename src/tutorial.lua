@@ -364,13 +364,6 @@ function tu_update()
 end
 
 -- ------------------------------------------------------------ drawing
--- The device whose buttons the panel names: 1 gamepad, 2 keyboard, 3 mouse
-function tu_dev()
-    if dev_last == 1 and kb_on then return 2 end
-    if dev_last == 2 and mo_on then return 3 end
-    return 1
-end
-
 -- The pointer is over the panel: the map under it is not clicked (devices.lua)
 function tu_over(x, y)
     return tu_on and x >= TU_X and x < TU_X + TU_W and y >= tu_top and y < tu_bot
@@ -581,7 +574,7 @@ end
 -- The panel and the frames on the HUD: after the HUD and the info panels, under the menus.
 function tu_draw()
     if not tu_on then return end
-    local d = tu_dev()
+    local d = dev_shown()
     local key = tu_step * 4 + d
     if key ~= tu_key then
         tu_key = key
@@ -619,10 +612,10 @@ function tu_draw_menu()
     local s = ""
     if menu == MENU_BUILD then
         row = TU_TOOL[tu_step]
-        s = TXT_TU_PICK[tu_dev()]
+        s = TXT_TU_PICK[dev_shown()]
     elseif menu == MENU_PAUSE then
         row = TU_ROW[tu_step]
-        s = TXT_TU_ROW[tu_dev()]
+        s = TXT_TU_ROW[dev_shown()]
     end
     if row == 0 then return end
     if mi_n >= row then

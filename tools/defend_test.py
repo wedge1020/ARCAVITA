@@ -270,11 +270,20 @@ def end():
     s.close()
     s = Sim('won'); s.start(2); s.wait(lambda: s.g('gv_left') == 0, 2400, 30)
     s.poke('wv_n', 20); s.poke('wv_t', 1); s.run(30); fresh_wave(s); s.run(6)
-    check('twenty waves: the site is secured', s.g('gs') == 6, s.g('gs')); s.run(10); s.shot('won')
+    check('twenty waves: the site is secured', s.g('gs') == 6, s.g('gs')); s.tap('a'); check('a press in the first moment is not taken (it was meant for a tile)', s.g('gs') == 6); s.run(50); s.shot('won')
     s.tap('a'); s.run(10); check('A: it goes on with wave 21', s.g('gs') == 4 and s.g('wv_n') == 21)
     s.poke('wv_t', 1); s.run(30); fresh_wave(s); s.run(6); check('once only', s.g('gs') == 4 and s.g('wv_n') == 22)
     check('the best wave is kept', s.arr('df_best', 2) == 21); s.run(10); card = s.card; s.close()
     s = Sim('won2', card); check('also on the card', s.arr('df_best', 2) == 21); s.tap('a'); s.run(6); s.tap('right'); s.tap('down'); s.run(4); s.shot('best'); s.close()
+
+    # the same screen with the keyboard and the mouse: it names their buttons, and they work (it comes once a colony: four colonies)
+    for tag, what, cmd, dev, ok in (('won_enter', 'Enter: it goes on', 'kbd key enter', 1, (4, 21)), ('won_back', 'Backspace: the title', 'kbd key backspace', 1, (0, 21)),
+                                    ('won_click', 'a click: it goes on', 'mouse click left', 2, (4, 21)), ('won_right', 'a right click: the title', 'mouse click right', 2, (0, 21))):
+        s = Sim(tag, devices='--v32kbd=2 --v32mouse=3'); s.start(1); s.wait(lambda: s.g('gv_left') == 0, 2400, 30)
+        s.poke('wv_n', 20); s.poke('wv_t', 1); s.run(30); fresh_wave(s); s.run(60)
+        s.cmd('kbd key right' if dev == 1 else 'mouse move 20 20'); s.run(8); s.shot('keys')
+        check('secured, and this device was used last', s.g('gs') == 6 and s.g('dev_last') == dev, '%d %d' % (s.g('gs'), s.g('dev_last')))
+        s.cmd(cmd); s.run(12); check(what, (s.g('gs'), s.g('wv_n')) == ok, (s.g('gs'), s.g('wv_n'))); s.close()
 
 
 def survive():

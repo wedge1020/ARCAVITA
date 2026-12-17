@@ -272,6 +272,8 @@ emulator's own *Keyboard* gamepad device is not one.
   the cursor until the gamepad or keyboard moves it again. A **strip of ten buttons at the right edge of the map**
   (MENU, BUILD, INFO, LAYER, VIEW, PAUSE, TURN <, TURN >, ZOOM +, ZOOM -) appears while the mouse is on; the bottom bar stays for the tool strip,
   the tool's name and price, the demand bars and one short hint. Menus, the title and site screens and HOW TO PLAY are clickable.
+  Every line that says what to press (the end screens, the site and players screens, HOW TO PLAY, the messages) is a table of three texts, gamepad,
+  keyboard, mouse, and `dev_shown()` (`src/devices.lua`) picks by the device used last. A new one should be too.
 * **Mouse and keyboard together.** A mouse alone does everything (the strip has a rotate button, a drag with the right
   button pans); with a keyboard as well, modifier keys held while the mouse is used add:
 

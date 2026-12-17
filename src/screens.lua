@@ -286,7 +286,7 @@ function biome_update()
         draw(R_HUB, 330, 256)
     end
     col(150, 170, 200, 255)
-    txtc(320, 286, TXT_S_KEYS)
+    txtc(320, 286, TXT_S_KEYS[dev_shown()])
     col_white()
 end
 
@@ -520,7 +520,7 @@ function help_update()
         txt_g(help_x[pg][n], help_y[pg][n], help_g[pg][n])
     end
     col(150, 170, 200, 255)
-    if help_page < HELP_N then txtc(320, HELP_FOOT_Y, HELP_FOOT_FIRST) else txtc(320, HELP_FOOT_Y, HELP_FOOT_LAST) end
+    if help_page < HELP_N then txtc(320, HELP_FOOT_Y, HELP_FOOT_FIRST[dev_shown()]) else txtc(320, HELP_FOOT_Y, HELP_FOOT_LAST[dev_shown()]) end
     col_white()
 end
 
@@ -555,6 +555,6 @@ function lost_update()
         txtc(320, 198, hs_lost_2)
     end
     col(150, 170, 200, 255)
-    txtc(320, 220, TXT_L_PRESS)
+    txtc(320, 220, TXT_L_PRESS[dev_shown()])
     col_white()
 end

@@ -91,7 +91,9 @@ function lang_load_es()
     -- -------------------------------------------------------- messages
     TXT_BOUNTY = " fuera de combate. Recompensa "
     BOUNTY_NAME = { "", "", "Nave pirata", "Leviatán", "Gusano de magma", "", "", "" }
-    TXT_OUTSIDE = "Eso está fuera de la cúpula. Amplíala desde el menú START."
+    TXT_OUTSIDE = { "Eso está fuera de la cúpula. Amplíala desde el menú START.",
+                    "Eso está fuera de la cúpula. Amplíala desde las opciones, M.",
+                    "Eso está fuera de la cúpula. Amplíala desde el botón MENÚ." }
     TXT_NO_CREDITS = "Créditos insuficientes."
     TXT_NO_CREDITS_FOR = "Créditos insuficientes para "
     TXT_DOME_COST = "Ampliar la cúpula cuesta "
@@ -102,7 +104,9 @@ function lang_load_es()
     TXT_NO_CARD_LOAD = "Sin tarjeta de memoria: inserta una para cargar."
     TXT_NO_CARD_TITLE = "Sin tarjeta de memoria: no se puede guardar el progreso."
     TXT_NO_CARD_MENU = "¡No hay tarjeta de memoria!"
-    TXT_NEED_ISO = "Cambia a la vista isométrica (X + ABAJO) para girar."
+    TXT_NEED_ISO = { "Cambia a la vista isométrica (X + ABAJO) para girar.",
+                     "Cambia a la vista isométrica (V) para girar.",
+                     "Cambia a la vista isométrica (VISTA) para girar." }
     TXT_THREAT_FIRST = "Primero resuelve la amenaza actual."
     TXT_EXPAND = "AMPLIAR CÚPULA  "
     TXT_EXPAND_MAX = "AMPLIAR CÚPULA  (máximo)"
@@ -185,9 +189,11 @@ function lang_load_es()
     HINT_MOUSE = "Clic construye  Mayús+clic mejora  Tab+mover desplaza  Clic der. info"
     HINT_UPG = { "A mejora este edificio", "Enter o U mejoran este edificio", "Clic mejora este edificio" }
     HINT_UPG_ANY = { "Elige su herramienta y pulsa A para mejorarlo", "U mejora este edificio", "Mayús+clic mejora este edificio" }
-    HINT_OUTSIDE = "Fuera de la cúpula: amplíala desde el menú START"
+    HINT_OUTSIDE = { "Fuera de la cúpula: amplíala desde el menú START",
+                     "Fuera de la cúpula: amplíala desde las opciones, M",
+                     "Fuera de la cúpula: amplíala desde el botón MENÚ" }
     HINT_BUSY = "Ocupado: demuélelo primero (herramienta 1)"
-    HINT_SELECT = "Ctrl+clic construye   (START > CLIC RATÓN: CONSTRUYE lo hace)"
+    HINT_SELECT = "Ctrl+clic construye   (MENÚ > CLIC RATÓN: CONSTRUYE lo hace)"
 
     BTN_LABEL = { "MENÚ", "OBRAS", "INFO", "CAPAS", "VISTA", "PAUSA", "GIRO <", "GIRO >", "ZOOM +", "ZOOM -" }
 
@@ -271,18 +277,30 @@ function lang_load_es()
                    "Dos cursores, una colonia, una pantalla." }
     TXT_P_PRESS = "pulsa A, Intro o haz clic"
     TXT_P_DEV = { "MANDO 1", "MANDO 2", "TECLADO + RATÓN" }
-    TXT_P_KEYS = { "A elegir   B volver   ARRIBA/ABAJO jugadores", "Cada jugador: pulsa un botón de lo que vayas a usar   B repetir", "A listo   B repetir" }
+    TXT_P_KEYS = { { "A elegir   B volver   ARRIBA/ABAJO jugadores",
+                     "Enter elegir   Retroceso volver   ARRIBA/ABAJO jugadores",
+                     "Clic elegir   Clic derecho volver" },
+                   { "Cada jugador: pulsa un botón de lo que vayas a usar   B repetir",
+                     "Cada jugador: pulsa un botón de tu mando   Retroceso repetir",
+                     "Cada jugador: pulsa un botón de tu mando   Clic der. repetir" },
+                   { "A listo   B repetir",
+                     "Enter listo   Retroceso repetir",
+                     "Clic listo   Clic derecho repetir" } }
     TXT_PL_STOP = "No es posible alejarse más con este zoom: hay que alejar la vista antes."
     TXT_PL_MAX = "No es posible alejarse más: el otro cursor saldría de la pantalla."
     TXT_PL_FAR = "Los cursores están demasiado lejos para eso: hay que acercarlos antes."
-    TXT_S_KEYS = "A iniciar   B volver   IZQ/DER lugar   ARRIBA/ABAJO modo"
+    TXT_S_KEYS = { "A iniciar   B volver   IZQ/DER lugar   ARRIBA/ABAJO modo",
+                   "Enter iniciar  Retroceso volver  IZQ/DER lugar  ARR/ABA modo",
+                   "Clic: iniciar  Modo: elegir  Lados: lugar  Clic der.: volver" }
     TXT_L_TITLE = "COLONIA PERDIDA"
     TXT_L_1 = "La colonia quebró y fue abandonada."
     TXT_L_SURV_A = "Sobrevivió "
     TXT_L_SURV_B = " años, "
     TXT_L_SURV_C = " meses."
     TXT_L_PEAK = "Población máxima "
-    TXT_L_PRESS = "Pulsa A"
+    TXT_L_PRESS = { "A: título",
+                    "Enter: título",
+                    "Clic: título" }
 
     -- -------------------------------------------------------- the modes, and DEFEND (defend.lua)
     MODE_NAME = { "CONSTRUIR", "DEFENDER", "SOBREVIVIR" }
@@ -333,7 +351,9 @@ function lang_load_es()
     TXT_D_E_KILLS = "   Destruidos "
     TXT_D_W_TITLE = "LUGAR SEGURO"
     TXT_D_W_1 = "Veinte oleadas superadas: la colonia está a salvo."
-    TXT_D_W_KEYS = "A seguir sin fin   B título"
+    TXT_D_W_KEYS = { "A: seguir sin fin   B: título",
+                     "Enter: seguir sin fin   Retroceso: título",
+                     "Clic: seguir sin fin   Clic derecho: título" }
     TXT_D_ENDLESS = "Las oleadas siguen, cada vez más fuertes. ¿Cuánto aguantarás?"
     HINT_D = { "A construir   X defensas   Y+A oleada   START opciones",
                "Enter construir   U mejorar   X defensas   N oleada   M opciones",
@@ -555,6 +575,10 @@ function lang_load_es()
             "El tutorial es para un jugador. Una colonia guardada sirve para uno o para dos.",
         },
     }
-    HELP_FOOT_FIRST = "A página siguiente   B volver   IZQ DER páginas"
-    HELP_FOOT_LAST = "A o B volver   IZQ página anterior"
+    HELP_FOOT_FIRST = { "A página siguiente   B volver   IZQ DER páginas",
+                        "Enter página siguiente   Retroceso volver   IZQ DER páginas",
+                        "Clic página siguiente   Clic derecho volver" }
+    HELP_FOOT_LAST = { "A o B volver   IZQ página anterior",
+                       "Enter o Retroceso volver   IZQ página anterior",
+                       "Clic volver" }
 end

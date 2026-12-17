@@ -115,7 +115,10 @@ function lang_load_en()
     -- -------------------------------------------------------- messages
     TXT_BOUNTY = " destroyed! Bounty "
     BOUNTY_NAME = { "", "", "Pirate ship", "Leviathan", "Magma worm", "", "", "" }       -- index enemy kind
-    TXT_OUTSIDE = "That is outside the dome. Expand it from the START menu."
+    -- (a table of three: what it says for the gamepad, the keyboard and the mouse, by dev_shown())
+    TXT_OUTSIDE = { "That is outside the dome. Expand it from the START menu.",
+                    "That is outside the dome. Expand it from the options menu, M.",
+                    "That is outside the dome. Expand it from the MENU button." }
     TXT_NO_CREDITS = "Not enough credits."
     TXT_NO_CREDITS_FOR = "Not enough credits for "
     TXT_DOME_COST = "Expanding the dome costs "
@@ -126,7 +129,9 @@ function lang_load_en()
     TXT_NO_CARD_LOAD = "No memory card: insert one to load."
     TXT_NO_CARD_TITLE = "No memory card: progress cannot be saved."
     TXT_NO_CARD_MENU = "No memory card inserted!"
-    TXT_NEED_ISO = "Switch to the isometric view (X + DOWN) to rotate."
+    TXT_NEED_ISO = { "Switch to the isometric view (X + DOWN) to rotate.",
+                     "Switch to the isometric view (V) to rotate.",
+                     "Switch to the isometric view (VIEW) to rotate." }
     TXT_THREAT_FIRST = "Deal with the current threat first."
     TXT_EXPAND = "EXPAND DOME  "
     TXT_EXPAND_MAX = "EXPAND DOME  (maximum)"
@@ -214,9 +219,11 @@ function lang_load_en()
     HINT_MOUSE = "Click build   Shift+click upgrade   Tab+move pans   Right-click info"
     HINT_UPG = { "A upgrades this building", "Enter or U upgrades this building", "Click upgrades this building" }     -- pad, keyboard, mouse
     HINT_UPG_ANY = { "Pick its own tool, then A, to upgrade it", "U upgrades this building", "Shift+click upgrades this building" }
-    HINT_OUTSIDE = "Outside the dome: expand it from the START menu"
+    HINT_OUTSIDE = { "Outside the dome: expand it from the START menu",
+                     "Outside the dome: expand it from the options menu, M",
+                     "Outside the dome: expand it from the MENU button" }
     HINT_BUSY = "Occupied: bulldoze it first (tool 1)"
-    HINT_SELECT = "Ctrl+click builds   (START > MOUSE CLICK: BUILDS makes a click build)"
+    HINT_SELECT = "Ctrl+click builds   (MENU > MOUSE CLICK: BUILDS makes a click build)"
 
     -- The buttons at the side of the map (mouse), each 6 characters at most
     BTN_LABEL = { "MENU", "BUILD", "INFO", "LAYER", "VIEW", "PAUSE", "TURN <", "TURN >", "ZOOM +", "ZOOM -" }
@@ -305,18 +312,30 @@ function lang_load_en()
                    "Two cursors, one colony, one screen." }
     TXT_P_PRESS = "press A, Enter or click"
     TXT_P_DEV = { "GAMEPAD 1", "GAMEPAD 2", "KEYBOARD + MOUSE" }
-    TXT_P_KEYS = { "A choose   B back   UP/DOWN players", "Each player: press a button on what you play with   B again", "A done   B again" }
+    TXT_P_KEYS = { { "A choose   B back   UP/DOWN players",
+                     "Enter choose   Backspace back   UP/DOWN players",
+                     "Click choose   Right click back" },
+                   { "Each player: press a button on what you play with   B again",
+                     "Each player: press a button on your device   Backspace: redo",
+                     "Each player: press a button on your device   Right click: redo" },
+                   { "A done   B again",
+                     "Enter done   Backspace redo",
+                     "Click done   Right click redo" } }
     TXT_PL_STOP = "You cannot move farther apart at this zoom: zoom out first."
     TXT_PL_MAX = "You cannot move farther apart: the other cursor would leave the screen."
     TXT_PL_FAR = "You are too far apart for that: move closer together first."
-    TXT_S_KEYS = "A start   B back   LEFT/RIGHT site   UP/DOWN mode"
+    TXT_S_KEYS = { "A start   B back   LEFT/RIGHT site   UP/DOWN mode",
+                   "Enter start   Backspace back   LEFT/RIGHT site   UP/DOWN mode",
+                   "Click: start  A mode: choose  Sides: site  Right click: back" }
     TXT_L_TITLE = "COLONY LOST"
     TXT_L_1 = "The colony went bankrupt and was abandoned."
     TXT_L_SURV_A = "Survived "
     TXT_L_SURV_B = " years, "
     TXT_L_SURV_C = " months."
     TXT_L_PEAK = "Peak population "
-    TXT_L_PRESS = "Press A"
+    TXT_L_PRESS = { "A: title",
+                    "Enter: title",
+                    "Click: title" }
 
     -- -------------------------------------------------------- the modes, and DEFEND (defend.lua)
     -- by mode: the name (BIOS font, 14 characters), how hard it is, and a line about it (64 characters)
@@ -368,7 +387,9 @@ function lang_load_en()
     TXT_D_E_KILLS = "   Attackers destroyed "
     TXT_D_W_TITLE = "SITE SECURED"                       -- BIOS font, twice its size: 17 characters
     TXT_D_W_1 = "Twenty waves beaten: the colony is safe."
-    TXT_D_W_KEYS = "A go on without end   B title"
+    TXT_D_W_KEYS = { "A: go on without end   B: title",
+                     "Enter: go on without end   Backspace: title",
+                     "Click: go on without end   Right click: title" }
     TXT_D_ENDLESS = "The waves go on, stronger and stronger. How long can you hold?"
     HINT_D = { "A build   X defenses   Y+A next wave   START options",            -- pad, keyboard, mouse
                "Enter build   U upgrade   X defenses   N next wave   M options",
@@ -599,7 +620,11 @@ function lang_load_en()
             "The tutorial is for one player. A saved colony can be played by one or by two.",
         },
     }
-    HELP_FOOT_FIRST = "A next page   B back   LEFT RIGHT pages"
-    HELP_FOOT_LAST = "A or B back   LEFT previous page"
+    HELP_FOOT_FIRST = { "A next page   B back   LEFT RIGHT pages",
+                        "Enter next page   Backspace back   LEFT RIGHT pages",
+                        "Click next page   Right click back" }
+    HELP_FOOT_LAST = { "A or B back   LEFT previous page",
+                       "Enter or Backspace back   LEFT previous page",
+                       "Click back" }
 end
 lang_load_en()

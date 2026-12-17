@@ -568,8 +568,8 @@ function players_update()
         end
     end
     col(150, 170, 200, 255)
-    if pl_stage == 0 then txtc(320, 258, TXT_P_KEYS[1])
-    elseif pl_stage < 3 then txtc(320, 258, TXT_P_KEYS[2])
-    else txtc(320, 258, TXT_P_KEYS[3]) end
+    if pl_stage == 0 then txtc(320, 258, TXT_P_KEYS[1][dev_shown()])
+    elseif pl_stage < 3 then txtc(320, 258, TXT_P_KEYS[2][dev_shown()])
+    else txtc(320, 258, TXT_P_KEYS[3][dev_shown()]) end
     col_white()
 end
