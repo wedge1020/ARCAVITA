@@ -91,7 +91,7 @@ function init()
     dm_init()
     events_alloc()
     amb_init()
-    ioports.spu.volume = 1.0
+    ioports.spu.volume = 0.5
     settings_load()                   -- volumes, the mouse's click and the language, from the memory card (the defaults without one)
     if set_lang ~= 0 then lang_set(set_lang) end      -- (English is loaded already, by text.lua)
     go_title()
